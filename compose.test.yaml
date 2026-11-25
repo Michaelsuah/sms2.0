@@ -1,0 +1,42 @@
+# Automated test stack used by `make test` and CI. Ephemeral data, no published ports.
+# Its own project name keeps it from recreating (and so emptying) the development MySQL and Redis containers.
+name: sms20-test
+
+x-test-env: &test-env
+  APP_ENV: testing
+  DB_CONNECTION: mysql
+  DB_HOST: mysql
+  DB_DATABASE: alt_central_testing
+  REDIS_HOST: redis
+
+services:
+  app: { environment: *test-env }
+  queue: { environment: *test-env }
+  scheduler: { environment: *test-env }
+  mysql:
+    tmpfs: ["/var/lib/mysql:uid=999,gid=999,mode=0750"]
+    volumes: !override
+      - ./docker/mysql/01-init-tenants.sql:/docker-entrypoint-initdb.d/01-init-tenants.sql:ro
+      - ./docker/mysql/02-app-user.sh:/docker-entrypoint-initdb.d/02-app-user.sh:ro
+      - ./docker/mysql/03-test-grants.sql:/docker-entrypoint-initdb.d/03-test-grants.sql:ro
+  redis:
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    volumes: !reset []
+    tmpfs: ["/data:uid=999,gid=1000"]
+  playwright:
+    # Prompt 03 pins this to the version in package.json and adds the browser tests.
+    image: mcr.microsoft.com/playwright:v1.49.0-noble
+    profiles: [browser]
+    working_dir: /work
+    volumes: [".:/work"]
+    tmpfs: ["/work/docker/secrets:size=64k,mode=0555"]
+    user: "${UID:-1000}:${GID:-1000}"
+    environment: { BASE_URL: "http://web:8080", HOME: /tmp }
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    networks: [frontend]
+    depends_on: [web]
+    command: ["npx", "playwright", "test"]
+volumes:
+  mysql-data: !reset null
+  redis-data: !reset null

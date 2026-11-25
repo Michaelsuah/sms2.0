@@ -1,0 +1,26 @@
+# Local development overrides. Ports bind to 127.0.0.1 only; MySQL/Redis are never published publicly.
+services:
+  web:
+    ports: ["127.0.0.1:8080:8080"]
+    networks: [frontend, backend, tiles]
+  mysql:
+    ports: ["127.0.0.1:33060:3306"]   # for local GUI tools only; remove if not needed
+  vite:
+    image: node:22-alpine
+    working_dir: /var/www/html
+    command: ["sh", "-c", "npm ci && npm run dev -- --host 0.0.0.0"]
+    volumes: [".:/var/www/html"]
+    ports: ["127.0.0.1:5173:5173"]
+    networks: [frontend]
+  mailpit:
+    image: axllent/mailpit:latest       # Prompt 00 pins a version
+    ports: ["127.0.0.1:8025:8025"]
+    networks: [backend, frontend]
+  phpmyadmin:
+    image: phpmyadmin:5
+    profiles: [tools]                   # optional; never a runtime dependency (§9.4 note)
+    environment: { PMA_HOST: mysql }
+    ports: ["127.0.0.1:8081:80"]
+    networks: [backend, frontend]
+networks:
+  backend: { internal: false }          # dev only: lets vite/mailpit reach out; production keeps backend internal

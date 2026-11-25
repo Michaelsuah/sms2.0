@@ -1,0 +1,112 @@
+# Base Compose file (shared). Combine with compose.dev.yaml or compose.test.yaml (see Makefile).
+# Image versions: docs/adr/0001-runtime-versions.md. Live media never runs here (D-54).
+name: sms20
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: docker/php/Dockerfile
+    target: dev
+    args: { UID: "${UID:-1000}", GID: "${GID:-1000}" }
+  image: sms20-app:dev
+  # Laravel reads .env from the bind mount. It is deliberately not passed with env_file, so passwords stay out
+  # of `docker inspect` and the test stack sets its own database explicitly.
+  volumes: [".:/var/www/html"]
+  # Masks docker/secrets so the app containers cannot read the MySQL root password through the bind mount.
+  tmpfs: ["/var/www/html/docker/secrets:size=64k,mode=0555"]
+  networks: [backend]
+  depends_on: &app-depends
+    mysql: { condition: service_healthy }
+    redis: { condition: service_healthy }
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *app
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  queue:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "redis", "--queue=notifications,sync,billing,aggregation,reports,default", "--tries=3", "--max-time=3600"]
+    # Exec form: a shell wrapper would match its own command line and always report healthy.
+    healthcheck: { test: ["CMD", "pgrep", "-f", "artisan queue:work"], interval: 15s, timeout: 5s, retries: 3 }
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    healthcheck: { test: ["CMD", "pgrep", "-f", "artisan schedule:work"], interval: 15s, timeout: 5s, retries: 3 }
+  web:
+    image: nginx:1.30.8-alpine
+    user: "101:101"
+    read_only: true
+    tmpfs: ["/tmp:uid=101,gid=101", "/run:uid=101,gid=101", "/var/cache/nginx:uid=101,gid=101"]
+    # Only public files are mounted; nginx never sees source code, .env or secrets.
+    volumes:
+      - "./public:/var/www/html/public:ro"
+      - "./storage/app/public:/var/www/html/storage/app/public:ro"
+      - "./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro"
+      - "./docker/nginx/locations:/etc/nginx/locations:ro"
+    depends_on:
+      app: { condition: service_healthy }
+    networks: [frontend, backend]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck: { test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/up"], interval: 10s, timeout: 5s, retries: 6 }
+    restart: unless-stopped
+  mysql:
+    # One MySQL server, one central database plus one database per school (§9.1).
+    image: mysql:8.4.13
+    user: "999:999"
+    environment:
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/mysql_root_password
+      MYSQL_PASSWORD_FILE: /run/secrets/mysql_app_password
+    command: ["--log-bin=mysql-bin", "--binlog-expire-logs-seconds=604800", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    secrets: [mysql_root_password, mysql_app_password]
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./docker/mysql/01-init-tenants.sql:/docker-entrypoint-initdb.d/01-init-tenants.sql:ro
+      - ./docker/mysql/02-app-user.sh:/docker-entrypoint-initdb.d/02-app-user.sh:ro
+    networks: [backend]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    # TCP, not the socket: the entrypoint's temporary init server has no TCP listener, so this waits for the real one.
+    healthcheck: { test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"], interval: 5s, timeout: 5s, retries: 30 }
+    restart: unless-stopped
+  redis:
+    image: redis:7.4.12-alpine
+    user: "999:1000"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: ["redis-data:/data"]
+    networks: [backend]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, timeout: 3s, retries: 10 }
+    restart: unless-stopped
+  tiles:
+    # School Network Map tile server (§8.8.3), disabled until Prompt 14, which verifies version and licence (EV-12).
+    image: maptiler/tileserver-gl-light:v5.7.0
+    profiles: [maps]
+    read_only: true
+    volumes: ["./storage/maps:/data:ro"]
+    networks: [tiles]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    deploy: { resources: { limits: { cpus: "0.5", memory: 512M } } }
+    restart: unless-stopped
+
+networks:
+  frontend: {}
+  backend: { internal: true }
+  tiles: { internal: true }
+
+volumes:
+  mysql-data: {}
+  redis-data: {}
+
+secrets:
+  mysql_root_password: { file: ./docker/secrets/mysql_root_password.txt }
+  mysql_app_password: { file: ./docker/secrets/mysql_app_password.txt }

@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Creates the local-only secret files and .env for development. Never overwrites an existing file and never
+# prints a value. Not for staging or production.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+random_hex() { od -An -N24 -tx1 /dev/urandom | tr -d ' \n'; }
+
+secrets=docker/secrets
+new_password=0
+chmod 700 "$secrets"
+for name in mysql_root_password mysql_app_password; do
+    file="$secrets/$name.txt"
+    if [ -s "$file" ]; then
+        echo "kept     $file"
+    else
+        # 0444 inside a 0700 directory: the non-root MySQL container (uid 999) can read its mounted secret,
+        # other host users cannot reach the file.
+        rm -f "$file"
+        random_hex > "$file"
+        new_password=1
+        chmod 444 "$file"
+        echo "created  $file"
+    fi
+done
+
+if [ -s .env ]; then
+    echo "kept     .env"
+    [ "$new_password" = 0 ] || echo "WARNING  a password was created but .env was kept: DB_PASSWORD may not match. Check it by hand." >&2
+else
+    umask 077
+    app_key="base64:$(head -c 32 /dev/urandom | base64)"
+    db_password="$(< "$secrets/mysql_app_password.txt")"
+    while IFS= read -r line || [ -n "$line" ]; do
+        case "$line" in
+            APP_KEY=*) printf 'APP_KEY=%s\n' "$app_key" ;;
+            APP_DEBUG=*) printf 'APP_DEBUG=true\n' ;;
+            DB_PASSWORD=*) printf 'DB_PASSWORD=%s\n' "$db_password" ;;
+            *) printf '%s\n' "$line" ;;
+        esac
+    done < .env.example > .env
+    echo "created  .env"
+fi

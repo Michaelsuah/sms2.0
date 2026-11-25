@@ -1,0 +1,19 @@
+# Automated test stack used by CI and /run-tests. Ephemeral volumes; no host ports except Playwright reports.
+services:
+  mysql:
+    tmpfs: ["/var/lib/mysql"]
+    volumes: !override
+      - ./docker/mysql/init-tenants.sql:/docker-entrypoint-initdb.d/01-init-tenants.sql:ro
+  redis:
+    volumes: !reset []
+  playwright:
+    image: mcr.microsoft.com/playwright:v1.49.0-noble   # Prompt 03 pins to the version in package.json
+    profiles: [browser]
+    working_dir: /work
+    volumes: [".:/work"]
+    environment: { BASE_URL: "http://web:8080" }
+    networks: [frontend]
+    depends_on: [web]
+    command: ["npx", "playwright", "test"]
+volumes:
+  mysql-data: !reset null
