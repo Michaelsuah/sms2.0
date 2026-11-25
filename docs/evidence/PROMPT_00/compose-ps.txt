@@ -1,0 +1,10 @@
+docker compose -f compose.yaml -f compose.dev.yaml ps
+NAME                IMAGE                                                                     COMMAND                  SERVICE     CREATED              STATUS                        PORTS
+sms20-app-1         sha256:8a4b675c417918a8a02e4bac7a1ce1609f08ab29917cbc592bfdfc16ba6311b9   "docker-php-entrypoi…"   app         About a minute ago   Up About a minute (healthy)   9000/tcp
+sms20-mailpit-1     axllent/mailpit:v1.34.0                                                   "/mailpit"               mailpit     About a minute ago   Up About a minute (healthy)   127.0.0.1:8025->8025/tcp
+sms20-mysql-1       mysql:8.4.13                                                              "docker-entrypoint.s…"   mysql       About a minute ago   Up About a minute (healthy)   3306/tcp, 33060/tcp
+sms20-queue-1       sha256:8a4b675c417918a8a02e4bac7a1ce1609f08ab29917cbc592bfdfc16ba6311b9   "docker-php-entrypoi…"   queue       About a minute ago   Up About a minute (healthy)   9000/tcp
+sms20-redis-1       redis:7.4.12-alpine                                                       "docker-entrypoint.s…"   redis       About a minute ago   Up About a minute (healthy)   6379/tcp
+sms20-scheduler-1   sha256:8a4b675c417918a8a02e4bac7a1ce1609f08ab29917cbc592bfdfc16ba6311b9   "docker-php-entrypoi…"   scheduler   About a minute ago   Up About a minute (healthy)   9000/tcp
+sms20-vite-1        node:22.23.5-alpine                                                       "docker-entrypoint.s…"   vite        About a minute ago   Up About a minute (healthy)   127.0.0.1:5173->5173/tcp
+sms20-web-1         nginx:1.30.8-alpine                                                       "/docker-entrypoint.…"   web         About a minute ago   Up About a minute (healthy)   127.0.0.1:8080->8080/tcp

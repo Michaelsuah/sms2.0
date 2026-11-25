@@ -1,0 +1,47 @@
+$ uname -a
+Linux AfroLandTech-CEO 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 GNU/Linux
+$ lsb_release -a
+Distributor ID:	Ubuntu
+Description:	Ubuntu 26.04.1 LTS
+Release:	26.04
+Codename:	resolute
+$ docker version
+Client:
+ Version:           29.9.3
+ API version:       1.56
+ Go version:        go1.26.10
+ Git commit:        5457199
+ Built:             Tue Nov  3 21:42:08 2026
+ OS/Arch:           linux/amd64
+ Context:           default
+
+Server: Docker Desktop 4.100.1 (247138)
+ Engine:
+  Version:          29.9.3
+  API version:      1.56 (minimum version 1.40)
+  Go version:       go1.26.10
+  Git commit:       70efc0e
+  Built:            Tue Nov  3 21:41:42 2026
+  OS/Arch:          linux/amd64
+  Experimental:     false
+ containerd:
+  Version:          v2.4.2
+  GitCommit:        b7a25261e029d68978bbf290df0a62fc819b3c51
+ runc:
+  Version:          1.5.3
+  GitCommit:        v1.5.3-0-g46365c62
+ docker-init:
+  Version:          0.19.0
+  GitCommit:        de40ad0
+$ docker compose version
+Docker Compose version v5.7.1
+$ git --version
+git version 2.53.0
+$ node -v (host, optional)
+/bin/bash: line 2: node: command not found
+$ pwd -P; filesystem
+/home/afrolandtech/projects/sms2.0
+Filesystem     Type  1K-blocks    Used Available Use% Mounted on
+/dev/sdd       ext4 1055762868 3213480 998845916   1% /
+$ sha256sum architecture document
+4a06202efd2c90adc70da8dc81bfac152a1c45da65228b60d37ffd868cf062e3  docs/architecture/AfroLandTech_SMS_2.0_Requirements_Architecture_v1.4.docx

@@ -92,7 +92,7 @@ queue_works() {
     tinker "Artisan::queue('cache:forget', ['key' => '$key']);"
     for _ in $(seq 10); do has "$(tinker "echo Cache::get('$key', 'removed');")" removed && break; sleep 1; done
     # The worker container itself must report the job done.
-    has "$(dc logs --no-color --since "$since" queue)" 'QueuedCommand.*DONE' && has "$(tinker "echo Cache::get('$key', 'removed');")" removed
+    has "$(dc logs --no-color --since "$since" queue)" 'cache:forget.*DONE' && has "$(tinker "echo Cache::get('$key', 'removed');")" removed
 }
 doc_checksum() { echo '4a06202efd2c90adc70da8dc81bfac152a1c45da65228b60d37ffd868cf062e3  docs/architecture/AfroLandTech_SMS_2.0_Requirements_Architecture_v1.4.docx' | sha256sum -c; }
 # The execution register is meant to change with every prompt; everything else planned must be intact.

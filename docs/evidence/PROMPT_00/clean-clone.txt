@@ -1,0 +1,236 @@
+Clean run from: git clone (commit fca470e). Only the project name and data mounts (tmpfs) differ, so no volumes are left.
+created  docker/secrets/mysql_root_password.txt
+created  docker/secrets/mysql_app_password.txt
+created  .env
+docker compose -f compose.yaml -f compose.dev.yaml -f /tmp/claude-1000/-home-afrolandtech-projects-sms2-0/91d9ddad-6550-4149-9690-e277cdef3952/scratchpad/clean-override.yaml build app
+ Image sms20-app:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 765B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.71kB done
+#2 DONE 0.0s
+
+#3 resolve image config for docker-image://docker.io/docker/dockerfile:1.7
+#3 DONE 1.2s
+
+#4 docker-image://docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+#4 resolve docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e 0.0s done
+#4 CACHED
+
+#5 [internal] load metadata for docker.io/library/php:8.4.28-fpm-bookworm
+#5 DONE 0.8s
+
+#6 [internal] load metadata for docker.io/library/composer:2.11.3
+#6 DONE 0.8s
+
+#7 [internal] load .dockerignore
+#7 transferring context: 318B done
+#7 DONE 0.0s
+
+#8 [base 1/6] FROM docker.io/library/php:8.4.28-fpm-bookworm@sha256:54ce0ded7582385bf6b522aff920d2eff5ec60da9476d8c52ce6aa69c9c5c7cb
+#8 resolve docker.io/library/php:8.4.28-fpm-bookworm@sha256:54ce0ded7582385bf6b522aff920d2eff5ec60da9476d8c52ce6aa69c9c5c7cb 0.0s done
+#8 DONE 0.0s
+
+#9 [internal] load build context
+#9 transferring context: 385B done
+#9 DONE 0.0s
+
+#10 [composer 1/1] FROM docker.io/library/composer:2.11.3@sha256:4e5f671c4a5784b422c20fcb993a38da96529438889dbce40be27c452d18dd6d
+#10 resolve docker.io/library/composer:2.11.3@sha256:4e5f671c4a5784b422c20fcb993a38da96529438889dbce40be27c452d18dd6d 0.0s done
+#10 DONE 0.0s
+
+#11 [base 4/6] RUN groupadd -g 1000 app && useradd -u 1000 -g app -m -s /bin/bash app     && mkdir -p /var/www/html && chown app:app /var/www/html
+#11 CACHED
+
+#12 [base 5/6] COPY docker/php/php.ini /usr/local/etc/php/conf.d/zz-app.ini
+#12 CACHED
+
+#13 [base 2/6] RUN set -eux;     apt-get update;     apt-get install -y --no-install-recommends git unzip procps         libzip-dev libicu-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev libonig-dev;     docker-php-ext-configure gd --with-freetype --with-jpeg;     docker-php-ext-install -j"$(nproc)" pdo_mysql intl zip gd bcmath opcache pcntl exif;     pecl install redis-6.3.0; docker-php-ext-enable redis;     rm -rf /var/lib/apt/lists/* /tmp/pear
+#13 CACHED
+
+#14 [base 3/6] COPY --from=composer /usr/bin/composer /usr/bin/composer
+#14 CACHED
+
+#15 [dev 1/2] RUN pecl install xdebug-3.5.3 && docker-php-ext-enable xdebug && rm -rf /tmp/pear
+#15 CACHED
+
+#16 [base 6/6] WORKDIR /var/www/html
+#16 CACHED
+
+#17 [dev 2/2] COPY docker/php/xdebug.ini /usr/local/etc/php/conf.d/zz-xdebug.ini
+#17 CACHED
+
+#18 exporting to image
+#18 exporting layers done
+#18 exporting manifest sha256:1e9b25a44e917754cdd3254e9bebbe2652dfda61aa7327fcdf79ec912d6c4dfa done
+#18 exporting config sha256:86a6c393c8c60dbc13020ec91ba7f0196d8d2d76345cd7e7e8dfcd0e02567992 done
+#18 exporting attestation manifest sha256:99d1c08ae13f597f5657aaa861f76759701f10138f0719c4357d9e55a6d08093
+#18 exporting attestation manifest sha256:99d1c08ae13f597f5657aaa861f76759701f10138f0719c4357d9e55a6d08093 0.0s done
+#18 exporting manifest list sha256:1c9ca37bb70cad9fa5aeb0881b56a6a2edf36b963c479ef1c835dc94ab2da369 done
+#18 naming to docker.io/library/sms20-app:dev done
+#18 unpacking to docker.io/library/sms20-app:dev done
+#18 DONE 0.1s
+
+#19 resolving provenance for metadata file
+#19 DONE 0.0s
+ Image sms20-app:dev Built 
+ Network sms20clean_frontend Creating 
+ Network sms20clean_backend Creating 
+ Network sms20clean_backend Created 
+ Network sms20clean_frontend Created 
+ Container sms20clean-app-run-9adbbd59fb44 Creating 
+ Container sms20clean-app-run-9adbbd59fb44 Created 
+ Container sms20clean-vite-run-a662f765fdc8 Creating 
+ Container sms20clean-vite-run-a662f765fdc8 Created 
+
+added 37 packages, and audited 44 packages in 5s
+
+found 0 vulnerabilities
+npm notice
+npm notice New major version of npm available! 10.9.9 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 3 modules transformed.
+rendering chunks...
+computing gzip size...
+public/build/manifest.json             0.33 kB │ gzip: 0.16 kB
+public/build/assets/app-6V0XJcpr.css  14.09 kB │ gzip: 3.69 kB
+public/build/assets/app-BvRk9kiK.js    0.00 kB │ gzip: 0.02 kB
+
+✓ built in 196ms
+docker compose -f compose.yaml -f compose.dev.yaml -f /tmp/claude-1000/-home-afrolandtech-projects-sms2-0/91d9ddad-6550-4149-9690-e277cdef3952/scratchpad/clean-override.yaml up -d --wait --wait-timeout 300
+ Container sms20clean-mailpit-1 Creating 
+ Container sms20clean-redis-1 Creating 
+ Container sms20clean-vite-1 Creating 
+ Container sms20clean-mysql-1 Creating 
+ Container sms20clean-mailpit-1 Created 
+ Container sms20clean-vite-1 Created 
+ Container sms20clean-mysql-1 Created 
+ Container sms20clean-redis-1 Created 
+ Container sms20clean-app-1 Creating 
+ Container sms20clean-queue-1 Creating 
+ Container sms20clean-scheduler-1 Creating 
+ Container sms20clean-app-1 Created 
+ Container sms20clean-web-1 Creating 
+ Container sms20clean-scheduler-1 Created 
+ Container sms20clean-queue-1 Created 
+ Container sms20clean-web-1 Created 
+ Container sms20clean-mailpit-1 Starting 
+ Container sms20clean-mysql-1 Starting 
+ Container sms20clean-redis-1 Starting 
+ Container sms20clean-vite-1 Starting 
+ Container sms20clean-mailpit-1 Started 
+ Container sms20clean-mysql-1 Started 
+ Container sms20clean-mysql-1 Waiting 
+ Container sms20clean-redis-1 Started 
+ Container sms20clean-redis-1 Waiting 
+ Container sms20clean-vite-1 Started 
+ Container sms20clean-redis-1 Healthy 
+ Container sms20clean-mysql-1 Healthy 
+ Container sms20clean-app-1 Starting 
+ Container sms20clean-scheduler-1 Starting 
+ Container sms20clean-queue-1 Starting 
+ Container sms20clean-app-1 Started 
+ Container sms20clean-app-1 Waiting 
+ Container sms20clean-scheduler-1 Started 
+ Container sms20clean-queue-1 Started 
+ Container sms20clean-app-1 Healthy 
+ Container sms20clean-web-1 Starting 
+ Container sms20clean-web-1 Started 
+ Container sms20clean-web-1 Waiting 
+ Container sms20clean-app-1 Waiting 
+ Container sms20clean-scheduler-1 Waiting 
+ Container sms20clean-mysql-1 Waiting 
+ Container sms20clean-queue-1 Waiting 
+ Container sms20clean-redis-1 Waiting 
+ Container sms20clean-mailpit-1 Waiting 
+ Container sms20clean-vite-1 Waiting 
+ Container sms20clean-mailpit-1 Healthy 
+ Container sms20clean-vite-1 Healthy 
+ Container sms20clean-redis-1 Healthy 
+ Container sms20clean-app-1 Healthy 
+ Container sms20clean-mysql-1 Healthy 
+ Container sms20clean-scheduler-1 Healthy 
+ Container sms20clean-queue-1 Healthy 
+ Container sms20clean-web-1 Healthy 
+make up exit 0
+app healthy
+mailpit healthy
+mysql healthy
+queue healthy
+redis healthy
+scheduler healthy
+vite healthy
+web healthy
+docker compose -f compose.yaml -f compose.dev.yaml -f /tmp/claude-1000/-home-afrolandtech-projects-sms2-0/91d9ddad-6550-4149-9690-e277cdef3952/scratchpad/clean-override.yaml exec app php artisan migrate
+
+   INFO  Preparing database.  
+
+  Creating migration table ....................................... 6.33ms DONE
+
+   INFO  Running migrations.  
+
+  0001_01_01_000000_create_users_table .......................... 16.60ms DONE
+  0001_01_01_000001_create_cache_table .......................... 10.02ms DONE
+  0001_01_01_000002_create_jobs_table ........................... 17.17ms DONE
+
+migrate exit 0
+/up 200
+<title>AfroLandTech SMS 2.0 — development</title>
+ Image sms20-app:dev Building 
+ Image sms20-app:dev Built 
+ Container sms20clean-app-run-04b1a4aa76a9 Creating 
+ Container sms20clean-app-run-04b1a4aa76a9 Created 
+ Container sms20clean-vite-run-df44c4c71666 Creating 
+ Container sms20clean-vite-run-df44c4c71666 Created 
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 3 modules transformed.
+rendering chunks...
+computing gzip size...
+public/build/manifest.json             0.33 kB │ gzip: 0.16 kB
+public/build/assets/app-D_vE5kVp.css  18.21 kB │ gzip: 4.43 kB
+public/build/assets/app-BvRk9kiK.js    0.00 kB │ gzip: 0.02 kB
+
+✓ built in 196ms
+ Network sms20cleantest_backend Creating 
+ Network sms20cleantest_backend Created 
+ Container sms20cleantest-redis-1 Creating 
+ Container sms20cleantest-mysql-1 Creating 
+ Container sms20cleantest-mysql-1 Created 
+ Container sms20cleantest-redis-1 Created 
+ Container sms20cleantest-redis-1 Starting 
+ Container sms20cleantest-mysql-1 Starting 
+ Container sms20cleantest-redis-1 Started 
+ Container sms20cleantest-mysql-1 Started 
+ Container sms20cleantest-redis-1 Waiting 
+ Container sms20cleantest-mysql-1 Waiting 
+ Container sms20cleantest-redis-1 Healthy 
+ Container sms20cleantest-mysql-1 Healthy 
+ Container sms20cleantest-app-run-a0ef5dfff351 Creating 
+ Container sms20cleantest-app-run-a0ef5dfff351 Created 
+
+  .................................
+
+  ──────────────────────────────────────────────────────────────────── Laravel  
+    PASS   .......................................................... 33 files  
+
+Note: Using configuration file /var/www/html/phpstan.neon.
+
+ [OK] No errors                                                                 
+
+
+  ...........................................
+
+  Tests:    43 passed (60 assertions)
+  Duration: 0.80s
+
+[1A  Parallel: 12 processes
+
+make test exit 0
+AC6 files intact in clone

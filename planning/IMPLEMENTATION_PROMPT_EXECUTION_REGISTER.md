@@ -5,7 +5,7 @@ A prompt may be marked `Passed` only when every acceptance criterion has evidenc
 
 | # | Title | Status | Started | Completed | Commit / tag | Evidence | Open deferrals / external blockers |
 |---|---|---|---|---|---|---|---|
-| 00 | Create the Laravel project sms2.0 and Docker development environment | In progress | 2026-11-25 | | | docs/evidence/PROMPT_00/ | |
+| 00 | Create the Laravel project sms2.0 and Docker development environment | Passed | 2026-11-25 | 2026-11-25 | fca470e | docs/evidence/PROMPT_00/REPORT.md | None EV-gated; questions Q-001 to Q-004 |
 | 01 | Thorough architecture review and implementation blueprint | Not started | | | | docs/evidence/PROMPT_01/ | |
 | 02 | Claude Code development framework: agents, skills, commands, rules, hooks, MCP | Not started | | | | docs/evidence/PROMPT_02/ | |
 | 03 | Quality gates, test environment and CI pipeline | Not started | | | | docs/evidence/PROMPT_03/ | |

@@ -1,9 +1,9 @@
  Image sms20-app:dev Building 
  Image sms20-app:dev Built 
- Container sms20-app-run-8ba33347d90c Creating 
- Container sms20-app-run-8ba33347d90c Created 
- Container sms20-vite-run-be9f09ea2d2c Creating 
- Container sms20-vite-run-be9f09ea2d2c Created 
+ Container sms20-app-run-376ad836d6ae Creating 
+ Container sms20-app-run-376ad836d6ae Created 
+ Container sms20-vite-run-89176ff65741 Creating 
+ Container sms20-vite-run-89176ff65741 Created 
 vite v8.3.8 building client environment for production...
 transforming...
 ✓ 3 modules transformed.
@@ -13,7 +13,7 @@ public/build/manifest.json             0.33 kB │ gzip: 0.16 kB
 public/build/assets/app-D_vE5kVp.css  18.21 kB │ gzip: 4.43 kB
 public/build/assets/app-BvRk9kiK.js    0.00 kB │ gzip: 0.02 kB
 
-✓ built in 160ms
+✓ built in 441ms
  Network sms20-test_backend Creating 
  Network sms20-test_backend Created 
  Container sms20-test-redis-1 Creating 
@@ -24,12 +24,12 @@ public/build/assets/app-BvRk9kiK.js    0.00 kB │ gzip: 0.02 kB
  Container sms20-test-mysql-1 Starting 
  Container sms20-test-redis-1 Started 
  Container sms20-test-mysql-1 Started 
- Container sms20-test-mysql-1 Waiting 
  Container sms20-test-redis-1 Waiting 
+ Container sms20-test-mysql-1 Waiting 
  Container sms20-test-redis-1 Healthy 
  Container sms20-test-mysql-1 Healthy 
- Container sms20-test-app-run-ecbe667a9ff3 Creating 
- Container sms20-test-app-run-ecbe667a9ff3 Created 
+ Container sms20-test-app-run-bafc47fc4312 Creating 
+ Container sms20-test-app-run-bafc47fc4312 Created 
 
   .................................
 
@@ -44,7 +44,8 @@ Note: Using configuration file /var/www/html/phpstan.neon.
   ...........................................
 
   Tests:    43 passed (60 assertions)
-  Duration: 0.64s
+  Duration: 0.85s
 
 [1A  Parallel: 12 processes
 
+test exit 0
