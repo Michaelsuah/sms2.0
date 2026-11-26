@@ -1,6 +1,6 @@
 # Prompt 02 — Claude Code development framework: agents, skills, commands, rules, hooks, MCP — Final Report
 
-Status: **Passed** (pending AfroLandTech manual verification, §13). No EV-gated item is involved. Eleven tracked follow-ups (P02-F1 to P02-F11) are carried to Prompt 03 and later prompts. None of them is an acceptance criterion of this prompt.
+Status: **Passed.** All five acceptance criteria are evidenced and every reviewer approves. AfroLandTech's manual verification (§13) is still to be done, and the branch is not merged until then. No EV-gated item is involved. Eleven tracked follow-ups (P02-F1 to P02-F11) are carried to Prompt 03 and later prompts. None of them is an acceptance criterion of this prompt.
 
 Branch/PR/commit: `prompt/02-claude-code-framework`; commits `e8e9d38`, `e8d2e98`, `5a1e102` and the final fix/evidence commit. There is no PR because the repository has no remote (CI arrives in Prompt 03, Q-087).
 
@@ -68,7 +68,7 @@ Full table: `acceptance-checklist.md`. Smoke run (task 8): `smoke/`. `/arch-revi
 ## Reviews
 - **security-engineer:** APPROVE WITH CHANGES (2 Blocking). After the fixes and re-verification: **APPROVE**. The residuals it then listed were fixed in `5a1e102`.
 - **devops-container-engineer:** CHANGES REQUESTED (1 Blocking: Pint). Fixed; its should-fix items were fixed or carried.
-- **code-reviewer:** APPROVE WITH CHANGES (3 Blocking + W-1), all fixed in `5a1e102`. Its re-verification confirmed those four were closed and found one regression from the fix: remote tools named by path or behind wrapper options were no longer matched (R-1, Blocking), plus R-2 and R-3. R-1 and R-2 are fixed with fixtures D01–D09 in the final commit, and R-3 is documented. The final confirmation is recorded in `docs/reviews/prompt-02-code-review.md`.
+- **code-reviewer:** APPROVE WITH CHANGES (3 Blocking + W-1), all fixed in `5a1e102`. Its re-verification confirmed those four were closed and found one regression from the fix: remote tools named by path or behind wrapper options were no longer matched (R-1, Blocking), plus R-2 and R-3. R-1 and R-2 are fixed with fixtures D01–D09 in the final commit, and R-3 is documented. **Final verdict at `51a1bb2`: APPROVE.** It re-ran about 75 probes across three commits and found no regression (`docs/reviews/prompt-02-code-review.md`, "Final confirmation").
 - **chief-architect** (`/arch-review` smoke run on Prompt 00): PASS.
 
 ## External gates honoured

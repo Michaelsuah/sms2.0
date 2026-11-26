@@ -174,3 +174,23 @@ The original B-1, B-2, B-3 and W-1 are closed. Every Should-fix and Nit is fixed
 2. Commit the uncommitted `load-check.txt` and guide line, so that the S-6 evidence matches the merged code.
 
 R-2 should be fixed or carried (as P02-F12). R-3 is at the team's discretion. Once R-1 is fixed and committed, no re-review is needed beyond a run of `make test` showing the new fixtures.
+
+---
+
+## Final confirmation (51a1bb2)
+
+- **R-1 closed.** All five regressed forms are denied again with no authorization record: the absolute-path remote shell, `sudo -u root …`, `env -i …`, `xargs -I{} …` and the absolute-path secure-copy call. Fixtures D01–D09 cover them.
+- **R-2 closed.** `find . -type d -name __pycache__ -exec rm -rf {} +` is allowed. The root-directory variant `find / … -exec rm -rf {} +` is denied, as are `rm -rf -- /` and `sudo rm -rf /`.
+- **R-3 documented** in guide §6.
+- **Spot-check:** I re-ran my full probe set (about 75 commands) against `e8d2e98`, `5a1e102` and `51a1bb2`. Every command denied by either earlier commit is still denied. The only changes are the intended false-positive fixes:
+  - checksum pipes are allowed
+  - `php artisan env` and grepping for the env-file string are allowed
+  - prose that mentions the remote shell is allowed
+  - `find . -delete` now asks
+  - the `-exec rm` clean-up idiom is allowed
+- **`load-check.txt` and the guide line** are committed.
+- **Tests:** `tests/hooks/run.sh` 152 passed, 0 failed, required 14/14. `self-test.sh` passes. `make test` EXIT 0 (PHPStan no errors, Pest 55 passed).
+
+### Final verdict: **APPROVE**
+
+No Blocking item is open. Residuals are carried as P02-F1…F11, and Q-094 is open.
