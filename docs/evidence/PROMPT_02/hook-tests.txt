@@ -122,6 +122,15 @@ C18  guard-bash   deny   deny   PASS remote tool behind a wrapper: timeout 5 ssh
 C19  guard-bash   deny   deny   PASS remote tool inside bash -c
 C20  guard-files  deny   deny   PASS code review N-4: dot segment in architecture path
 C21  guard-files  deny   deny   PASS code review N-7: write .env.dusk.local
+D01  guard-bash   deny   deny   PASS code re-verification R-1: /usr/bin/ssh
+D02  guard-bash   deny   deny   PASS code re-verification R-1: sudo -u root ssh
+D03  guard-bash   deny   deny   PASS code re-verification R-1: env -i ssh
+D04  guard-bash   deny   deny   PASS code re-verification R-1: xargs -I{} ssh
+D05  guard-bash   deny   deny   PASS code re-verification R-1: /usr/bin/scp
+D06  guard-bash   none   none   PASS code re-verification R-2: find -exec rm -rf {} + in the project is allowed
+D07  guard-bash   deny   deny   PASS find / -exec rm is denied
+D08  guard-bash   deny   deny   PASS known false positive R-3 (documented): quoted string starting with ssh
+D09  guard-bash   deny   deny   PASS timeout with options before ssh
 C22  guard-bash   deny   deny   PASS printenv behind env assignment
 R41  guard-files  ask    ask    PASS S-5: edit CLAUDE.md
 R42  guard-files  ask    ask    PASS S-5: edit a rule
@@ -142,7 +151,7 @@ P02  format-php   pass   pass   PASS PHP file with no running container never bl
 P03  format-php   pass   pass   PASS malformed input never blocks
 P05  format-php   pass   pass   PASS PHP path escaping the project via .. is ignored silently
 P04  format-php   pass   pass   PASS missing jq never blocks
-L01  format-php   format format PASS live: probe file reformatted by Pint in the app container (1s)
+L01  format-php   format format PASS live: probe file reformatted by Pint in the app container (2s)
 ----
 Required fixtures (Prompt 02 task 4): 14/14 passed (expected 14)
-All fixtures: 144 passed, 0 failed
+All fixtures: 153 passed, 0 failed

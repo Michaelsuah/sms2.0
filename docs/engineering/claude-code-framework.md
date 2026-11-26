@@ -120,11 +120,13 @@ Three scripts run on the host on every tool call (`.claude/settings.json`):
 - **Known false positives.**
   - Any Bash command that names `docs/architecture` next to any write form is denied. That includes `cp <doc> /tmp/`, a redirect of a converted copy (`… > /tmp/arch.txt`) and a commit message that cites the folder. Read the document with `python3 -I scripts/planning/extract_docx.py`, which writes to the git-ignored `storage/app/private/arch.txt`, or with an editor tool.
   - The same applies to `docs/decisions/deployments` and to the governance files (*ask*).
+  - The guard reads the whole command text, so an inline commit message (`git commit -m "…"`) that quotes a protected phrase can be refused. Examples: the database-drop statement, an env file name next to `diff`, or a protected folder. Write the message to a scratch file with an editor tool and use `git commit -F <file>`.
+  - Remote tools are matched in command position: after `;`, `&`, `|`, `(`, a quote or a wrapper (`sudo`, `env`, `xargs`, `timeout`…), with or without a path (`/usr/bin/ssh`). So a quoted string that starts with a tool name, such as a grep for the word "ssh" followed by a space, counts as a remote command (fixture D08). A plain mention in a commit message does not (R40).
   - `->skip(` in a test asks even when it is a collection call.
   - An `image:` or `FROM` line naming a Jitsi image is denied in every file, docs included.
   - Reading or grepping Jitsi-related files is allowed; only starting or pulling a Jitsi container is denied (Q-092, approved 2026-11-26).
 - **Known limits (not caught):** writes through variables, `cd` chains or interpreters that do not name a protected path; `git -C "<path with spaces>" …`; images named through variables in compose files. The permission rules and your own review are the other layers.
-- **Tests.** `tests/hooks/run.sh` pipes 143 JSON fixtures (`tests/hooks/fixtures.json`) into the hooks and checks each decision. It fails if the fixtures file is missing, malformed or empty, or if any of the 14 required fixtures is missing; `tests/hooks/self-test.sh` proves that. `make test` and `make test-hooks` run both; `make test-hooks-live` also formats a real file through the container. **Add a fixture with every hook change.**
+- **Tests.** `tests/hooks/run.sh` pipes 152 JSON fixtures (`tests/hooks/fixtures.json`) into the hooks and checks each decision. It fails if the fixtures file is missing, malformed or empty, or if any of the 14 required fixtures is missing; `tests/hooks/self-test.sh` proves that. `make test` and `make test-hooks` run both; `make test-hooks-live` also formats a real file through the container. **Add a fixture with every hook change.**
 - **Requirement.** The host needs `jq`. On WSL2: `sudo apt-get install -y jq`.
 
 A hook decision is not a judgement on you. "Ask" puts the decision in front of the human, with the reason shown. "Deny" means the action must be done another way, or by a person.

@@ -122,3 +122,55 @@ This diff changes no application, schema, tenancy, authorization or money code.
 | W-1 | Blocking for the pending commit | devops-container-engineer | `diff`/`grep` with the example file followed by the real file denied, with fixtures |
 | S-1…S-7 | Should-fix | devops-container-engineer | Fixed with fixtures, or carried in the decisions record |
 | N-1…N-10 | Nit | team | At the team's discretion |
+
+---
+
+## Re-verification 2026-11-26 (commit `5a1e102`)
+
+**Scope (as requested):** B-1, B-2, B-3 and W-1, and whether every Should-fix and Nit item is fixed or carried. I re-ran all my earlier probe sets against the committed hooks at `5a1e102`, and added new probes for the code that changed. The working tree has the hooks unmodified, but **two files are still uncommitted**: `docs/evidence/PROMPT_02/load-check.txt` (the re-captured AC1 evidence) and one added line in `docs/engineering/claude-code-framework.md` §6. Both need committing.
+
+**Evidence:**
+- `tests/hooks/run.sh`: 143 passed, 0 failed; required 14/14 (expected 14).
+- `tests/hooks/self-test.sh`: 4/4. `run.sh` fails with missing, malformed, empty and no-required fixture files.
+- `make test`: EXIT 0. Hook suite and self-test pass, Pint 36 files, PHPStan no errors, Pest 55 passed (74 assertions).
+
+### Original Blocking items
+
+| ID | Status | Verification |
+|---|---|---|
+| B-1 | **Closed** | `seg_hit` (`guard-bash.sh:28`) applies the `git log/show/grep` exemption per segment (`:62`). Both of my compound probes are now denied (fixtures C01/C02), and R38 (`git log --grep=…`) is still none |
+| B-2 | **Closed** | `run.sh:15-17` validates the file. `:100-101` fail on a required count other than 14 and on zero fixtures run. `self-test.sh` proves all four vacuous cases fail, and `make test` / `make test-hooks` run it |
+| B-3 | **Closed** | Guide §6 now says "**This is not airtight**" and lists the known limits. §7 says "blocked … by every route the hooks recognise" and asks the human to check that the record is AfroLandTech's. CHANGELOG says "not airtight". All are accurate. The code also improved: my four indirect-write probes are now denied (C03–C05), and `git add`/`commit`/`stash` is denied while the folder is dirty (C06/C07). That closes the two-step chain I reported, unless the write uses a route that names no part of the path. The rest is carried as P02-F8 |
+| W-1 | **Closed** | The token-based `ENV_FILES` (`:32`, `:72`) denies `diff .env.example .env` and `grep APP_KEY .env.example .env` (C08/C09). All four of my cases4 probes are denied |
+
+### Should-fix / Nit disposition
+
+Every item is either fixed with a fixture or carried:
+- **Fixed:** S-2 (C10/C11), S-3 (C12), S-4 (C13/C14), S-5 (P02 asserts `is not running`; P05 asserts empty stderr), S-6 (re-captured, **but uncommitted**), S-7 (closure table in `docs/decisions/2026-11-26-prompt-02-decisions.md`), N-1, N-3 (10 + 10 + 35 s), N-4 (C20), N-5, N-7 (C21), N-8 (Pest positive and negative controls), N-10.
+- **Carried:** S-1 → P02-F9 (also documented as a known false positive), N-2 → P02-F10, N-9 → P02-F11, B-3 code residual → P02-F8.
+- **Raised:** N-6 → Q-094.
+
+### New findings from the re-run probes
+
+**R-1 (Blocking): regression in the remote/production deny (Prompt 02 §10 bullet 3; CLAUDE.md non-negotiable 8).** Matching remote tools only in command position (`CMDPOS`, `guard-bash.sh:38`, used at `:91`) fixed the commit-message false positive, but it dropped forms that `e8d2e98` denied. All of these now give **none** in a project with no authorization record:
+- `/usr/bin/ssh deploy@203.0.113.10 uptime` (tool called by absolute path)
+- `sudo -u root ssh host` (wrapper with an option)
+- `env -i ssh host` (same)
+- `xargs -I{} ssh {} uptime < hosts` (same)
+- `/usr/bin/scp a host:/b`
+
+Plain `sudo`, `nohup`, `command`, `$(…)`, `cd … &&` and `timeout 5` forms are still denied. Fix: allow an optional path prefix (`([^[:space:];&/]*/)*`) before the tool name. Let the wrappers (sudo, env, xargs, nohup, exec, command, time, timeout) take options, for example `([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*` after the wrapper word. Add the five probes above as deny fixtures. This is a small change, but merging a weaker production-access gate than the previous commit is not acceptable, so it blocks.
+
+**R-2 (Should-fix): new false positive from the any-operand rm target** (`guard-bash.sh:47-52`). The target is now searched anywhere in the segment, not among the rm operands. So `find . -type d -name __pycache__ -exec rm -rf {} +` is **denied**: the ` . ` belongs to `find`. This is a common clean-up idiom. Restrict the target check to the text after the rm token (for example, strip everything up to it in the segment first), and add the idiom as an ask or none fixture.
+
+**R-3 (Nit): a double quote counts as command position.** This was added so that `bash -c "ssh …"` is caught (C19), but it makes `grep -rn "ssh " docs/` a deny. The guide's new bullet covers quoted commit messages, but not greps. Add it to the known false positives, or treat the quote as command position only after `-c`.
+
+**Residuals unchanged and acceptable (already noted or carried):** `git -C "/path with space" push --force` (P02-F10), the architecture-folder read false positives (P02-F9), and `DROP/**/DATABASE` (adversarial). `docker compose config`, `docker inspect` and `php -r getenv()` print no secrets in this stack: secrets are files and the app reads the real env file through the bind mount, not through `env_file`.
+
+### Updated verdict: **APPROVE WITH CHANGES**
+
+The original B-1, B-2, B-3 and W-1 are closed. Every Should-fix and Nit is fixed or carried. Before merge:
+1. Fix **R-1** and add the five deny fixtures.
+2. Commit the uncommitted `load-check.txt` and guide line, so that the S-6 evidence matches the merged code.
+
+R-2 should be fixed or carried (as P02-F12). R-3 is at the team's discretion. Once R-1 is fixed and committed, no re-review is needed beyond a run of `make test` showing the new fixtures.

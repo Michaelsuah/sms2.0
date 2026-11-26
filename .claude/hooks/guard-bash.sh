@@ -35,18 +35,22 @@ GIT='git([[:space:]]+(-C|-c|--git-dir|--work-tree|--namespace)([[:space:]]+|=)[^
 WRITES='(^|[^0-9&])>{1,2}[[:space:]]*[^&[:space:]]|(^|[[:space:];&|])(tee|touch|cp|mv|ln|install|rm|rmdir|truncate|dd|patch|unzip|tar)([[:space:]]|$)|sed[[:space:]]+(-[a-zA-Z]*[[:space:]]+)*-[a-zA-Z]*i|perl[[:space:]]+-[a-zA-Z]*i|'"$GIT"'(checkout|restore|add|mv|rm|apply|am|commit)([[:space:]]|$)'
 PROJ_RE="$(sed 's/[.[\*^$()+?{|]/\\&/g' <<<"$PROJECT")"
 # Start of a command: line start, after ; & | ( or a quote (bash -c "..."), optionally behind common wrappers.
-CMDPOS='(^|[;&|("'"'"'`])[[:space:]]*((sudo|nohup|exec|command|xargs|time|timeout[[:space:]]+[0-9.]+[smh]?|env|[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*)[[:space:]]+)*'
+# Wrappers may carry options (sudo -u root, env -i, xargs -I{}, timeout -k 5 10), and the tool may be named by path
+# (/usr/bin/ssh). Known false positive: a quoted string that starts with a tool name ("ssh …") counts as a command.
+CMDPOS='(^|[;&|("'"'"'`])[[:space:]]*((sudo|nohup|exec|command|xargs|time|timeout|env|nice|ionice|stdbuf|setsid|doas)(([[:space:]]+-[^[:space:]]+)([[:space:]]+[^-[:space:]][^[:space:]]*)?)*([[:space:]]+[0-9.]+[smh]?)?[[:space:]]+|[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*([^[:space:];&|]*/)?'
 
 # --- never allowed ---------------------------------------------------------
 RM_FLAGS='(-[a-zA-Z]*[rRf][a-zA-Z]*|--recursive|--force|--no-preserve-root)'
 RM_TARGET='("|'"'"')?(/|/\*|/[A-Za-z0-9_.-]+/?\*?|/var/lib/[A-Za-z0-9_.-]+/?\*?|~|~/|~/\*|\$HOME|\$\{HOME\}|\$HOME/\*?|\$\{HOME\}/\*?|\$\{?CLAUDE_PROJECT_DIR\}?/?\*?|\$\{?PWD\}?/?\*?|\.|\./|\./\*|\*|\.\.|\.\./?|\.\./\*|\.git/?|'"$PROJ_RE"'/?|'"$PROJ_RE"'/\*|'"$PROJ_RE"'/\.git/?)("|'"'"')?([[:space:]]|$)'
-for s in "${SEGS[@]}"; do   # the dangerous target may be any operand, not only the first
-  if grep -Eq -- '(^|[[:space:]/])rm[[:space:]]' <<<"$s" && grep -Eq -- "[[:space:]]$RM_FLAGS([[:space:]]|$)" <<<"$s" \
-     && grep -Eq -- "[[:space:]]$RM_TARGET" <<<"$s"; then
+for s in "${SEGS[@]}"; do   # the dangerous target may be any operand of rm, not only the first
+  grep -Eq -- '(^|[[:space:]/])rm[[:space:]]' <<<"$s" || continue
+  r="$(sed -E 's/^.*(^|[[:space:]/])rm[[:space:]]/ /' <<<"$s")"   # only the text after the (last) rm
+  if grep -Eq -- "[[:space:]]$RM_FLAGS([[:space:]]|$)" <<<"$r" && grep -Eq -- "[[:space:]]$RM_TARGET" <<<"$r"; then
     decide deny "Recursive delete of root, a top-level directory, home, the project or .git is blocked."
   fi
 done
-m 'find[[:space:]]+("|'"'"')?(/|~|\$HOME|\$\{HOME\})("|'"'"')?[[:space:]][^|;&]*-delete' && decide deny "find -delete on root or home is blocked."
+m 'find[[:space:]]+("|'"'"')?(/|~|\$HOME|\$\{HOME\})("|'"'"')?[[:space:]][^|;&]*(-delete|-exec[[:space:]]+([^[:space:]]*/)?rm[[:space:]])' \
+  && decide deny "find -delete / -exec rm on root or home is blocked."
 m 'docker[[:space:]]+(system|volume)[[:space:]]+prune|docker[[:space:]]+volume[[:space:]]+rm|compose[^|;&]*[[:space:]]down[^|;&]*[[:space:]](-v|--volumes)([[:space:]]|$|=)' \
   && decide deny "Deleting Docker volumes destroys local databases; do it manually if truly intended."
 seg_hit 'drop[[:space:]]+(database|schema)|mysqladmin[^|;&]*[[:space:]]drop' "^[[:space:]]*${GIT}(log|show|grep)" \
