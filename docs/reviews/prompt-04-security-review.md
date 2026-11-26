@@ -319,3 +319,57 @@ The reader itself is correct: only published rows, no approver. `Publisher` has 
 | S-15 | INFO | No | as noted | as noted |
 
 None of these findings needs an invented price, provider term, legal answer or approval. Only S-4 needs an AfroLandTech decision (privacy versus correction history), and it should be written to `docs/decisions/open-questions.md` by the prompt owner.
+
+## Re-verification (076b160)
+
+- **Date:** 2026-11-26
+- **Scope:** `git diff 0bc1e92..076b160` (54 files)
+- **Method:**
+  - **Code review.** I read the diff of every changed file under `app/Support/**`, plus `config/alt.php`, `config/logging.php`, `FoundationServiceProvider`, the error view, the new and changed tests, ADRs 0005 and 0006, and Q-096.
+  - **Probe.** I ran a throwaway probe in the dev `app` container at `HEAD = 076b160`, piped in on stdin, so nothing was written to the repository. It covered the log Redactor, the audit Redactor contextual binding, and the tap on every channel.
+  - **Tests.** I ran `php artisan test tests/Acceptance/Prompt04 tests/Arch tests/Unit/Support tests/Feature/Foundation` in the test stack: **212 passed (2173 assertions)**. I then took the stack down and confirmed 0 containers were left.
+  - I did not read the environment file or any secrets.
+
+### Updated verdict
+
+**Pass. No blocking findings remain.** S-1 is closed, and its regression tests run in the suite. The remaining items are deferred non-blocking findings, each recorded in an ADR with a target prompt.
+
+### Status per finding
+
+| ID | Status | Evidence |
+|---|---|---|
+| S-1 (HIGH, blocking) | **Closed** | `Redactor::redactValue()` (`app/Support/Logging/Redactor.php`): Arrayable (models, collections) values go through `toArray()` and are redacted. JsonSerializable values go through `jsonSerialize()` and are redacted. Any other object, including a Stringable DTO, keeps only its public properties, redacted. Only Throwable, DateTime and enum values pass through as they are. Probe: a `User` with name, email and phone, a Collection of it, and a Stringable DTO with `guardianPhone` all came out `[REDACTED]`. Tests: `tests/Feature/Foundation/LogRedactionWiringTest.php` (the raw `json` channel line contains no value) and `tests/Unit/Support/RedactorTest.php` |
+| S-2 | **Closed** | camelCase is converted to snake_case, and keys are matched by exact name, stem (`phone`, `email`, `birth`, `address`, `token`, …) and suffix (`_name`, `_names`). Probe: `guardian_phone`, `phoneNumber`, `studentName`, `ip_address`, `IPAddress` and `DOB` were all redacted. The error is towards over-redaction (for example `file_name`), which is the safe direction |
+| S-3 | **Deferred, accepted** | Recorded as ADR 0006 L4, target Prompt 38. Still open: `QueryException` bindings and message text, and `zend.exception_ignore_args`. Track to closure in Prompt 38 |
+| S-4 | **Closed for Prompt 04 (decision pending)** | Audit snapshots use their own Redactor through contextual binding (`config('alt.audit.redact_*')`, secrets and the encrypted §18.5 fields only). Probe: `first_name` and `phone` kept, `password` and `mfa_secret` masked. This is recorded as ADR 0005 A7 and raised as Q-096 for AfroLandTech; the default is reversible until AfroLandTech answers |
+| S-5 | **Deferred, partly mitigated** | ADR 0005 A5 now notes that rotating `APP_KEY` changes the IP and user-agent hashes, and that the Prompt 38 rotation runbook must say so. The dedicated hash key and the `hash_key_id` column are not adopted. The finding stays open (MEDIUM) and goes to Prompt 38 |
+| S-6a | **Deferred, accepted** | ADR 0005 A4 now names the gap: TRUNCATE, DROP TABLE and DROP TRIGGER. It makes the split into a migration user and a runtime user (without TRIGGER, DROP, ALTER or CREATE ROUTINE) mandatory at Prompts 38/39. That must be a gate in Prompt 39 |
+| S-6b | **Deferred, accepted with a residual** | ADR 0005 A5 says production needs the same setting. Still not recorded: the Prompt 39 checks for `binlog_format=ROW` and for whether `log_bin_trust_function_creators` is deprecated in MySQL 8.4. Add both to the Prompt 39 runbook |
+| S-6c | **Closed** | `AuditEventsTable::drop()` throws, and both migrations' `down()` call it. Test: "a migration rollback never drops the audit table (Category 2)". `migrate:fresh` in tests still wipes, which is correct |
+| S-7 | **Closed** | Scope is `http:{user FQCN}:{id}:{METHOD route}`. The hash covers method, the raw request URI with its query string, Content-Type and body. Test: a different query string with the same key returns 409. See R-1 for one residual |
+| S-8 | **Closed** | 401, 403, 408, 409, 419, 423, 429 and all 5xx responses are released, not stored (tested). The docblock now requires the middleware to run after authentication and throttling. Re-checking authorization on replay is left to Prompt 07, as suggested. `complete()` now checks ownership (a takeover after the processing timeout cannot be overwritten), and `RunOnce` frees the key when a job is released, both tested. These are useful integrity fixes |
+| S-9 | **Closed** | `slack` and `papertrail` have the tap. Probe: all 8 writing channels have `RedactPersonalData`. A test asserts this for every writing channel |
+| S-10 | **Closed** | The guard moved into `XlsxWriter::text()` and covers the title, header labels and values, column headings and data cells. PDF is no longer altered. Limiting it to `=` is correct for this writer: I confirmed in `vendor/openspout/openspout/src/Common/Entity/Cell.php:68` that OpenSpout makes a `FormulaCell` only when the first character is `=`, and other strings are written as text cells. (This corrects my original S-10, which wrongly called OpenSpout strings inert.) A new arch test forbids CSV writing outside the reporting service; a future CSV writer must guard `+ - @`, tab and CR as well |
+| S-11 | **Closed** | `ReportLevel` is a required enum with no default. `School` requires a tenant, and `Platform` and `AboveSchool` forbid one. `AboveSchool` is refused without D-59 suppression. Tested |
+| S-12 | **Closed** | `stopIgnoring(HttpException)` and `dontReportWhen(status < 500)`. A reference is shown only when `shouldReport()` is true. Tests cover `abort(500)`, API 503, and client errors (which are not logged and get no reference). See R-2 |
+| S-13 | **Closed (items 2 and 3); items 1 and 4 deferred as planned** | `Content-Security-Policy: sandbox; default-src 'none'` is on downloads (tested). `FileStore::disk()` refuses `public`, `visibility=public` or a configured `url` (tested). Still open: streaming downloads (Prompt 31), the permissions key checked at download (Prompt 07), and `Referrer-Policy: no-referrer` (optional) |
+| S-14 | **Closed for Prompt 04** | The scan now flags `app(`, `resolve(`, `cache(`, `storage_path(`, `auth(`, `App::` and `Auth::`, skipping whitespace. Livewire public components and route closures are still not scanned; keep this on Prompt 33 |
+| S-15 | Open (information) | No change expected in Prompt 04 |
+
+### New residual observations (non-blocking)
+
+- **R-1 (LOW).** The idempotency `scope` column is still `VARCHAR(191)` (`app/Support/Idempotency/IdempotencyTable.php:17`). A fully qualified user class name, a 26-character ULID and a long API route can exceed 191 characters. Strict mode would then reject the insert, and the request would fail with a 500. Store a SHA-256 of the scope or widen the column before Prompt 06/14 API routes arrive, and add a test with a long route.
+- **R-2 (INFO).** Maintenance-mode 503s are now reported, so every request during maintenance writes an error line. Consider excluding the maintenance-mode exception (`PreventRequestsDuringMaintenance`) from reporting and showing no reference for it.
+- **R-3 (INFO).** The Redactor drops the contents of objects without public properties (for example `ArrayObject` becomes `{"object":"ArrayObject"}`), and `Arrayable::toArray()` runs model accessors listed in `$appends`. Both are safe, but they can hide diagnostic detail. Acceptable.
+
+### Still open after re-verification (none blocking)
+
+| ID | Close by |
+|---|---|
+| S-3, S-5 | Prompt 38 |
+| S-6a, S-6b (with the `binlog_format` and deprecation checks) | Prompt 39 gate |
+| S-8 (re-authorize on replay), S-13 item 4 | Prompt 07 |
+| S-13 item 1 (streaming) | Prompt 31 |
+| S-14 (Livewire and closures) | Prompt 33 |
+| R-1 | Before Prompt 06 |
+| S-15, R-2, R-3 | As noted |

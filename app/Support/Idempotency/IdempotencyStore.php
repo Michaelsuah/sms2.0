@@ -30,6 +30,8 @@ final class IdempotencyStore
             throw new LogicException('An idempotency scope, key and SHA-256 request hash are required.');
         }
 
+        $scope = self::fitScope($scope);
+
         for ($try = 0; $try < 2; $try++) {
             $existing = $this->query()->where('scope', $scope)->where('idempotency_key', $key)->first();
 
@@ -125,6 +127,12 @@ final class IdempotencyStore
         $this->complete($attempt->record, 200, [], json_encode($result, JSON_THROW_ON_ERROR));
 
         return $result;
+    }
+
+    /** Scopes longer than the 191-character column are shortened to a readable prefix plus their SHA-256. */
+    public static function fitScope(string $scope): string
+    {
+        return strlen($scope) <= 191 ? $scope : substr($scope, 0, 126).'#'.hash('sha256', $scope);
     }
 
     private function outcomeFor(IdempotencyKey|TenantIdempotencyKey $record, string $requestHash): Outcome

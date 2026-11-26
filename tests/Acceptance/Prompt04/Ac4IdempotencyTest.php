@@ -194,3 +194,14 @@ test('a job released by inner middleware is not marked done, so the retry still 
 
     expect(IdempotencyKey::query()->count())->toBe(0);
 });
+
+test('a very long scope still fits the column and stays unique (security re-verification R-1)', function () {
+    $store = app(IdempotencyStore::class);
+    $a = 'http:'.str_repeat('App\\Very\\Long\\Namespace\\', 10).'User:1:POST '.str_repeat('segment/', 20).'a';
+    $b = substr($a, 0, -1).'b';
+
+    expect($store->begin($a, 'k-long-0001', str_repeat('c', 64))->outcome)->toBe(Outcome::Acquired)
+        ->and($store->begin($b, 'k-long-0001', str_repeat('c', 64))->outcome)->toBe(Outcome::Acquired)
+        ->and($store->begin($a, 'k-long-0001', str_repeat('c', 64))->outcome)->toBe(Outcome::InProgress)
+        ->and(strlen(IdempotencyStore::fitScope($a)))->toBe(191);
+});

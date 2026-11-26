@@ -1,0 +1,30 @@
+<testsuites id="" name="" tests="10" failures="0" skipped="0" errors="0" time="9.853264999999999">
+<testsuite name="axe-gate.spec.ts" timestamp="2026-11-26T20:34:50.228Z" hostname="desktop-chromium" tests="3" failures="0" skipped="0" time="8.337" errors="0">
+<testcase name="the gate fails on a critical violation (image without alternative text)" classname="axe-gate.spec.ts" time="2.751">
+</testcase>
+<testcase name="the gate fails on a serious violation (insufficient colour contrast)" classname="axe-gate.spec.ts" time="2.842">
+</testcase>
+<testcase name="the gate passes accessible markup" classname="axe-gate.spec.ts" time="2.744">
+</testcase>
+</testsuite>
+<testsuite name="smoke.spec.ts" timestamp="2026-11-26T20:34:50.228Z" hostname="desktop-chromium" tests="1" failures="0" skipped="0" time="3.356" errors="0">
+<testcase name="the welcome page loads and passes the accessibility gate" classname="smoke.spec.ts" time="3.356">
+</testcase>
+</testsuite>
+<testsuite name="axe-gate.spec.ts" timestamp="2026-11-26T20:34:50.228Z" hostname="mobile" tests="3" failures="0" skipped="0" time="6.894" errors="0">
+<testcase name="the gate fails on a critical violation (image without alternative text)" classname="axe-gate.spec.ts" time="2.858">
+</testcase>
+<testcase name="the gate fails on a serious violation (insufficient colour contrast)" classname="axe-gate.spec.ts" time="2.662">
+</testcase>
+<testcase name="the gate passes accessible markup" classname="axe-gate.spec.ts" time="1.374">
+</testcase>
+</testsuite>
+<testsuite name="smoke.spec.ts" timestamp="2026-11-26T20:34:50.228Z" hostname="mobile" tests="3" failures="0" skipped="0" time="6.509" errors="0">
+<testcase name="the welcome page loads and passes the accessibility gate" classname="smoke.spec.ts" time="2.666">
+</testcase>
+<testcase name="the welcome page fits a 360 px screen without horizontal scrolling" classname="smoke.spec.ts" time="1.949">
+</testcase>
+<testcase name="the mobile project really is throttled" classname="smoke.spec.ts" time="1.894">
+</testcase>
+</testsuite>
+</testsuites>

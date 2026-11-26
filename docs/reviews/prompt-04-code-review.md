@@ -138,3 +138,64 @@ I also ran read-only probe tests. They were mounted from a scratch directory and
 - Billing and finance separation: not touched.
 - Governance suppression: fail-closed skeleton, PASS with N11.
 - No invented prices or rates: PASS (config test, and `ExchangeRate` has no defaults).
+
+## Re-verification (076b160)
+
+- Reviewer: code-reviewer. I read the diff `0bc1e92..076b160` (54 files) and reran my probes against 076b160 (mounted read-only from a scratch directory; no repository file changed except this section).
+- Tests: `php artisan test tests/Acceptance/Prompt04 tests/Arch tests/Unit/Support tests/Feature/Foundation` gave **212 passed (2173 assertions)**. The test stack was brought down afterwards.
+
+### Blocking findings
+
+| ID | Status | Evidence |
+|---|---|---|
+| B1 | **Closed** | ADR 0004 is Accepted and committed, and `docs/reviews/prompt-04-architecture-review.md` is committed. The AC1 test passes on the commit. |
+| B2 | **Closed** | `FriendlyErrors` now calls `stopIgnoring(HttpException)`, does not report 4xx, and shows a reference only when `shouldReport()` is true. Probe: `abort(500)` shows a reference and writes 1 log entry; an API `abort(503)` returns "Temporarily unavailable" with a reference and is logged. New AC6 tests match each reference to its log entry, and 404 carries no reference. |
+| B3 | **Closed** | `requestHash()` covers the method, `getRequestUri()` (which includes the query string), the Content-Type and the body. Probe: `?amount=1` followed by `?amount=999` now returns 409, with no replay. AC4 has a matching test. |
+| B4 | **Closed** | `Currency::equals()` now compares scale as well as code, so mixing scales throws `CurrencyMismatch` (the probe hit it). `withCurrency()` converts explicitly, and `allocate()` asserts whole minor units. A new property test covers scales 0 to 4. `HasMonetaryRecord` can read amounts at the school's scale. |
+
+### Non-blocking findings
+
+| ID | Status | Note |
+|---|---|---|
+| N1 | Partly fixed (accepted) | `complete()` now updates only the row this attempt owns (key, hash and `processing`). A late original attempt throws `IdempotencyConflict` instead of overwriting the row silently. A takeover after 300 s still runs the work twice, and the late caller gets an error after its work has committed. This is now loud rather than silent; record it in ADR 0005 I3 as a known limit. |
+| N2, N3 | Fixed | 401/403/408/409/419/423/429 are not stored, which the probe confirmed (429 left 0 rows). `Location` is replayed. Both are tested. |
+| N4 | Fixed | `RunOnce` releases the key when the queue job is released or failed. Tested with a `SyncJob`. |
+| N5 | Fixed | `put()` defaults to the resolved school, and a platform file must set `platformFile: true`. Tested, including that nothing falls back to central. The new public-disk refusal and the sandbox CSP on downloads are good additions. |
+| N6 | Open (recorded) | The tenant download is partial until Prompt 05. Keep it reported as partial. |
+| N7 | Fixed | Matching now covers stems, suffixes and camelCase names. The `_name` suffix will also mask harmless keys such as `file_name`; that over-redaction is acceptable. |
+| N8 | Open (recorded) | `QueryException` bindings go to Prompt 38 (ADR 0006 L4). |
+| N9 | Fixed | `LogRedactionWiringTest` proves redaction through the real `json` channel, covers model and collection context, and checks the tap on every channel. |
+| N10 | Fixed | `AuditLogger`, `FileStore` and `IdempotencyStore` look up the request and tenant at call time. `AssignRequestId` calls `begin()` for a fresh ID on each request. |
+| N11 | Fixed | `ReportLevel` is required. School level requires a tenant, and the other levels must not have one. AboveSchool is refused until a suppression filter exists. |
+| N12, N13 | Fixed | The formula guard is now in `XlsxWriter` and acts on `=` only, for every text cell. "+231…" stays unchanged in PDF and XLSX. The comment now states the memory limits honestly. |
+| N14 | Open (recorded) | Low risk. |
+| N15 to N17 | Fixed | The public-controller scan also catches `app()`, `resolve()`, `cache()`, `App::` and `Auth::`. `SensitiveFieldsTest` uses `getCasts()` and checks migration columns. The binary-column scan includes `app/Modules`. A CSV guard was added. Still not covered: public routes served by closures or by controllers outside the `Public` directories. Revisit when the first public route lands (Prompt 33). |
+| Nits | Fixed | The 15-digit limit, the bulk-update note on `HasMonetaryRecord`, the test file names in docblocks and `displayRow` are all addressed. |
+
+New, non-blocking:
+- Every 5xx `HttpException` is now reported, including each request answered with 503 during maintenance mode. Expect log volume during maintenance windows. Consider a lower log level for 503.
+- `AuditEventsTable::drop()` now throws (security review S-6c). Any `migrate:rollback` across this migration will fail by design. Note this in the runbook for Prompt 39.
+
+### New BLOCKING item
+
+**R1. An acceptance assertion was changed on an unanswered open question** (governance rules 2 and 4, `.claude/rules/50-testing.md`, §18.5, §24).
+- `tests/Acceptance/Prompt04/Ac2AuditAppendOnlyTest.php`, in "record() stores every required field with redaction applied", used to assert that `phone` and `date_of_birth` were masked in audit snapshots. It now asserts that they are stored in clear (`'+231770000000'`, `'2010-01-01'`).
+- The behaviour came from ADR 0005 A7 and `config('alt.audit.redact_*')`.
+- `docs/decisions/open-questions.md` Q-096 is still **unanswered**: the answer column is "—" and the recommendation has simply been implemented. ADR A7 itself says "Raised as Q-096 for AfroLandTech to confirm".
+- Prompt 04 §10 says "Audit is append-only, with redaction applied".
+- The reasoning from §18.5 ("full correction history with previous and new values") is sound, and it is probably the right answer. But this is a privacy and product decision that changes what an acceptance test proves. Rule 50-testing requires a recorded AfroLandTech decision before that can happen.
+- Fix (either):
+  - (a) AfroLandTech answers Q-096 and the answer is recorded, for example in `docs/decisions/2026-11-26-prompt-04-decisions.md`, with the open-question row updated; or
+  - (b) restore masking of personal keys in audit snapshots until Q-096 is answered.
+- Neither an agent message nor the "approve as recommended" preference counts as the recorded answer.
+
+### Updated verdict
+
+**CHANGES REQUIRED: one blocking item (R1).** B1 to B4 are verified closed. Once Q-096 has a recorded AfroLandTech answer (or the masking is restored), the verdict becomes **APPROVED**, with N1 (partly fixed), N6, N8 and N14 carried as recorded open items.
+
+## R1 closure (recorded by Claude Code, 26 Nov 2026)
+
+AfroLandTech answered Q-096 in the session: **keep personal values in audit snapshots** (decision D4-1,
+`docs/decisions/2026-11-26-prompt-04-decisions.md`; open-questions row updated). The changed assertion in
+`Ac2AuditAppendOnlyTest.php` now rests on that recorded decision. Per the re-verification above, the verdict
+becomes **APPROVED**, with N1 (partly fixed), N6, N8 and N14 carried as P04-F8, F9, F10 and F11.
