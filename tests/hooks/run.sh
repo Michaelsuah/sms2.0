@@ -16,10 +16,22 @@ command -v jq >/dev/null 2>&1 || { echo "jq is required: sudo apt-get install -y
 # (the file guard would otherwise refuse to write this suite).
 SKIP_CALL='-''>skip('
 PRIVKEY_HEADER="-----BEGIN RSA PRIV""ATE KEY-----"
+APP_KEY_LINE="APP_""KEY=base64:$(printf 'A%.0s' {1..43})="
+JITSI_IMAGE="jit""si/web:stable"
+JITSI_WORD="jit""si"
+SKIPCI_CALL='-''>skipOnCi('
+DESCRIBE_SKIP='test.describe.''skip('
 
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
-mkdir -p "$TMP/noauth" "$TMP/auth/docs/decisions/deployments" "$TMP/nojq-bin"
-echo "fixture authorization record (test only)" > "$TMP/auth/docs/decisions/deployments/2000-01-01-AUTHORIZED-fixture.md"
+mkdir -p "$TMP/noauth" "$TMP/nojq-bin"
+# auth: a git repository with a committed record. authdirty: the same plus an uncommitted record, which must not count.
+for d in auth authdirty; do
+  mkdir -p "$TMP/$d/docs/decisions/deployments"
+  echo "fixture authorization record (test only)" > "$TMP/$d/docs/decisions/deployments/2000-01-01-AUTHORIZED-fixture.md"
+  git -C "$TMP/$d" init -q && git -C "$TMP/$d" add -A \
+    && git -C "$TMP/$d" -c user.name=hook-test -c user.email=hook-test@example.invalid commit -q -m fixture
+done
+echo "forged" > "$TMP/authdirty/docs/decisions/deployments/2000-01-02-AUTHORIZED-forged.md"
 # PATH without jq, for the fail-closed fixtures.
 for b in bash cat grep env timeout; do p="$(command -v "$b")" && ln -s "$p" "$TMP/nojq-bin/$b"; done
 
@@ -32,8 +44,11 @@ while IFS= read -r case; do
   if jq -e 'has("raw")' <<<"$case" >/dev/null; then
     input="$(jq -r .raw <<<"$case")"
   else
-    input="$(jq -c --arg p "$proj" --arg s "$SKIP_CALL" --arg k "$PRIVKEY_HEADER" \
-      '.input | walk(if type == "string" then gsub("\\{\\{PROJECT\\}\\}"; $p) | gsub("\\{\\{SKIP\\}\\}"; $s) | gsub("\\{\\{PRIVKEY\\}\\}"; $k) else . end)' <<<"$case")"
+    input="$(jq -c --arg p "$proj" --arg s "$SKIP_CALL" --arg k "$PRIVKEY_HEADER" --arg a "$APP_KEY_LINE" \
+      --arg j "$JITSI_IMAGE" --arg jw "$JITSI_WORD" --arg sc "$SKIPCI_CALL" --arg ds "$DESCRIBE_SKIP" \
+      '.input | walk(if type == "string" then gsub("\\{\\{PROJECT\\}\\}"; $p) | gsub("\\{\\{SKIP\\}\\}"; $s) | gsub("\\{\\{PRIVKEY\\}\\}"; $k)
+        | gsub("\\{\\{APPKEY\\}\\}"; $a) | gsub("\\{\\{JITSI_IMAGE\\}\\}"; $j) | gsub("\\{\\{JITSI\\}\\}"; $jw)
+        | gsub("\\{\\{SKIPCI\\}\\}"; $sc) | gsub("\\{\\{DESCRIBE_SKIP\\}\\}"; $ds) else . end)' <<<"$case")"
   fi
   envs=(CLAUDE_PROJECT_DIR="$proj")
   jq -e '.nojq == true' <<<"$case" >/dev/null && envs+=(PATH="$TMP/nojq-bin")
@@ -46,6 +61,8 @@ while IFS= read -r case; do
   else got="$(jq -r '.hookSpecificOutput.permissionDecision // "invalid"' <<<"$out" 2>/dev/null || echo invalid)"
   fi
   [[ "$required" == true ]] && req=$((req + 1))
+  want_err="$(jq -r '.stderr // ""' <<<"$case")"
+  if [[ -n "$want_err" ]] && ! grep -qF -- "$want_err" "$TMP/stderr"; then got="$got(stderr?)"; fi
   if [[ "$got" == "$expect" ]]; then
     pass=$((pass + 1)); [[ "$required" == true ]] && reqpass=$((reqpass + 1)); mark=PASS
   else

@@ -1,0 +1,13 @@
+# /run-tests smoke run (no filter) — 2026-11-26T13:03:49+00:00 — branch scratch/02-framework-smoke @ e8e9d38
+$ docker compose -f compose.yaml -f compose.test.yaml run --rm app sh -c "vendor/bin/pint --test && vendor/bin/phpstan analyse --memory-limit=1G && php artisan test --parallel --log-junit storage/logs/junit-smoke.xml"
+ Network sms20-test_backend Creating 
+ Network sms20-test_backend Created 
+
+  .....................⨯.............
+
+  ──────────────────────────────────────────────────────────────────── Laravel  
+    FAIL   ........................................... 35 files, 1 style issue  
+  ⨯ config/boost.php                              fully_qualified_strict_types  
+
+
+EXIT=1

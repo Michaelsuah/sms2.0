@@ -9,7 +9,7 @@ APP  := $(DEV) exec app
 NPM  := $(DEV) run --rm --no-deps vite npm
 
 .DEFAULT_GOAL := help
-.PHONY: help init check-init deps up down build ps logs shell artisan composer npm npm-build migrate test test-hooks e2e verify tools fresh-dev
+.PHONY: help init check-init deps up down build ps logs shell artisan composer npm npm-build migrate test test-hooks test-hooks-live e2e verify tools fresh-dev
 
 help: ## List targets
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-11s %s\n", $$1, $$2}'
@@ -65,6 +65,7 @@ migrate: ## Run central migrations on alt_central
 	$(APP) php artisan migrate
 
 test: check-init ## Hook tests, then Pint check, PHPStan and Pest in the isolated test stack
+	@# Hooks run on the host in Claude Code, so their tests run on the host too (bash + jq), not in Docker.
 	@tests/hooks/run.sh
 	@$(TEST) build -q app
 	@$(MAKE) --no-print-directory deps
@@ -72,7 +73,10 @@ test: check-init ## Hook tests, then Pint check, PHPStan and Pest in the isolate
 		$(TEST) run --rm app sh -c 'vendor/bin/pint --test && vendor/bin/phpstan analyse --memory-limit=1G --no-progress && php artisan test --parallel'
 
 test-hooks: ## Claude Code hook tests only (needs jq on the host)
-	@tests/hooks/run.sh $(args)
+	@tests/hooks/run.sh
+
+test-hooks-live: ## Hook tests plus a live Pint run through the dev app container (needs make up)
+	@tests/hooks/run.sh --live
 
 e2e: ## Browser tests
 	@echo "added in Prompt 03"

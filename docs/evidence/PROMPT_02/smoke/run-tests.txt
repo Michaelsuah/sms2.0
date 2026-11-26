@@ -1,0 +1,23 @@
+# /run-tests smoke run 2 (no filter, after formatting config/boost.php) — 2026-11-26T13:04:24+00:00 — branch scratch/02-framework-smoke @ e8e9d38 + working tree
+ Network sms20-test_backend Creating 
+ Network sms20-test_backend Created 
+
+  ...................................
+
+  ──────────────────────────────────────────────────────────────────── Laravel  
+    PASS   .......................................................... 35 files  
+
+Note: Using configuration file /var/www/html/phpstan.neon.
+
+ [OK] No errors                                                                 
+
+
+  .................................................
+
+  Tests:    49 passed (67 assertions)
+  Duration: 1.73s
+
+  Parallel: 12 processes
+
+EXIT=0
+Browser E2E: not run — 'make e2e' prints 'added in Prompt 03' (no Playwright suite exists yet).

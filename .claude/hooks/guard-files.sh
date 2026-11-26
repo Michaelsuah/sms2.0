@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PreToolUse(Edit|Write|MultiEdit|NotebookEdit) guard for AfroLandTech SMS 2.0.
 # Fails closed: any internal error exits 2, which blocks the tool call. settings.json also sets onFailure=block.
-# Tests: tests/hooks/run.sh (run by `make test`).
+# Tests: tests/hooks/run.sh (run by `make test`). Add a fixture with every change.
 set -uo pipefail
 fail_closed() { echo "guard-files: $1 - edit blocked (fail-closed)." >&2; exit 2; }
 trap 'fail_closed "internal error on line $LINENO"' ERR
@@ -16,22 +16,29 @@ c() { grep -Eq -- "$1" <<<"$CONTENT"; }
 
 case "$FILE" in
   *docs/architecture/*) decide deny "The v1.4 architecture document folder is authoritative and read-only." ;;
-  *.env|*.env.production|*.env.staging|*.env.local|*.env.prod|*.env.backup) decide deny "Do not write real .env files; edit .env.example instead." ;;
+  *.env|*.env.production|*.env.staging|*.env.local|*.env.prod|*.env.testing|*.env.backup) decide deny "Do not write real .env files; edit .env.example instead." ;;
   */docker/secrets/*) decide deny "Secrets files are created manually by AfroLandTech, never by the agent." ;;
-  *docs/decisions/deployments/*AUTHORIZED*) decide deny "Deployment authorization records are written by AfroLandTech, never by the agent." ;;
+  *docs/decisions/deployments/*) decide deny "Deployment authorization records are written by AfroLandTech, never by the agent." ;;
 esac
 
 # Secret patterns in written content are checked before any 'ask', so they are always denied.
-if c '-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|xox[baprs]-[A-Za-z0-9-]{10,}|sk_live_[A-Za-z0-9]{16,}|sk-ant-[A-Za-z0-9_-]{20,}'; then
+if c '-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|xox[baprs]-[A-Za-z0-9-]{10,}|sk_live_[A-Za-z0-9]{16,}|sk-ant-[A-Za-z0-9_-]{20,}|APP_KEY=base64:[A-Za-z0-9+/]{40,}'; then
   decide deny "Content looks like a real secret/private key. Use environment variables or secret files."
+fi
+# D-54: no Jitsi images in any container definition of this repository.
+if c '(image:[[:space:]]*["'"'"']?|FROM[[:space:]]+(--[^[:space:]]+[[:space:]]+)*)[^[:space:]"'"'"']*jitsi/'; then
+  decide deny "Live media (Jitsi) must never run in this repository's containers or on the main VPS (D-54)."
 fi
 
 case "$FILE" in
-  *.claude/hooks/*|*.claude/settings.json|*.claude/settings.local.json|*/.mcp.json) decide ask "Changing hooks, settings or MCP servers alters safety controls. Confirm with the human." ;;
+  *.claude/hooks/*|*.claude/settings.json|*.claude/settings.local.json|*/.mcp.json|*/config/boost.php)
+    decide ask "Changing hooks, settings or MCP servers alters safety controls. Confirm with the human." ;;
+  */CLAUDE.md|*.claude/rules/*|*.claude/agents/*|*.claude/skills/*|*.claude/commands/*|*/tests/hooks/*)
+    decide ask "This changes the governance framework (CLAUDE.md, rules, agents, skills, commands or hook tests). Agents and skills are generated from planning/agent-design. Confirm with the human." ;;
   */tests/Acceptance/*) decide ask "Acceptance tests are mandatory gates. Confirm this change does not weaken or skip a test." ;;
 esac
 # Skipping or isolating tests anywhere under tests/
-if [[ "$FILE" == *tests/* ]] && c '->skip\(|markTestSkipped|markTestIncomplete|->todo\(|test\.skip\(|test\.fixme\(|\.only\('; then
+if [[ "$FILE" == *tests/* ]] && c '->skip[A-Za-z]*\(|markTestSkipped|markTestIncomplete|->todo\(|->only\(|(test|it|describe)(\.describe)?\.(skip|fixme|only)\(|\bx(it|describe|test)\('; then
   decide ask "Content skips or isolates tests. Mandatory tests must not be bypassed - confirm intent."
 fi
 exit 0

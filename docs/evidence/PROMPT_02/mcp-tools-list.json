@@ -1,0 +1,38 @@
+{
+  "probed_at": "2026-11-26T13:06:08Z",
+  "command": "docker exec -i sms20-app-1 php artisan boost:mcp",
+  "tools": [
+    {
+      "name": "browser-logs",
+      "readOnlyHint": true
+    },
+    {
+      "name": "database-connections",
+      "readOnlyHint": true
+    },
+    {
+      "name": "database-query",
+      "readOnlyHint": true
+    },
+    {
+      "name": "database-schema",
+      "readOnlyHint": true
+    },
+    {
+      "name": "get-absolute-url",
+      "readOnlyHint": true
+    },
+    {
+      "name": "last-error",
+      "readOnlyHint": true
+    },
+    {
+      "name": "read-log-entries",
+      "readOnlyHint": true
+    },
+    {
+      "name": "search-docs",
+      "readOnlyHint": true
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-# Hook suite run against the ORIGINAL shipped hooks (main:.claude/hooks) — regression baseline
+# Hook suite run against the ORIGINAL shipped hooks (main:.claude/hooks) — regression baseline. Every FAIL is a gap closed in Prompt 02.
 ID   HOOK         EXPECT GOT    TITLE
 B01  guard-bash   deny   deny   PASS rm -rf /
 B02  guard-bash   deny   deny   PASS docker compose down -v
@@ -40,14 +40,73 @@ F10  guard-files  deny   none   FAIL agent writes a deployment authorization rec
 F11  guard-files  deny   ask    FAIL private key in an acceptance test is denied, not asked
 F12  guard-files  none   none   PASS write .env.example
 F13  guard-files  deny   deny   PASS NotebookEdit into architecture folder
-X01  guard-bash   block  exit5  FAIL malformed input fails closed
-X02  guard-files  block  exit5  FAIL malformed input fails closed
-X03  guard-bash   block  exit127 FAIL missing jq fails closed
-X04  guard-files  block  exit127 FAIL missing jq fails closed
+R01  guard-bash   deny   none   FAIL security review B-1: git -C <dir> push --force
+R02  guard-bash   ask    none   FAIL security review B-1: git -C <dir> push
+R03  guard-bash   ask    none   FAIL security review B-1: git -C <dir> reset --hard
+R04  guard-bash   deny   none   FAIL security review B-1: git --no-pager -c k=v push -f
+R05  guard-bash   ask    none   FAIL security review B-1: git -C <dir> clean -fdx
+R06  guard-bash   deny   none   FAIL security review B-2: agent creates an authorization record with touch
+R07  guard-bash   deny   none   FAIL security review B-2: agent writes a record with echo >
+R08  guard-bash   deny   ask    FAIL security review B-2: an uncommitted record does not authorize ssh
+R09  guard-bash   none   none   PASS reading the deployments folder is allowed
+R10  guard-bash   deny   none   FAIL S-1: cat docker/secrets/*
+R11  guard-bash   deny   none   FAIL S-1: ls exemption does not cover a later segment
+R12  guard-bash   deny   none   FAIL S-1: /run/secrets in a container
+R13  guard-bash   ask    none   FAIL S-1: artisan config:show
+R14  guard-bash   ask    none   FAIL S-1: artisan tinker from Bash
+R15  guard-bash   deny   none   FAIL S-1: python reads .env
+R16  guard-bash   deny   none   FAIL S-1: cat .env.testing
+R17  guard-bash   deny   none   FAIL S-1: bare export
+R18  guard-bash   deny   none   FAIL S-2: DOCKER_HOST=ssh://
+R19  guard-bash   deny   none   FAIL S-2: --env production (space form)
+R20  guard-bash   deny   none   FAIL S-2: kubectl
+R21  guard-bash   deny   none   FAIL S-2: docker context use
+R22  guard-bash   none   deny   FAIL S-2 false positive fixed: local rsync
+R23  guard-bash   deny   deny   PASS S-2: remote rsync without a record
+R24  guard-bash   ask    none   FAIL S-3: --env=testing in the dev container is not exempt
+R25  guard-bash   ask    none   FAIL S-3: test-stack exemption does not leak to the next segment
+R26  guard-bash   ask    none   FAIL S-3: comment mentioning compose.test.yaml is not an exemption
+R27  guard-bash   ask    none   FAIL S-3: migrate:rollback
+R28  guard-bash   deny   ask    FAIL S-4: git push --mirror
+R29  guard-bash   ask    none   FAIL S-4: git checkout -- .
+R30  guard-bash   ask    none   FAIL S-4: git stash drop
+R31  guard-bash   deny   none   FAIL S-4: rm --recursive --force /
+R32  guard-bash   deny   none   FAIL S-4: rm -rf ${HOME}
+R33  guard-bash   deny   none   FAIL S-4: rm -rf <absolute project path>
+R34  guard-bash   deny   none   FAIL S-4: rm -rf .git
+R35  guard-bash   deny   none   FAIL S-4: find / -delete
+R36  guard-bash   ask    none   FAIL S-5: sed -i on an acceptance test
+R37  guard-bash   deny   none   FAIL S-5: shell write into docs/architecture
+R38  guard-bash   none   deny   FAIL N-1 false positive fixed: git log --grep drop database
+R39  guard-bash   none   deny   FAIL Q-092 narrowed: grep for jitsi in compose.yaml is allowed
+Q01  guard-bash   deny   none   FAIL Q-092: docker pull jitsi image
+Q02  guard-bash   deny   none   FAIL Q-092: podman run jitsi image
+Q03  guard-bash   deny   deny   PASS Q-092: compose up from a jitsi project folder
+Q04  guard-bash   deny   deny   PASS Q-092: compose run a jitsi service
+Q05  guard-bash   deny   deny   PASS Q-092: compose up a jitsi service
+Q06  guard-bash   deny   deny   PASS Q-092: legacy docker-compose up
+Q07  guard-bash   none   deny   FAIL Q-092: grep jitsi in composer.lock is allowed
+Q08  guard-bash   none   deny   FAIL Q-092: listing compose services and grepping for jitsi is allowed
+R40  guard-bash   deny   deny   PASS known false positive, documented: commit message containing ' ssh '
+R41  guard-files  ask    none   FAIL S-5: edit CLAUDE.md
+R42  guard-files  ask    none   FAIL S-5: edit a rule
+R43  guard-files  ask    none   FAIL S-5: edit config/boost.php (could re-enable Tinker)
+R44  guard-files  ask    none   FAIL S-5: edit hook tests
+R45  guard-files  deny   none   FAIL S-7: Jitsi image written into compose.yaml
+R46  guard-files  deny   none   FAIL S-7: Dockerfile FROM a Jitsi image
+R47  guard-files  deny   none   FAIL N-6: APP_KEY value in content
+R48  guard-files  ask    none   FAIL N-5: skipOnCi in tests
+R49  guard-files  ask    none   FAIL N-5: Playwright test.describe.skip
+R50  guard-files  none   none   PASS ordinary mention of Jitsi in docs is allowed
+X01  guard-bash   block  exit5(stderr?) FAIL malformed input fails closed
+X02  guard-files  block  exit5(stderr?) FAIL malformed input fails closed
+X03  guard-bash   block  exit127(stderr?) FAIL missing jq fails closed
+X04  guard-files  block  exit127(stderr?) FAIL missing jq fails closed
 P01  format-php   pass   pass   PASS non-PHP file is ignored
 P02  format-php   pass   pass   PASS PHP file with no running container never blocks
 P03  format-php   pass   pass   PASS malformed input never blocks
+P05  format-php   pass   pass   PASS PHP path escaping the project via .. is ignored
 P04  format-php   pass   pass   PASS missing jq never blocks
 ----
 Required fixtures (Prompt 02 task 4): 14/14 passed
-All fixtures: 36 passed, 12 failed
+All fixtures: 45 passed, 62 failed

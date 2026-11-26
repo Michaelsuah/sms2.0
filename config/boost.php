@@ -1,6 +1,8 @@
 <?php
 
 declare(strict_types=1);
+use Laravel\Boost\Mcp\Tools\RecordRule;
+use Laravel\Boost\Mcp\Tools\Tinker;
 
 /*
 | Laravel Boost (dev dependency only), Prompt 02 / ADR 0002.
@@ -14,7 +16,8 @@ declare(strict_types=1);
 
 return [
 
-    'enabled' => env('BOOST_ENABLED', true),
+    // Off unless the environment turns it on. Only the dev app container sets BOOST_ENABLED=true (compose.dev.yaml).
+    'enabled' => env('BOOST_ENABLED', false),
 
     'rules' => [
         'enabled' => false,
@@ -32,8 +35,8 @@ return [
     'mcp' => [
         'tools' => [
             'exclude' => [
-                Laravel\Boost\Mcp\Tools\Tinker::class,
-                Laravel\Boost\Mcp\Tools\RecordRule::class,
+                Tinker::class,
+                RecordRule::class,
             ],
         ],
     ],
@@ -46,7 +49,8 @@ return [
         'current_directory' => env('BOOST_CURRENT_DIRECTORY_EXECUTABLE_PATH'),
     ],
 
-    'browser_logs_watcher' => env('BOOST_BROWSER_LOGS_WATCHER', true),
+    // Off: it registers an unauthenticated POST /_boost/browser-logs route and injects a script into pages.
+    'browser_logs_watcher' => env('BOOST_BROWSER_LOGS_WATCHER', false),
 
     'browser_log_levels' => explode(',', env('BOOST_BROWSER_LOG_LEVELS', 'error,warning,info,debug')),
 
