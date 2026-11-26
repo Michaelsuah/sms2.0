@@ -30,7 +30,7 @@ Implement central school location capture and maker-checker verification. This i
    - Pin the TileServer GL (or equivalent) image version.
    - Mount `storage/maps/<release>/` read-only.
    - No DB network (network `tiles` only), no secrets, `read_only: true`, `cap_drop: ALL`, `no-new-privileges`, and limits of about 0.5 CPU / 512 MB as a starting target to measure.
-   - Health check, restart policy and bounded log rotation.
+   - Health check, restart policy and bounded log rotation. Register tile container health and latency with the Prompt 11 monitoring (§18.8, §19.2.4).
    - Exposed only through Nginx at `/tiles/` (locally) or `maps.<domain>` (production, decided in Prompt 43).
 5. **Tile releases (D-62).**
    - `infra/maps/README.md` describes preparing MBTiles off-server (for example from a Liberia OSM extract using planetiler or tilemaker, done on a workstation, never on production).
@@ -45,7 +45,7 @@ Implement central school location capture and maker-checker verification. This i
 
    The full registry is never sent to the browser.
 7. **Map UI.**
-   - A MapLibre GL JS component with clustering at low zoom, debounced search and filters (county, district, category, level, onboarding status, tenant status, verification status), and a detail panel with role-minimal fields.
+   - A MapLibre GL JS component with clustering at low zoom, debounced search and filters (county, district, category, level, onboarding status, tenant status, verification status), a detail panel with role-minimal fields, and navigation to an authorized school profile (§8.8.1).
    - A searchable list or table alternative is always available.
    - "Map unavailable" fallback if tiles fail to load.
    - Visible OSM attribution.
@@ -105,7 +105,7 @@ Capture a location on a phone at a real place (or in an emulator). A second user
 None. EV-12 and EV-13 are tracked.
 
 ## 17. Documentation updates
-Mapping doc, licences doc, a maps runbook (release update and rollback), CHANGELOG and the register.
+Mapping doc, licences doc, a maps runbook covering deployment, HTTPS/reverse proxy, firewall boundaries, resource limits, monitoring, health checks, data updates, backup and rollback, and incident handling (§8.8.5), CHANGELOG and the register.
 
 ## 18. Final report requirements
 Protocol section D, plus container resource measurements.

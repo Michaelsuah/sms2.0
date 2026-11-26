@@ -22,7 +22,7 @@ Then pass the Phase 6 exit gate.
    - Reports by student, class and category, and a repeat-incident report.
    - Access: discipline and guidance and authorized admins only.
    - **Transfer packet:** only records the school's policy marks as transferable, reviewed by an authorized staff member before release (Prompt 28 consumes this through a dedicated provider).
-2. **Clinic / Health (§11.6).** Student health profile (allergies, conditions, emergency contact), visit and incident log, optional medication administration log, urgent incident notice to guardians, visit and recurring-condition reports (aggregate, restricted). **Highest sensitivity:** clinic and admin roles only, with stricter audit (every read logged with purpose). Never in portals, packets or analytics.
+2. **Clinic / Health (§11.6).** Student health profile (allergies, conditions, emergency contact), visit and incident log, optional medication administration log, urgent incident notice to guardians, visit and recurring-condition reports (aggregate, restricted). **Highest sensitivity:** clinic and admin roles only, with stricter audit logging than other modules (every read logged; asking the user for a purpose is an implementation recommendation in an ADR, not a §11.6 requirement). Never in portals, packets or analytics.
 3. **Welfare & Safeguarding (§11.12).** Welfare cases and referrals, counselling notes, safeguarding concerns, case status and follow-up, and a designated safeguarding lead. **Strictest:** named designated roles only (assignment to named users, not just a role); every read audited. Never in portals, packets or analytics.
 4. **Infrastructure & Facilities (§11.9).** Buildings, classrooms (capacity, condition), labs and equipment, water, sanitation, electricity source, furniture counts, condition assessments and repair requests (linked to expenditure). Defined aggregate indicators feed governance infrastructure returns (register indicators for Prompt 34; aggregates only leave the school).
 5. **School Feeding (§11.11).** Feeding days, meals served, enrolled beneficiaries (restricted list), food stock received and used (inventory link), feeding fund tracking (restricted funds rules), and donor or programme reporting.
@@ -79,7 +79,7 @@ A welfare lead records a concern. The Principal (not designated) can't open it. 
 - AC4: **Phase 6 exit** signed off.
 
 ## 15. Dependencies on previous prompts
-24, 28, 34 Passed (may run in parallel with 35).
+24, 28, 34 Passed (may run in parallel with 35, except Infrastructure & Facilities and School Feeding, which depend on Inventory (§11.9–§11.17 table) and wait for its Prompt 35 delivery).
 
 ## 16. Conditions before proceeding
 AfroLandTech's answer on inspection data placement before the Inspection submodule is built. The other submodules can proceed.

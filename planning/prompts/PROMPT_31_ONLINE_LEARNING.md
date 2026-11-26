@@ -60,6 +60,7 @@ ClamAV (container `clamav/clamav`, pinned), Pest, Playwright, k6 (basic).
 ## 10. Security requirements
 - Signed expiring URLs.
 - Upload validation, malware scanning and quarantine.
+- Rate limiting and session expiry; audit logging of downloads and deletions (§10.11.12).
 - Moderation.
 - Server-time deadlines.
 - Minors' data protections.

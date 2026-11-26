@@ -1,0 +1,1907 @@
+{
+ "prompts_00_22": {
+  "prompts": [
+   {
+    "n": "protocol",
+    "verdict": "Question",
+    "findings": [
+     {
+      "severity": "ambiguity",
+      "text": "Step 17 (open a PR, merge when CI is green) and step 12 cannot be met before Prompt 03 creates CI, and no git remote is configured (git remote -v is empty). Prompts 00-02 can't follow C.17 literally.",
+      "refs": [
+       "_EXECUTION_PROTOCOL C.12, C.17",
+       "Prompt 03 §16"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "minor",
+      "text": "Step 8 puts acceptance tests in tests/Acceptance/, where guard-files.sh asks for confirmation on every edit. That includes creating new tests, which adds friction but is not a conflict.",
+      "refs": [
+       ".claude/hooks/guard-files.sh"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": "00",
+    "verdict": "Question",
+    "findings": [
+     {
+      "severity": "ambiguity",
+      "text": "Q-001 (agent-created docker/secrets/*.txt vs guard-files deny), Q-002 (rsync blocked by guard-bash), Q-003 (Ubuntu 24.04 vs 26.04.1) and Q-004 (Node 22 EOL) remain open. This prompt is already Passed, so it's left unamended. §9.6 says only 'Ubuntu Server', with no version.",
+      "refs": [
+       "Q-001..Q-004",
+       "§9.6",
+       "§19.2.1"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "omission",
+      "text": "TEN-08 (phpMyAdmin is optional tooling; the application never depends on it, §9.4 note) is assigned to Prompt 00 but has no task or AC. compose.dev.yaml ships phpmyadmin:5.2.3, so nothing proves the app has no dependency on it. Suggest Prompt 03 add a check.",
+      "refs": [
+       "§9.4",
+       "TEN-08"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "minor",
+      "text": "Hygiene: an untracked 1-byte file planning/tool-assessment/docker-reference/docker/secrets/mysql_root_password.txt exists. .gitignore's anchored '/docker/secrets/*.txt' does not cover it, so 'git add -A' would commit it. Its contents were not read.",
+      "refs": [
+       ".gitignore",
+       "CLAUDE.md non-negotiable",
+       "00-governance rule 10"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": "01",
+    "verdict": "Question",
+    "findings": [
+     {
+      "severity": "ambiguity",
+      "text": "AC7 requires the integrity test to pass 'in CI', but CI only exists from Prompt 03 and there is no remote. Recorded as a question, not amended (amending would change an acceptance criterion).",
+      "refs": [
+       "Prompt 01 AC7",
+       "Prompt 03 §16"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "minor",
+      "text": "'256 numbered sections' is correct only if the '11.9–11.17' heading counts. The extractor reported 255 because its numbering regex misses the en-dash range heading. Evidence should explain the reconciliation.",
+      "refs": [
+       "§11.9–11.17",
+       "section_list.txt"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "minor",
+      "text": "Task 1 path 'frolandtech/sms204/' looks like a typo of 'afrolandtech'. It is harmless.",
+      "refs": [
+       "Prompt 01 task 1"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": "02",
+    "verdict": "Consistent",
+    "findings": [
+     {
+      "severity": "minor",
+      "text": "§10 says hooks must enforce 'no reading of .env or secrets', but no task-4 fixture covers reading docker/secrets/*.txt through Bash, and guard-bash only matches .env. Fixtures that contain private-key text or ->skip() will themselves trip guard-files when written, so they must be assembled at run time.",
+      "refs": [
+       ".claude/hooks/guard-bash.sh",
+       ".claude/hooks/guard-files.sh",
+       "Q-001"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "minor",
+      "text": "§33.2 says changing a foundation needs a written AfroLandTech-approved decision. The framework guide (task 9) should say so.",
+      "refs": [
+       "§33.2"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": "03",
+    "verdict": "Question",
+    "findings": [
+     {
+      "severity": "ambiguity",
+      "text": "With no GitHub remote, §16 allows a deferral 'blocking for Prompt 41', but Prompt 04 §16 requires 'CI is green on main'. The two conditions conflict.",
+      "refs": [
+       "Prompt 03 §16",
+       "Prompt 04 §16"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "minor",
+      "text": "SEC-07 parts (OS security updates, annual external review before national scale) are not in the dependency policy. They are owned by Prompt 38 (03/38), which is acceptable.",
+      "refs": [
+       "§18.5",
+       "SEC-07"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": "04",
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "SEC-01 (assigned 04/38): there was no task or AC for encrypting sensitive fields (MFA secrets, identity documents, payment details), although Prompt 06 stores MFA secrets encrypted. Added task 10 and AC8.",
+      "refs": [
+       "§18.5 Encryption",
+       "SEC-01"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "omission",
+      "text": "Exports were not audited in ReportOutput. §17.4 and §18.5 require all exports and downloads to be audited. Added.",
+      "refs": [
+       "§17.4",
+       "§18.5"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "ambiguity",
+      "text": "The audit retention 'placeholder linked to Category 2' assumes audit logs are Category 2, but audit-log retention is never defined (N27).",
+      "refs": [
+       "§9.10.4",
+       "§14.6.3",
+       "N27"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "ambiguity",
+      "text": "The suppression placeholder is fine. Whether D-59 applies to platform-console counts (schools per county, SMS) is a new question.",
+      "refs": [
+       "§17.3",
+       "D-59",
+       "§8.5"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": "05",
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "The status gate omitted Cancellation Requested (normal access; suspension starts at Cancelled) and Pending Deletion (denied, access remains suspended). Added.",
+      "refs": [
+       "§9.10.1",
+       "§9.10.7"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "ambiguity",
+      "text": "'Suspended → login denied except view/pay subscription' merges offboarding suspension with non-payment suspension. §13.5 also keeps legally required transfers, records release and D-49 read-only working, so this is unresolved (N2).",
+      "refs": [
+       "§9.10.1",
+       "§13.5",
+       "D-49",
+       "D-22",
+       "N2"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "ambiguity",
+      "text": "AC5 says 'only the four whitelisted services can connect across tenants', yet the same prompt builds audited support access, provisioning, migrations, backup/export and the ForEachTenant scheduler, all of which open tenant connections (N5). The definition of 'cross-tenant read in normal operation' vs platform operations needs confirmation.",
+      "refs": [
+       "§9.2.1",
+       "§18.1",
+       "§16.2",
+       "N5"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "minor",
+      "text": "Q-001 applies here: the provisioning DB user's password needs a secret file.",
+      "refs": [
+       "Q-001"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": "06",
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "wrong",
+      "text": "The device user reference was specified as a hash of tenant and user ID. §14.6.1 requires an opaque identifier that the school DB can resolve for an audited name lookup, which a one-way hash prevents. Amended.",
+      "refs": [
+       "§14.6.1"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "omission",
+      "text": "'Active days and sessions' was missing from the device fields. Added.",
+      "refs": [
+       "§14.6.1 table"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "ambiguity",
+      "text": "The login tenant identification (school-code field) and central_users plus link records for the Principal are implementation recommendations (ADR), because the document is silent (N30). Parent and teacher accounts across several schools are also unresolved.",
+      "refs": [
+       "§16.3",
+       "N30"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "ambiguity",
+      "text": "SMS fallback for MFA and password reset consumes credits from an unspecified source (N29).",
+      "refs": [
+       "§18.5",
+       "§12.5",
+       "N29"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": "07",
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "Role templates came only from §16.1. The §16.1.1 school-domain roles (HR Officer, a D-61 MFA role, plus Transport, Feeding, Welfare, Guidance, Inspection follow-up and Online Learning) were missing. Added.",
+      "refs": [
+       "§16.1.1",
+       "D-61"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "omission",
+      "text": "§16.3 allows multi-domain role holding only where defined (the Principal). There was no rule rejecting other multi-domain accounts. Added.",
+      "refs": [
+       "§16.3"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "omission",
+      "text": "Exports carry scope but auditing of exports was not stated. Added.",
+      "refs": [
+       "§16.4"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "ambiguity",
+      "text": "§29.C conflicts: SA=O for HR and payroll vs §16.1/§16.2 (payroll segregated) (N21); welfare/discipline/clinic PR=V, SA=— vs §11.5/§11.6 (N22); document issuance SA=O vs maker-checker Registrar+Principal (N43).",
+      "refs": [
+       "§29.C",
+       "§16.2",
+       "N21",
+       "N22",
+       "N43"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "ambiguity",
+      "text": "The platform permission that approves D-58 named-record grants is unspecified (N37). The catalog also has no onboarding.approve or registry.manage entries, although Prompts 10 and 12 use them.",
+      "refs": [
+       "§8.6.6",
+       "D-58",
+       "N37"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": "08",
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "The Inactive state lacked 'records preserved; authorized export on request'. Added.",
+      "refs": [
+       "§8.7.4 table"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "omission",
+      "text": "The impact preview listed only pending items. Dependent modules and affected users were added, plus a reactivation-restores test.",
+      "refs": [
+       "§8.7.4"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "ambiguity",
+      "text": "The base set includes Timetable, Class Sponsors and HR staff records per §29.B, while §8.7.4/D-49 omit them (N20).",
+      "refs": [
+       "§8.7.4",
+       "§29.B",
+       "D-49",
+       "N20"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "ambiguity",
+      "text": "Governance modules in §29.A.2 are marked C (centrally activated per school/plan), but District, County and National reporting have no tenant to hold an activation state. How these are activated is unspecified. New question.",
+      "refs": [
+       "§29.A.2",
+       "§29.B",
+       "§8.7.1"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": "09",
+    "verdict": "Consistent",
+    "findings": [
+     {
+      "severity": "minor",
+      "text": "§30.3 asks for short in-app help pages. They are delivered in Prompts 44 and 46, not in the component library. Acceptable.",
+      "refs": [
+       "§30.3"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": "10",
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "§8.5 requires warnings as any parent approaches its limit and supports at most 99 counties and 999 schools per district. Only the district warning existed. Added county and school limits and warnings, with tests.",
+      "refs": [
+       "§8.5"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "ambiguity",
+      "text": "§8.5 diagram says 'county + 001-999' for districts, which is stale against the D-52 limit of 99. The prompt correctly follows D-52 (N18).",
+      "refs": [
+       "§8.5",
+       "D-52",
+       "N18"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "minor",
+      "text": "Ministry assignments (D-70) work only with demonstration data until written authorization exists. That is noted under Prompt 34.",
+      "refs": [
+       "§8.6.1",
+       "D-70"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": "11",
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "§19 says frequency, retention and destination are operational configuration, never hard-coded. Added.",
+      "refs": [
+       "§19",
+       "§19.3"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "omission",
+      "text": "Building the export pipeline core here without Prompt 13's two-person approval could expose manual exports that violate D-45. Added: no manual trigger until Prompt 13.",
+      "refs": [
+       "§19.1",
+       "D-45",
+       "§29.A.1",
+       "N33"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "ambiguity",
+      "text": "§27 Phase 0 and §33.1 put actual KVM 4 provisioning with off-server backups and a passing restore test in Phase 0. The prompt defers the real VPS to Prompt 43 unless authorized, a phase deviation that needs an AfroLandTech decision.",
+      "refs": [
+       "§27 Phase 0",
+       "§33.1",
+       "EV-20",
+       "EV-21"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "ambiguity",
+      "text": "Pre-deletion backup retention is circular: §19.3 says 'per §9.10' and §9.10.5 says 'per §19' (N26).",
+      "refs": [
+       "§19.3",
+       "§9.10.5",
+       "N26"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": "12",
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "The §9.9 artefact 'default academic-structure configuration' was in the objectives but missing from the provisioning steps. Added as a hook step, with no invented content.",
+      "refs": [
+       "§9.9"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "omission",
+      "text": "PLT-01 and §8.2 require plans, platform configuration, monitoring views and the platform-level audit in the console. They were missing. Added.",
+      "refs": [
+       "§8.2",
+       "PLT-01"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "ambiguity",
+      "text": "Figure 6 shows a duplicate-school check, location verification before approval, and activation only after the school approves its rules. None of these appear in the text (F1).",
+      "refs": [
+       "§8.5 Figure 6",
+       "F1"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "ambiguity",
+      "text": "§27 Phase 1 'school profile and website foundation' is undefined. Phase 1 only gets the unpublished profile draft and branding (N33).",
+      "refs": [
+       "§27 Phase 1",
+       "§29.A.3",
+       "N33"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "ambiguity",
+      "text": "Whether D-59 suppression applies to platform-console aggregate counts by county or district is a new question.",
+      "refs": [
+       "§8.5",
+       "§17.3",
+       "D-59"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": "13",
+    "verdict": "Question",
+    "findings": [
+     {
+      "severity": "ambiguity",
+      "text": "Cancellation date ('when requested') vs the timeline starting at Cancelled status (N1).",
+      "refs": [
+       "§9.10.7",
+       "§9.10.2",
+       "N1"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "wrong",
+      "text": "§2 states that non-payment suspension 'uses the same registry statuses'. §13.5 only says the statuses are held 'alongside', so this is an unresolved assumption (N2). Not amended because it depends on the question.",
+      "refs": [
+       "§13.5",
+       "§9.10.7",
+       "N2"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "omission",
+      "text": "Suspension effects omit 'never blocks a legally required transfer or records release'. This depends on the N2 answer.",
+      "refs": [
+       "§13.5"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "ambiguity",
+      "text": "Category 2 data living in a school DB that gets deleted: the 'restricted tenant-scoped archive' is undefined (N6). The export path during login suspension is also unspecified (N31), as is the business calendar for D-46 (N38).",
+      "refs": [
+       "§9.10.4",
+       "§9.10.5",
+       "D-46",
+       "N6",
+       "N31",
+       "N38"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": "14",
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "'Navigation to an authorized school profile' was missing from the map UI. Added.",
+      "refs": [
+       "§8.8.1"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "omission",
+      "text": "Operations docs must cover deployment, HTTPS, firewall, limits, monitoring, health, updates, backup, rollback and incident handling. Only release update and rollback were listed. Added.",
+      "refs": [
+       "§8.8.5"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "omission",
+      "text": "Tile health and latency monitoring was not wired. Added.",
+      "refs": [
+       "§18.8",
+       "§19.2.4"
+      ],
+      "amended": true
+     }
+    ]
+   },
+   {
+    "n": "15",
+    "verdict": "Question",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "The §9.9 'default academic-structure configuration' seeded at provisioning has no content defined here, and §9.11/§10.3.2 forbid hard-coded structures. What the default should be is a question.",
+      "refs": [
+       "§9.9",
+       "§9.11.1",
+       "§10.3.2"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "ambiguity",
+      "text": "Final examinations and the annual formula assume semesters, but structures may have no semester level (N9).",
+      "refs": [
+       "§9.11.1",
+       "§10.4.3",
+       "N9"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "minor",
+      "text": "The 'only one Active year per level group' rule is an implementation recommendation and should go into ADR 0014.",
+      "refs": [
+       "§9.11.1"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": "16",
+    "verdict": "Question",
+    "findings": [
+     {
+      "severity": "ambiguity",
+      "text": "The match uses guardian name and phone, but the registry holds no guardian data, and the prompt limits the service to the registry plus the calling tenant. That contradicts the §9.2.1 cross-tenant matching read (N14).",
+      "refs": [
+       "§10.2.2 A",
+       "§10.2.2 C",
+       "§9.2.1",
+       "N14"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "ambiguity",
+      "text": "The lifecycle has no 'Active' status, but D-67 eligibility uses Active (N12). Provisional (§10.9.8) is not in the status list.",
+      "refs": [
+       "§10.2.3",
+       "D-67",
+       "§10.9.8",
+       "N12"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "minor",
+      "text": "The test 'no gaps' goes beyond §10.2.2, which requires uniqueness and no reuse only. Keep 'where required'.",
+      "refs": [
+       "§10.2.2"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": "17",
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "wrong",
+      "text": "'§10.10 rows 1–4' includes Qualifications (row 3), but the tasks don't build it, and §27 places qualifications and contracts in Phase 3 HR expansion. Corrected to rows 1, 2 and 4.",
+      "refs": [
+       "§10.10",
+       "§27 Phase 3"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "omission",
+      "text": "Phase 1 exit 'onboard a pilot school' vs §33.6 'must pass before the first school is onboarded' (Prompt 41). Clarified that the exit uses a test school (N24 remains open).",
+      "refs": [
+       "§27 Phase 1",
+       "§33.6",
+       "N24"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "minor",
+      "text": "Timetable clash detection is not in §10.3 but is presented as AC3. It is an implementation recommendation, not a product requirement.",
+      "refs": [
+       "§10.3"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": "18",
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "Plan allocation must happen automatically each billing cycle where the plan includes credits. Added, with the trigger in Prompt 26.",
+      "refs": [
+       "§12.5 table",
+       "§13.5"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "omission",
+      "text": "The wired callers omitted identity-review requests, onboarding status notices and manual-export notices. Added.",
+      "refs": [
+       "§12.6",
+       "D-46"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "omission",
+      "text": "SMS reporting must include cost and delivery rate. Added.",
+      "refs": [
+       "§12.3"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "wrong",
+      "text": "Segment sizes 153/67 for multipart differ from the document's '160 GSM-7 or 70 Unicode characters per segment'. Left unamended pending a question, because carrier billing may differ under the Orange agreement.",
+      "refs": [
+       "§12.5",
+       "EV-10"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "ambiguity",
+      "text": "The emergency 'per academic term' is undefined for configurable structures, and the prompt's fallback platform term table is an assumption (N8). Reservation timing for scheduled SMS (N10) and the payer for auth/MFA SMS (N29) are also open.",
+      "refs": [
+       "§12.5",
+       "D-31",
+       "N8",
+       "N10",
+       "N29"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "minor",
+      "text": "Q-001 applies to the VAPID keys in secret files.",
+      "refs": [
+       "Q-001"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": "19",
+    "verdict": "Consistent",
+    "findings": [
+     {
+      "severity": "ambiguity",
+      "text": "§33.6 requires a low-bandwidth test of attendance with real staff before the first school is onboarded, while attendance is Phase 2 (N24).",
+      "refs": [
+       "§33.6",
+       "N24"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": "20",
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "Examination Management includes scheduling (§10.4 table; depends on Timetable per §21). Only entry was covered. Added.",
+      "refs": [
+       "§10.4 module table",
+       "§21"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "omission",
+      "text": "Formula changes require the 'manage academic rules' permission and an audited previous/new rule. This was missing from the tasks. Added.",
+      "refs": [
+       "§10.4.8",
+       "§16.2"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "wrong",
+      "text": "'School B weighting examples' as golden tests: the document gives no School B weighting, and the §10.4.4.B averages are not reproducible (N4). Amended to School A only, plus a labelled test-only fixture.",
+      "refs": [
+       "§10.4.3",
+       "§10.4.4.B",
+       "N4"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "omission",
+      "text": "The offline grade sync endpoint should be limited to period grades (§14.2 lists only period/term entry). Added.",
+      "refs": [
+       "§14.2",
+       "§14.3"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "ambiguity",
+      "text": "The School A formula can exceed 100. Annual results with no semester level (N9).",
+      "refs": [
+       "§10.4.3",
+       "N4",
+       "N9"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "ambiguity",
+      "text": "'Exactly two record types' vs the vacation-school, component and descriptive record types (N36).",
+      "refs": [
+       "§10.4.2",
+       "N36"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": "21",
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "Every export and download must be audited, not only those by sponsors. Added.",
+      "refs": [
+       "§18.5"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "ambiguity",
+      "text": "A component breakdown sheet registered as an 'extra output' resolves the N3 conflict by assumption.",
+      "refs": [
+       "§10.4.4",
+       "§10.4.11",
+       "N3"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "ambiguity",
+      "text": "Parent in-app and PWA notification is the default in Phase 2, but portals and PWA arrive in Phase 4 (Prompts 29/30). Until then, only SMS can reach parents. New question.",
+      "refs": [
+       "§10.4.9",
+       "§27 Phase 2",
+       "§27 Phase 4"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "ambiguity",
+      "text": "§27 Phase 2 'academic reporting for the school' (§17 Academic, Examination, Enrollment and Student reports) has no owning prompt in 18–22. Prompt 37 builds missing reports later. This is a phase placement gap.",
+      "refs": [
+       "§27 Phase 2",
+       "§17"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": "22",
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "wrong",
+      "text": "Locked outcome corrections were labelled 'a D-60 item', but D-60's list doesn't include promotion outcomes. §10.4.8 points to the §9.11.5 workflow. Amended.",
+      "refs": [
+       "§10.4.8",
+       "§18.5",
+       "D-60"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "wrong",
+      "text": "The prompt assumed outcome history can be shared through the Learner Identity Registry, whose fields are fixed by §10.2.2.A. The assumption was removed and replaced with an open question.",
+      "refs": [
+       "§10.2.2 A",
+       "§10.4.13",
+       "§9.2.1"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "ambiguity",
+      "text": "Graduated outcome and the K-II path are fine. Report-card release approval (Class Sponsor compiles, Principal approves) is in Prompt 27.",
+      "refs": [
+       "§10.4.10"
+      ],
+      "amended": false
+     }
+    ]
+   }
+  ],
+  "questions": [
+   {
+    "question": "With no git remote yet, how should 'passes in CI' (Prompt 01 AC7, Prompt 03 AC2, Prompt 04 §16, protocol C.17) be satisfied?",
+    "refs": [
+     "Prompt 01 AC7",
+     "Prompt 03 §16",
+     "Prompt 04 §16"
+    ],
+    "options": [
+     "Provide a GitHub remote before Prompt 03",
+     "Accept local make test plus act runs as interim evidence, re-verified in Prompt 41"
+    ],
+    "safe_default": "Run the integrity test in make test now. Record CI evidence as a blocking deferral to Prompt 41. Do not mark CI-dependent ACs Passed.",
+    "owner": "AfroLandTech management"
+   },
+   {
+    "question": "Does D-59 small-count suppression apply to platform-internal aggregate views (school counts and active students by county/district, map clusters, SMS by district)?",
+    "refs": [
+     "§17.3",
+     "§8.5",
+     "§12.5",
+     "D-59"
+    ],
+    "options": [
+     "Suppress in every view above school level",
+     "Suppress only governance and public views; platform-internal views restricted to platform roles"
+    ],
+    "safe_default": "Suppress counts of persons above school level everywhere. Show school counts unsuppressed to platform roles only, and document this.",
+    "owner": "AfroLandTech platform"
+   },
+   {
+    "question": "How are Act. 'C' governance modules (District, County, National reporting, §29.A.2) activated when they have no tenant?",
+    "refs": [
+     "§29.A.2",
+     "§8.7.1",
+     "§29.B"
+    ],
+    "options": [
+     "Platform-wide release flag",
+     "Per-county or per-district activation",
+     "Activation through the schools in scope"
+    ],
+    "safe_default": "Catalog entries with release status only (platform-wide), not tenant states, until decided.",
+    "owner": "AfroLandTech platform"
+   },
+   {
+    "question": "Is Phase 0 KVM 4 provisioning (§27, §33.1) satisfied by a reviewed runbook plus a local restore drill, with the real VPS in Prompt 43? Or will AfroLandTech authorize a staging or production VPS for Phase 0?",
+    "refs": [
+     "§27 Phase 0",
+     "§33.1",
+     "§9.6",
+     "EV-20",
+     "EV-21"
+    ],
+    "options": [
+     "Defer real VPS to Prompt 43",
+     "Authorize a staging VPS for Prompt 11"
+    ],
+    "safe_default": "Local simulation plus runbook. Record a Phase 0 deferral and never touch a VPS without an authorization record.",
+    "owner": "AfroLandTech management"
+   },
+   {
+    "question": "What default academic-structure configuration should provisioning seed (§9.9), given §9.11 forbids hard-coded structures?",
+    "refs": [
+     "§9.9",
+     "§9.11.1",
+     "§10.3.2"
+    ],
+    "options": [
+     "An empty draft the school completes in setup",
+     "An editable copy of one example (e.g. Semester → Periods) clearly marked as a draft"
+    ],
+    "safe_default": "Empty draft structure plus the setup-checklist item. Nothing locked or active.",
+    "owner": "AfroLandTech product"
+   },
+   {
+    "question": "SMS segment sizes: use the document's 160/70 characters per segment, or carrier multipart sizes 153/67?",
+    "refs": [
+     "§12.5",
+     "D-30",
+     "EV-10"
+    ],
+    "options": [
+     "160/70 as written",
+     "153/67 for multipart per the Orange agreement"
+    ],
+    "safe_default": "Keep the values in configuration. Use 153/67 for multipart only if the Orange agreement confirms it; otherwise 160/70, recorded as an open item.",
+    "owner": "AfroLandTech management (Orange agreement)"
+   },
+   {
+    "question": "How do parents receive finalized grade-change notices in Phase 2, before the Parent Portal and PWA exist (Prompts 29/30)?",
+    "refs": [
+     "§10.4.9",
+     "§27 Phase 2",
+     "§27 Phase 4"
+    ],
+    "options": [
+     "Store in-app notices now; they become visible when the portals ship",
+     "Bring a minimal parent inbox forward"
+    ],
+    "safe_default": "Record in-app notices and push subscriptions now, send SMS only where the school enabled it, and label the portal delivery as pending.",
+    "owner": "AfroLandTech product"
+   },
+   {
+    "question": "Which prompt owns §27 Phase 2 'academic reporting for the school' (Academic, Examination, Enrollment and Student reports, §17)?",
+    "refs": [
+     "§27 Phase 2",
+     "§17",
+     "Prompt 37"
+    ],
+    "options": [
+     "Add to Prompts 21/22",
+     "Leave for Prompt 37"
+    ],
+    "safe_default": "Build school academic and examination reports in Prompt 22 before the Phase 2 exit. Prompt 37 consolidates.",
+    "owner": "AfroLandTech technical lead"
+   },
+   {
+    "question": "What is the data source for cross-school repetition history (§10.4.13), given the Learner Identity Registry's closed field list (§10.2.2.A)?",
+    "refs": [
+     "§10.4.13",
+     "§10.2.2 A",
+     "§9.2.1"
+    ],
+    "options": [
+     "Read through the Learner Identity Service from previous schools' DBs on demand",
+     "Add a minimal outcome field to the registry (needs a decision)",
+     "Only the transfer packet history"
+    ],
+    "safe_default": "Show this school's history only. Rely on previous-school records received via transfer.",
+    "owner": "AfroLandTech product"
+   },
+   {
+    "question": "Which component owns §19.3 'monthly random school restore and quarterly full drill' scheduling before the first school is onboarded?",
+    "refs": [
+     "§19.3",
+     "§33.6"
+    ],
+    "options": [
+     "Prompt 11 schedules them",
+     "Prompt 39 (current plan)"
+    ],
+    "safe_default": "Prompt 11 proves one drill. Prompt 39 schedules the cadence before Prompt 43.",
+    "owner": "AfroLandTech technical lead"
+   }
+  ]
+ },
+ "prompts_23_47": {
+  "prompts": [
+   {
+    "n": 23,
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "Every monetary record must also store the converted amount in the operating currency on that date, plus the rate reference and value where a conversion occurred. The prompt only required the original amount, currency and rate.",
+      "refs": [
+       "§10.6.2 Transaction recording",
+       "FIN-03"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "omission",
+      "text": "Category separation was incomplete. A financial category is not an input to document eligibility or portal access, and it never creates a balance or a hold by itself. The prompt only said 'academic module'.",
+      "refs": [
+       "§10.6.1 Separation from academics",
+       "§21 Table 95 last-but-one row",
+       "FIN-02"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "ambiguity",
+      "text": "The 'oldest first' default for allocating fee payments is not in the document, which is silent on it. Amended to record the bursar's choice and to label any default as an IMPL-REC in an ADR. Raised as new question Q-B2.",
+      "refs": [
+       "§10.6.7",
+       "§10.6.2"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "ambiguity",
+      "text": "Maker-checker on fee-payment reversals is asserted without a source. D-60/§18.5 lists 'school payments above a threshold', and §10.6.4 applies that to expenditure payments. Labelled as an IMPL-REC; raised as Q-B3. The prompt also forward-referenced the Prompt 24 threshold.",
+      "refs": [
+       "§18.5 Table 89",
+       "§10.6.4",
+       "D-60"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "ambiguity",
+      "text": "It is unclear whether the parent invoice, statement or receipt shows the category adjustment line (lead item N11). Not amended.",
+      "refs": [
+       "§10.6.1",
+       "§10.8",
+       "N11"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": 24,
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "§10.6.4 requires an audit of every budget, approval, commitment and payment action. This was not stated in the prompt.",
+      "refs": [
+       "§10.6.4 Audit trail",
+       "FIN-05"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "minor",
+      "text": "Procurement is both part of the Phase 3 Finance build and a separate Phase 6 module (§11.10). The prompt handles this by exposing the module in Prompt 35. Lead item N32 is still open. Goods received depends on Inventory (§21.1); the prompt defers that link.",
+      "refs": [
+       "§11.10",
+       "§21.1",
+       "N32"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": 25,
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "Missing optional §11.8 feature: pay per period or per hour taught for part-time teachers, with quantities entered manually.",
+      "refs": [
+       "§11.8 Table 70",
+       "PAY-01"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "omission",
+      "text": "Missing §11.8 notification: an approval-pending notice to approvers.",
+      "refs": [
+       "§11.8 Table 70"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "omission",
+      "text": "The analytics exclusion covered payroll only. §10.10 also excludes HR data (especially disciplinary and performance records) from cross-tenant analytics; governance gets aggregate staff indicators only.",
+      "refs": [
+       "§10.10 Rules",
+       "HR-02"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "minor",
+      "text": "§10.10 places 'leaving to another school' under Transfers, but the prompt recast it as a separation reason. Wording aligned.",
+      "refs": [
+       "§10.10 Table 56"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "ambiguity",
+      "text": "§29.C (HR and payroll: SA=O, PR=A, FO=V) conflicts with §11.8 and §16.1/§16.2 (payroll segregated, not implied by admin or finance roles). The prompt follows §11.8. Lead item N21. Not amended.",
+      "refs": [
+       "§29.C",
+       "§11.8",
+       "§16.2",
+       "N21"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": 26,
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "wrong",
+      "text": "Dependency error. Task 15 (the Phase 3 exit) includes the Prompt 23–25 scenarios, and Phase 3 includes HR/Payroll, but Prompt 25 was missing from the dependencies.",
+      "refs": [
+       "§27 Phase 3",
+       "§29.A"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "omission",
+      "text": "§13.5: discounts and penalties are configurable commercial details (never hard-coded or invented). They were missing from the configuration task.",
+      "refs": [
+       "§13.5",
+       "SUB-03"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "omission",
+      "text": "§13.2 capability 'Payment requests (AfroLandTech requests payment for outstanding charges)' was not in the tasks.",
+      "refs": [
+       "§13.2"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "omission",
+      "text": "§13.10: subscription money never goes into a school's ordinary fee account unless an explicitly approved collection arrangement exists.",
+      "refs": [
+       "§13.10"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "minor",
+      "text": "The retention rule was stated as an absolute 'never deleted'. Per §9.10.6 row 4, records are kept as Category 2 for at least the accounting retention period; 'never deleted' is the interim rule until EV-17 closes.",
+      "refs": [
+       "§9.10.6 row 4",
+       "§26.2 row 17",
+       "EV-17"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "ambiguity",
+      "text": "NEW: the billing run reads each school's enrollment status through 'subscription synchronization'. §9.2.1 limits that service to 'subscription records only', and enrollment status is not a subscription record. Which of the four cross-tenant services may read Active-on-date enrollment for the snapshot is unstated. Raised as Q-B1. Not amended.",
+      "refs": [
+       "§9.2.1 cross-school access rule",
+       "§13.6",
+       "§21.1",
+       "D-67"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "ambiguity",
+      "text": "D-67 'Active' is not a §10.2.3 lifecycle status (lead item N12). The prompt does not define the mapping. Not amended.",
+      "refs": [
+       "§13.6",
+       "§10.2.3",
+       "N12"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "minor",
+      "text": "§27 gives no exit text for Phase 3. The exit E2E is defined by the prompt, not the document (lead item N25).",
+      "refs": [
+       "§27",
+       "N25"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": 27,
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "wrong",
+      "text": "The diploma default approval was wrong. §10.4.10 Table 42 gives diploma/graduation certificate as 'Principal + configured signatories (maker-checker)'; the prompt said Registrar + Principal.",
+      "refs": [
+       "§10.4.10 Table 42"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "wrong",
+      "text": "'Configurable second approval' let transcript, diploma and transfer-certificate issuance drop to one person. D-60/§18.5 makes issuance and reissue of these always maker-checker. §10.4.10 'a school may require a second approval' and §22.1 configurable approvers are read as subject to D-60.",
+      "refs": [
+       "D-60",
+       "§18.5 Table 89",
+       "§10.4.10 Approval",
+       "§22.1"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "wrong",
+      "text": "The prompt forced a masked name on the school-site verification result. §15.4.1 shows the student's name 'optionally partially masked, per school setting'. The central page shows the masked name as configured (§15.8; lead item N17 covers the remaining tension).",
+      "refs": [
+       "§15.4.1",
+       "§15.8",
+       "D-51",
+       "N17"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "wrong",
+      "text": "The manual verification step 'verify it via QR on the central page' contradicts §10.4.10, where the QR links to the school's verification page. Amended to follow the text. Where the QR should resolve after offboarding is still lead item N16.",
+      "refs": [
+       "§10.4.10",
+       "§15.4",
+       "N16"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "minor",
+      "text": "§15.4.2: letters of recommendation are portal-eligible only where the school permits. This is implied by the school marking types portal-eligible.",
+      "refs": [
+       "§15.4.2"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "ambiguity",
+      "text": "The optional portal SMS OTP consumes school credits (lead item N29 asks who pays and what happens at zero credits). Document retrieval for graduates of a cancelled school is unstated (N16). Not amended.",
+      "refs": [
+       "§15.4.2",
+       "§12.5",
+       "N29",
+       "N16"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": 28,
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "wrong",
+      "text": "Invented limit. 'The verified transfer certificate copy can be downloaded once'. §10.9.5 sets no download limit. Amended to the document wording, which also adds the receiving school's transfer-in acceptance record.",
+      "refs": [
+       "§10.9.5"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "ambiguity",
+      "text": "Task 8 applies D-27 'no new codes' to any suspension, including suspension for non-payment. §13.5 says that kind of suspension never blocks a legally required transfer. Lead item N2. Not amended (depends on the answer).",
+      "refs": [
+       "D-27",
+       "§9.10.6",
+       "§13.5",
+       "N2"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "ambiguity",
+      "text": "Where the DOB is checked for the TVS and for the public status check is unstated: the central index holds no DOB, and §15.9 is not one of the four cross-tenant readers. §15.9 '(or the transfer code)' vs D-57 'reference + date of birth'. Lead items N15, N44 and F3. Not amended.",
+      "refs": [
+       "§10.9.5",
+       "§15.9",
+       "D-57",
+       "§9.2.1",
+       "N15",
+       "N44",
+       "F3"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "ambiguity",
+      "text": "'Every attempt logged in both schools' audit trails' cannot hold for an unknown code (lead item N7). Code entropy is not specified beyond the 12-character example (N28); the prompt fixes the format from the example. Figure 8 places consent before clearance (F4). Not amended.",
+      "refs": [
+       "§10.9.5",
+       "§10.9.3",
+       "N7",
+       "N28",
+       "F4"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": 29,
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "The Student Portal must show AfroLandTech subscription status where activated (§10.8 Version 1.3 note; §13.7 A says a student may pay their own charge; §29.C ST=I).",
+      "refs": [
+       "§10.8",
+       "§13.7",
+       "§29.C",
+       "POR-01"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "ambiguity",
+      "text": "The parent login method (phone + OTP or password) is not specified by the document, and OTP SMS costs are unassigned. Lead items N29 and N30. Not amended.",
+      "refs": [
+       "§18.5",
+       "§16.3",
+       "N29",
+       "N30"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": 30,
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "The never-offline enforcement omitted §14.2 'No' rows: grade approval and review, examination result publishing, bulk SMS and Mobile Money sending, graduation approval, transfer verification and payroll processing.",
+      "refs": [
+       "§14.2 Table 77",
+       "§14.7",
+       "PWA-04"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "wrong",
+      "text": "D-41 retention dropped 'whichever is later' (12 months after last server contact or the user's departure, whichever is later).",
+      "refs": [
+       "§14.6.3",
+       "D-41"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "omission",
+      "text": "§14.4.4: school configuration decides whether accepted offline registrations go directly into Student Management or into an approval queue.",
+      "refs": [
+       "§14.4.4",
+       "PWA-03"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "minor",
+      "text": "§14.6.3: Blocked is reversible by an authorized administrator; Revoked re-registers as a new installation. Added.",
+      "refs": [
+       "§14.6.3"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "ambiguity",
+      "text": "The offline roster index puts names, DOB and guardian phone numbers on the device; minimisation is to be confirmed (lead item N40). §27 has no Phase 4 exit text (N25). Not amended.",
+      "refs": [
+       "§14.4.1",
+       "N40",
+       "N25"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": 31,
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "The §10.11.12 controls for lightweight learning were missing from the security list: rate limiting, session expiry, and audit of downloads and deletions.",
+      "refs": [
+       "§10.11.12",
+       "§18.7"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "minor",
+      "text": "'Uploads are blocked at 100%' goes beyond §10.11.4, which specifies warnings at 80% and 95%. Read as implied by a quota. Not amended.",
+      "refs": [
+       "§10.11.4",
+       "D-63"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": 32,
+    "verdict": "Consistent",
+    "findings": [
+     {
+      "severity": "minor",
+      "text": "The pilot runbook against a real server needs a deployment authorization record. The guard-bash hook requires a file whose name contains AUTHORIZED in docs/decisions/deployments/ for ssh/scp/rsync; the prompt's EV-20/EV-21 reference is consistent with that.",
+      "refs": [
+       ".claude/hooks/guard-bash.sh",
+       "D-54",
+       "EV-14"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": 33,
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "Public statistics are published only after Ministry-level approval of the underlying aggregated figures. The prompt said 'placeholder until Prompt 34 publishes'.",
+      "refs": [
+       "§15.5",
+       "§8.6.1",
+       "D-70"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "ambiguity",
+      "text": "Figure 13 shows microsites not reading the publication store, while §15.10 says public pages read only from it and §29.A.4 places school websites in the SDB. The prompt follows a tenant 'published snapshot'. Lead item F6. 'Website foundation' is a Phase 1 item (N33). Not amended.",
+      "refs": [
+       "§15.10",
+       "§29.A.4",
+       "§27 Phase 1",
+       "F6",
+       "N33"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": 34,
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "The aggregation exclusions did not cover HR performance records (§10.10 excludes disciplinary, performance and payroll).",
+      "refs": [
+       "§10.10 Rules",
+       "§17"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "ambiguity",
+      "text": "Whether snapshots are stored raw (with suppression at output) or stored suppressed is undecided: §9.2.1 says snapshots have small counts suppressed, while §17.3 places suppression in the output step. The prompt implicitly stores raw. Lead item F5. Not amended.",
+      "refs": [
+       "§9.2.1 Table 15",
+       "§17.3",
+       "D-59",
+       "F5"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "ambiguity",
+      "text": "The grant approver ('an authorized AfroLandTech platform role') is unspecified (N37). Figure 5 vs Table 11 conflict on Closed/Resubmitted (F2). §27 has no Phase 5 exit text (N25). Not amended.",
+      "refs": [
+       "§8.6.6",
+       "§8.6.3",
+       "N37",
+       "F2",
+       "N25"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": 35,
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "§11.2 hostel notifications: incident notices where configured.",
+      "refs": [
+       "§11.2 Table 64",
+       "EXT-02"
+      ],
+      "amended": true
+     }
+    ]
+   },
+   {
+    "n": 36,
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "wrong",
+      "text": "Dependency error. Infrastructure (§11.9) and School Feeding (§11.11) depend on Inventory, which Prompt 35 delivers, yet the prompt allows running fully in parallel with 35.",
+      "refs": [
+       "§11.9–§11.17 Table 72",
+       "§21.1"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "minor",
+      "text": "'Every read logged with purpose' adds a purpose-capture requirement that is not in §11.6 or §18.5. Labelled as an IMPL-REC.",
+      "refs": [
+       "§11.6",
+       "§18.5"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "ambiguity",
+      "text": "Principal access to welfare records: §11.12 lists the Principal as a primary user but restricts records to 'named designated roles'; §29.C gives PR=V. The prompt assumes the Principal is refused unless designated. Lead item N22. Not amended.",
+      "refs": [
+       "§11.12",
+       "§29.C",
+       "N22",
+       "N39"
+      ],
+      "amended": false
+     },
+     {
+      "severity": "minor",
+      "text": "The inspection data placement is correctly deferred to AfroLandTech (lead item N23).",
+      "refs": [
+       "§11.13",
+       "§9.2.1",
+       "§29.A.2",
+       "N23"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": 37,
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "GEO-05/§8.5: platform search and filtering by category, level, tenant status and subscription status, with school counts and estimated vs actual enrollment by county and district. Only county/district was covered.",
+      "refs": [
+       "§8.5",
+       "GEO-05"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "omission",
+      "text": "SMS-05/§12.5: low-balance and unusual-consumption alerts and reconciliation against purchased capacity were not covered (the row is assigned 18/37).",
+      "refs": [
+       "§12.5",
+       "SMS-05"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "minor",
+      "text": "programme_data gives Prompt 37 phase '2–5', but it depends on Prompts 35 and 36 (Phase 6). This is a programme-register inconsistency, not a prompt-text one.",
+      "refs": [
+       "§27",
+       "planning/requirements-analysis/programme_data.py"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": 38,
+    "verdict": "Consistent",
+    "findings": [
+     {
+      "severity": "ambiguity",
+      "text": "Retention periods for verification-attempt logs, login events and audit logs are not defined by the document. The prompt says 'retention set' without naming who sets them. They must not be invented (lead items N27, N26).",
+      "refs": [
+       "§14.6.1",
+       "§14.6.3",
+       "§18",
+       "N27",
+       "N26"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": 39,
+    "verdict": "Consistent",
+    "findings": []
+   },
+   {
+    "n": 40,
+    "verdict": "Consistent",
+    "findings": [
+     {
+      "severity": "minor",
+      "text": "The D-28 thresholds (below 95% delivery over a month; outage above 24 h) were verified against §26.0 Issue 3.",
+      "refs": [
+       "§26.0 Issue 3",
+       "D-28"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": 41,
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "minor",
+      "text": "All 12 §33.6 bullets are covered. Bullet 7 now states the testable assertion and the role list: 'login refused server-side without a verified second factor' for platform, governance, school administrator, finance, payroll and HR.",
+      "refs": [
+       "§33.6 bullet 7",
+       "D-61",
+       "OPS-01"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "ambiguity",
+      "text": "§33.6 requires attendance (Phase 2), website offline (Phase 5) and directory Inactive before the first school is onboarded, while the Phase 1 exit is 'a pilot school can be onboarded' (lead item N24). The programme runs Prompt 41 before Prompt 44, which is consistent. Not amended.",
+      "refs": [
+       "§33.6",
+       "§27 Phase 1",
+       "N24"
+      ],
+      "amended": false
+     }
+    ]
+   },
+   {
+    "n": 42,
+    "verdict": "Consistent",
+    "findings": []
+   },
+   {
+    "n": 43,
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "The production EV-gate list was incomplete. Added: EV-05 (district statistics unpublished), EV-08 (statutory wording blocked), EV-13 (boundary checks), EV-16 (raw exports off), EV-17 (subscription history kept), EV-18 (index not purged).",
+      "refs": [
+       "§26.2 Table 144",
+       "§33.4",
+       "§33.7"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "minor",
+      "text": "The disposable production test tenant is deleted 'through the governed process'. The §9.10 D-20 timings apply (earliest day 120); shorter periods need D-25 written agreement.",
+      "refs": [
+       "§9.10.2",
+       "D-20",
+       "D-21",
+       "D-25"
+      ],
+      "amended": true
+     }
+    ]
+   },
+   {
+    "n": 44,
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "§9.10.6 row 2: the school service agreement must state the §9.10 lifecycle, export rights and deletion, and this blocks signing pilot agreements (EV-23). Only EV-22 was a condition.",
+      "refs": [
+       "§9.10.6 row 2",
+       "EV-23"
+      ],
+      "amended": true
+     }
+    ]
+   },
+   {
+    "n": 45,
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "wrong",
+      "text": "The prompt said a new decision needs 'an updated architecture document version'. The document requires a written architecture decision approved by AfroLandTech and an updated decision record.",
+      "refs": [
+       "§32",
+       "§33.2",
+       "§33.3"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "wrong",
+      "text": "Dependency too strict. D-28 allows the second SMS provider earlier than Phase 7 when its trigger fires, but the prompt required Prompt 44 (pilot complete) first.",
+      "refs": [
+       "D-28",
+       "§26.0 Issue 3",
+       "§27 Phase 7"
+      ],
+      "amended": true
+     }
+    ]
+   },
+   {
+    "n": 46,
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "wrong",
+      "text": "The prompt told docs/architecture/ to hold the digest as well. That conflicts with governance rule 1 and the guard-files hook, which denies any write under docs/architecture/. The digest stays at planning/architecture-review/ARCHITECTURE_REFERENCE.md and is linked from the index.",
+      "refs": [
+       "CLAUDE.md",
+       ".claude/rules/00-governance.md rule 1",
+       ".claude/hooks/guard-files.sh"
+      ],
+      "amended": true
+     }
+    ]
+   },
+   {
+    "n": 47,
+    "verdict": "Amend",
+    "findings": [
+     {
+      "severity": "omission",
+      "text": "The V1.4 spot-check list omitted D-22 (website offline / directory Inactive) and D-67 (Active-on-snapshot eligibility), both in the §33.3 V1.4 confirmed list. All other decisions are covered by task 3 (D-01–D-71); all prerequisites by task 8 (every EV item, EV-01–EV-26, covering §26.2, §33.4 and §33.7).",
+      "refs": [
+       "§33.3",
+       "D-22",
+       "D-67",
+       "§33.7"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "omission",
+      "text": "No check of the open-questions register (docs/decisions/open-questions.md; governance rule 1) before acceptance. Added to task 8.",
+      "refs": [
+       ".claude/rules/00-governance.md rule 1"
+      ],
+      "amended": true
+     },
+     {
+      "severity": "minor",
+      "text": "Verified: the 12 §33.2 foundations count is correct, and the decision range excludes unused IDs (D-13–D-19, D-48).",
+      "refs": [
+       "§33.2",
+       "§32"
+      ],
+      "amended": false
+     }
+    ]
+   }
+  ],
+  "questions": [
+   {
+    "question": "Which cross-tenant service may read each school's enrollment status to build the per-student subscription billing snapshot? §9.2.1 limits subscription synchronization to 'subscription records only', and enrollment status is not a subscription record.",
+    "refs": [
+     "§9.2.1 cross-school access rule",
+     "§13.6",
+     "§13.12",
+     "D-67",
+     "Prompt 26 task 2"
+    ],
+    "options": [
+     "(a) Treat the snapshot read (student refs, Learner ID, School Student ID, Active-on-date flag only) as part of subscription synchronization and confirm the wider definition",
+     "(b) A tenant-scoped job in each school pushes only the Active-on-date list to the central ledger (school-initiated, audited)",
+     "(c) Derive eligibility from the central Learner Identity Registry plus a per-school status flag"
+    ],
+    "safe_default": "Option (a) limited to those four fields, tenant-scoped per job and audited, recorded as an IMPL-REC ADR that cites §9.2.1 until AfroLandTech confirms. Billing stays disabled anyway until a rate exists (D-34).",
+    "owner": "AfroLandTech management / chief-architect"
+   },
+   {
+    "question": "What is the default order for allocating a parent's partial fee payment across several open invoices or installments in school finance?",
+    "refs": [
+     "§10.6.7",
+     "§10.6.2",
+     "Prompt 23 task 5"
+    ],
+    "options": [
+     "(a) Oldest due first",
+     "(b) Bursar must choose every time; no default",
+     "(c) School-configurable default"
+    ],
+    "safe_default": "Option (b)/(c): the bursar confirms the allocation on screen, the choice is stored, and any pre-filled order is a school setting recorded in an ADR as an IMPL-REC.",
+    "owner": "AfroLandTech product"
+   },
+   {
+    "question": "Does reversing a recorded parent fee payment (school finance) need maker-checker above a threshold? D-60 lists 'school payments above a threshold', which §10.6.4 applies to expenditure payments.",
+    "refs": [
+     "§18.5 Table 89",
+     "D-60",
+     "§10.6.4",
+     "§10.6.7",
+     "Prompt 23 task 5"
+    ],
+    "options": [
+     "(a) Yes, above the same school-configured threshold",
+     "(b) No; one authorized user with a mandatory reason and audit",
+     "(c) School-configurable"
+    ],
+    "safe_default": "Option (a) (the more conservative control), labelled as an IMPL-REC until confirmed.",
+    "owner": "AfroLandTech product / financial controls"
+   }
+  ]
+ }
+}

@@ -28,7 +28,7 @@ Implement school-configured promotion rules (no Liberia-wide default), approval 
    - Configurable steps (e.g. Class Sponsor review → Principal approval), each audited.
    - Bulk approval of the class list.
    - Individual overrides need a mandatory reason, and the calculated outcome is retained alongside the override.
-   - Approved outcomes lock and change only through the controlled correction workflow (a D-60 item).
+   - Approved outcomes lock and change only through the controlled correction workflow of §9.11.5 (request, authorization, audit of before/after; §10.4.8).
    - Rule changes create a new version going forward and never alter approved outcomes.
 6. **Vacation school.**
    - Required → the failed subjects are listed → vacation school grade entry per listed subject (separate result type linked to the yearly result) → re-evaluation using the school's vacation-school pass mark and rule → Promoted after Vacation School, or Repeat Class.
@@ -36,7 +36,7 @@ Implement school-configured promotion rules (no Liberia-wide default), approval 
 7. **Descriptive levels.** Promotion by approved teacher/Principal decision through the same approval workflow, with no numeric rules.
 8. **Next-year effects.** Approved outcomes drive next-year enrollment proposals (promote to next class level, repeat, etc.). Approved outcomes appear on Final Yearly sheets (Prompt 21 placeholder replaced).
 9. **Over-age, re-entry and alternative pathways.** Placement by the school's approved placement decision with a recorded reason. Never blocked by age. Over-age is a reporting attribute only. Alternative education follows its own level rules.
-10. **History and reports.** Promotion history per learner, including repetition across schools via the Learner ID. Only the outcome history fields are shared, through the Learner Identity registry's registration history; never grades. If cross-school repetition history needs more than the registry holds, record an open question instead of centralizing data. Reports: by class, level and outcome; repetition; vacation school.
+10. **History and reports.** Promotion history per learner within the school. Cross-school repetition history via the Learner ID (§10.4.13) is not built by adding outcome fields to the Learner Identity Registry, whose fields are fixed by §10.2.2.A. Its data source is an open question for AfroLandTech; until it is answered, the report shows this school's history only and says so. Reports: by class, level and outcome; repetition; vacation school.
 11. **Graduation (§10.4.10).**
     - Graduating classes come from the `is_graduating` flag.
     - Requirements per graduating class: the Graduated (or equivalent) outcome, no outstanding failed core subjects or completed vacation school if required, optional manual clearance items, and optional minimum attendance.

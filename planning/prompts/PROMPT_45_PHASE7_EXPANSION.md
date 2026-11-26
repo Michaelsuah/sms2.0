@@ -30,7 +30,7 @@ Every Phase 7 candidate has a recorded trigger or approval before work starts, a
 4. **Advanced analytics (if approved).** Built only on aggregated snapshots with D-59 suppression. Predictive features need a written governance approval and a data quality assessment, and must never expose individuals above school level.
 5. **Advanced learning (by demand).** Richer quizzes, recorded live sessions (only after EV-03 and EV-14), and richer offline sync, within the Online Learning module boundary.
 6. **Infrastructure separation (on trigger).** Execute the Prompt 39 playbooks (queue server, object storage, DB server moves, tile server) when the alerts fire, with a capacity review.
-7. **Items still out of scope** stay deferred unless AfroLandTech issues a new decision: a complete General Ledger, GPS tracking, automatic exchange-rate feeds, direct card printer integration, digital PDF signatures, Ministry interoperability. A new decision needs an updated architecture document version from AfroLandTech.
+7. **Items still out of scope** stay deferred unless AfroLandTech issues a new decision: a complete General Ledger, GPS tracking, automatic exchange-rate feeds, direct card printer integration, digital PDF signatures, Ministry interoperability. A new decision needs a written architecture decision approved by AfroLandTech and an updated decision record (§32, §33.2).
 
 ## 5. Required Claude Code agents
 chief-architect (lead), reporting-governance-specialist, integrations-notification-engineer, infrastructure-dr-engineer, project-orchestrator.
@@ -65,7 +65,7 @@ AfroLandTech approves each triggered item before work starts.
 - AC3: Non-triggered items are documented as deferred (§33.5).
 
 ## 15. Dependencies on previous prompts
-44 Passed (pilot complete). Triggers arise during operation.
+44 Passed (pilot complete). Triggers arise during operation. Exception: the D-28 second SMS provider may start earlier when its trigger fires (delivery success below 95% over a month or an outage above 24 h, §26.0 Issue 3).
 
 ## 16. Conditions before proceeding
 A trigger or approval per item.

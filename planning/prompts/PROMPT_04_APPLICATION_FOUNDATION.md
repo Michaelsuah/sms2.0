@@ -54,10 +54,11 @@ Build the cross-cutting foundations that every module depends on (§29.A.6 found
    - The reference ID is printed on the 500 page.
 7. **Reporting output skeleton.**
    - A `ReportOutput` service with PDF and XLSX writers (libraries chosen by ADR, e.g. Browsershot or dompdf and PhpSpreadsheet or OpenSpout). Headers: user, scope, generated_at, completeness label.
-   - A **mandatory pipeline step** interface `OutputFilter`. The suppression filter is plugged in at Prompt 34. All exports must go through this service, and an arch test forbids direct writer use in modules.
+   - A **mandatory pipeline step** interface `OutputFilter`. The suppression filter is plugged in at Prompt 34. All exports must go through this service, and an arch test forbids direct writer use in modules. Every export and download is audited (§17.4, §18.5 "audit of sensitive reads").
 8. **Publication store skeleton (§15.10).** A central `publications` table (type, subject, approved payload JSON, approved_by, approved_at, status) and a read-only `PublicationReader`. Public controllers may only use `PublicationReader`, enforced by an arch test.
 9. **Request context.** Request ID middleware, a structured JSON log channel, and log redaction for PII keys (phone, dob, names in specified fields).
-10. **Configuration conventions.** `config/alt.php` for platform-standard values that are not prices (e.g. supported currencies, suppression threshold placeholder 5 = "suppress 1–4", segment sizes 160 and 70). Prices and fees are **never** in config files; they are DB configuration entered by AfroLandTech (Prompts 18 and 26).
+10. **Sensitive-field encryption (§18.5, SEC-01).** Encrypted casts for MFA secrets, identity documents and payment details, with keys held outside the repository and outside backups. Prompt 38 completes rotation and key management.
+11. **Configuration conventions.** `config/alt.php` for platform-standard values that are not prices (e.g. supported currencies, suppression threshold placeholder 5 = "suppress 1–4", segment sizes 160 and 70). Prices and fees are **never** in config files; they are DB configuration entered by AfroLandTech (Prompts 18 and 26).
 
 ## 5. Required Claude Code agents
 chief-architect (ADR approval), laravel-backend-engineer (lead), database-architect, security-engineer (audit and redaction review), code-reviewer.
@@ -105,6 +106,7 @@ Trigger an exception with `APP_DEBUG=false` and check that the friendly page sho
 - AC5: The Money and rate primitives store original, rate and converted values. No floats.
 - AC6: Friendly errors with reference IDs. No internals leak.
 - AC7: The ReportOutput and Publication skeletons are enforced by arch tests.
+- AC8: Sensitive fields (MFA secrets, identity documents, payment details) use encrypted casts, with keys outside the repository (§18.5).
 
 ## 15. Dependencies on previous prompts
 00–03 Passed.

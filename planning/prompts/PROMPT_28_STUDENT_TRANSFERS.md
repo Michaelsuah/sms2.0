@@ -54,7 +54,7 @@ Implement the complete transfer lifecycle:
    - Read **only** the packet row from the sending tenant via the resolver (audited). Return a preview.
    - The receiving school accepts → a new student record is pre-filled in the receiving DB (identity flow from Prompt 16 with the same Learner ID and a new Student ID; the sending Student ID and certificate number are stored as previous-school references).
    - Code status becomes Completed. The sending school is notified.
-   - The verified transfer certificate copy can be downloaded once by the receiving school.
+   - The receiving school can download the sending school's issued transfer certificate as a verified copy and generate its own transfer-in acceptance record (§10.9.5).
    - Every attempt (success or failure) is logged in both schools' audit trails and the platform audit.
    - Rate limits per receiving school and user, with lockout after repeated failures.
    - It never searches across schools and never returns any other record.

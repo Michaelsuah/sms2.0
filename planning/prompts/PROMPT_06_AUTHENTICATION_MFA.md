@@ -44,7 +44,7 @@ Authentication that is secure by default. A user holding any D-61 role (platform
    - Alert to the security monitoring stub (Prompt 38) on bursts.
 7. **Device registration (§14.6.1, AUT-04).**
    - On first sign-in the client generates a random installation ID (UUID v4, kept in IndexedDB/localStorage). This ID is not a secret.
-   - The server registers it in the **central** `devices` registry: installation_id, opaque user reference (a hash of tenant and user ID, never a name), tenant, device type, OS and browser versions, PWA/browser mode, app version, first_seen, last_activity, status (Active, Blocked, Revoked) and status history.
+   - The server registers it in the **central** `devices` registry: installation_id, opaque user reference (never a name; resolvable to the user only through the school's own database, so that the audited name lookup of §14.6.1 is possible), tenant, device type, OS and browser versions, PWA/browser mode, app version, first_seen, last_activity, active days and sessions (§14.6.1), status (Active, Blocked, Revoked) and status history.
    - Do **not** collect IMEI, serials, phone numbers, contacts or precise location.
    - Blocked or Revoked devices are rejected at the next contact. The console comes in Prompt 30; enforcement exists now.
 8. **Account suspension.** Account suspension is a separate control from device blocking (§14.6.3).

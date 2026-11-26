@@ -22,7 +22,8 @@ Make sure every report family in §17 and §17.4 exists, is consistent and runs 
    - Large reports run as queued jobs on `reports` with a "ready" notification.
 3. **Platform analytics.**
    - Aggregated across tenants through the central registry and snapshots or aggregation jobs, never by merging school DBs.
-   - Includes: schools by county and district (estimated vs actual active students), feature adoption and usage, SMS allocation and consumption (by county, district, module and date), PWA adoption and devices (§14.6.2), payment volume (subscription), tenant export history, onboarding pipeline.
+   - Includes: school search and filtering by county, district, category, level, tenant status and subscription status, with school counts, estimated enrollment and actual active-student counts by county and district (§8.5), feature adoption and usage, SMS allocation and consumption (by county, district, module and date), PWA adoption and devices (§14.6.2), payment volume (subscription), tenant export history, onboarding pipeline.
+   - SMS platform console (§12.5), if not completed in Prompt 18: low-balance and unusual-consumption alerts and reconciliation of credits allocated against capacity purchased from the provider.
    - Exclusions enforced: payroll, student-level financial categories, HR disciplinary, welfare, clinic.
    - Suppression applies wherever a figure is shown above school level to governance or public audiences. Platform-internal operational figures (e.g. SMS credits per school) are not student counts; document which views are platform-internal and restricted to platform roles.
 4. **Report performance.** Index review for the heaviest report queries (EXPLAIN). Caching for dashboards from snapshots. Time budgets recorded.

@@ -1,0 +1,42 @@
+make test — Prompt 01, 26 November 2026
+
+NOTE: transcription. The original log was in the session scratchpad, which a machine reboot at 12:12
+cleared before it was copied here. The lines below are the run's output exactly as the session displayed
+it (container start-up lines omitted). The run passed with exit code 0.
+
+vite v8.3.8 building client environment for production...
+✓ 3 modules transformed.
+public/build/manifest.json             0.33 kB │ gzip: 0.16 kB
+public/build/assets/app-D_vE5kVp.css  18.21 kB │ gzip: 4.43 kB
+public/build/assets/app-BvRk9kiK.js    0.00 kB │ gzip: 0.02 kB
+✓ built in 455ms
+
+  ..................................
+  ──────────────────────────────────────────────────────────────────── Laravel
+    PASS   .......................................................... 34 files
+
+Note: Using configuration file /var/www/html/phpstan.neon.
+ [OK] No errors
+
+  .................................................
+  Tests:    49 passed (67 assertions)
+  Duration: 1.11s
+  Parallel: 12 processes
+
+exit 0
+
+Separately, in the development container before that run:
+$ vendor/bin/pest tests/Unit/Planning
+  PASS  Tests\Unit\Planning\ArchitectureDocumentIntegrityTest
+  ✓ the architecture document is unchanged
+  ✓ it is the only document in docs/architecture
+  ✓ every recorded checksum names this document with ('CLAUDE.md')
+  ✓ every recorded checksum names this document with ('planning/architecture-review/…ION.md')
+  ✓ every recorded checksum names this document with ('planning/verify_programme.py')
+  ✓ the text extract of the document is not tracked by git
+  Tests: 6 passed (7 assertions)
+
+OUTSTANDING: after the chief-architect review fixes (catalogue text of TRF-04, open-questions wording,
+one .gitignore line, regenerated Markdown) a second `make test` could not start because Docker was not
+running after the reboot. Those fixes change no PHP code and no file the tests read, but the re-run must
+be done and this file replaced with its real log before Prompt 01 is marked Passed.

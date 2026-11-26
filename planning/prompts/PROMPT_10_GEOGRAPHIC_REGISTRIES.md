@@ -23,6 +23,7 @@ Implement the central geographic registries with AfroLandTech's permanent hierar
 3. **Districts.**
    - `districts`: code CHAR(5) UNIQUE = county code + 3-digit sequence from a per-county counter.
    - Refuse sequence ≥ 100 (D-52). Warn when a county reaches 90 districts.
+   - Warn as any parent approaches its limit (§8.5): 99 counties, 99 districts per county, 999 schools per district. Refuse a county code beyond 99 and a school sequence beyond 999.
    - Name is editable through an audited action; the code never changes.
 4. **Schools registry.**
    - `schools`: code CHAR(8) UNIQUE = district code + 3-digit sequence from a per-district counter (max 999).
@@ -77,7 +78,7 @@ These are central records. Schools only view their own profile through Prompt 12
 
 ## 12. Automated tests
 - Concurrency: 50 parallel school creations in one district produce 50 unique sequential codes. The same applies to districts (§33.6).
-- The 100th district in a county is refused (§33.6, D-52).
+- The 100th district in a county is refused (§33.6, D-52). The 100th county and the 1000th school in a district are refused, and the near-limit warnings fire.
 - Leading zeros are preserved ("06", "06001", "06001001").
 - Prefix mismatch is rejected.
 - Deactivation keeps the code, and the counter never moves backwards.
