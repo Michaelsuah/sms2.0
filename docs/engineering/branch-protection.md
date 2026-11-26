@@ -44,8 +44,8 @@ Set these under **Settings → Actions → General**:
 |---|---|---|
 | Workflow permissions | **Read repository contents** (the default `GITHUB_TOKEN` is read-only) | The workflow also declares `permissions: contents: read` |
 | Allow GitHub Actions to create and approve pull requests | **Off** | A workflow must never approve its own change |
-| Fork pull request workflows | **Require approval for all outside collaborators** | Fork code runs only after a maintainer looks at it. CI never uses `pull_request_target` |
-| Actions permissions | Allow actions by GitHub and verified creators, plus the SHA-pinned ones in the workflow | Supply chain (§18.5) |
+| Fork pull request workflows | **Require approval for all external contributors** | Fork code runs only after a maintainer looks at it. CI never uses `pull_request_target` |
+| Actions permissions | Allow actions by GitHub and verified creators, and **require actions to be pinned to a full-length commit SHA** | Supply chain (§18.5) |
 
 ## Applying the rules
 

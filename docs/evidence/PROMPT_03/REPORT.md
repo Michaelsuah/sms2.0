@@ -1,6 +1,6 @@
 # Prompt 03 — Quality gates, test environment and CI pipeline — Final Report
 
-Status: Passed (all five acceptance criteria have evidence; merge of PR #1 awaits AfroLandTech approval)
+Status: Passed (all five acceptance criteria have evidence; PR #1 merged to `main` on AfroLandTech's instruction after green CI)
 Branch/PR/commit: `prompt/03-quality-gates-ci`, PR https://github.com/Michaelsuah/sms2.0/pull/1. Commits 724ad7b (implementation), ed68e41 (review fixes), ade5d87 (Q-095), plus the evidence commit that adds this report. CI evidenced on ade5d87.
 
 Current state found at start: `make test` ran hooks, Pint, PHPStan and Pest (55 tests); `make e2e` was a stub; no `.github/`, no scanners, no Pest groups, no Playwright; the test stack had an unpinned Playwright placeholder; no git remote.
@@ -102,9 +102,9 @@ ADRs written: 0003 (quality gates and CI); 0001 amended (PHP base image).
 Deviations / open issues / questions for AfroLandTech:
 - Q-095 (answered): 0 required reviews while there is a single maintainer, instead of the prompt's "one review required". The checks bind administrators. Revert to 1 review when a second reviewer exists.
 - D3-2: the remote is `Michaelsuah/sms2.0` (public), not `newgenerationtech/sms2.0`, which the signed-in account could not reach. Public visibility also publishes the architecture document and `planning/`.
-- P03-F9: two repository Actions settings differ from the documented ones (fork PR approval is `first_time_contributors`; allowed actions is `all`). AfroLandTech to change them, or approve the change.
+- P03-F9 (closed): repository Actions settings now match the documentation, and GitHub's SHA-pinning requirement is on (`ci/actions-settings.md`).
 - P03-F10: the remote branch `test/ac3-forbidden-jquery` remains. The guard blocks remote branch deletion for the agent; AfroLandTech deletes it.
 - Follow-ups P03-F1…F8 are listed in the decision record: upstream images as a gate, the Vite read-write mount, the isolation todo removal in Prompt 05, the arch rule refinement, and others.
 - Q-087 (Prompt 01 AC7 "in CI" deferral) is satisfied by AC2.
 
-Next prompt readiness: yes, once PR #1 is merged. Prompt 04 depends on 00–03, and every Prompt 03 criterion has evidence.
+Next prompt readiness: yes. Prompt 04 depends on 00–03, and every Prompt 03 criterion has evidence.

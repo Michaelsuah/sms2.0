@@ -37,7 +37,7 @@ overwrite documented.
 | P03-F5 | Code N-8 | `TestStackTest` asserts the tenant test databases are empty; revisit when Prompt 05 migrates them | 05 |
 | P03-F6 | Code N-7, Security N | CI retries once (`retries: 1`); flaky tests are listed as `flaky` in the summary. Decide whether a flaky result should fail CI | 41 |
 | P03-F7 | Code N-10/N-11 | The pre-commit hook does not support git worktrees; the Dockerfile does not handle a host UID that collides with a system user | When needed |
-| P03-F9 | GitHub setup | Set fork PR approval to "all outside collaborators" and restrict allowed actions, as documented (public repository) | AfroLandTech, now |
+| P03-F9 | GitHub setup | ~~Set fork PR approval and restrict allowed actions~~ **Closed 26 Nov 2026** (see notes) | — |
 | P03-F10 | GitHub setup | Delete the remote branch `test/ac3-forbidden-jquery` (blocked for the agent by the guard) | AfroLandTech, now |
 | P03-F8 | Security N | The deps cache (vendor, node_modules) is saved after the job's tests run. Caches are branch-scoped, so a PR cannot poison `main`'s; revisit if CI ever gains secrets | 43 |
 
@@ -49,9 +49,10 @@ overwrite documented.
 | D3-3 | How does this machine get push access? | **gh CLI** (`gh auth login`, `gh auth setup-git`), run by AfroLandTech | Claude Code pushes, opens the PR and applies protection with `scripts/apply-branch-protection.sh` after a typed confirmation |
 | D3-4 | Approve the review fixes, follow-ups and this record | **"Approve as recommended"** (26 Nov 2026) | Record confirmed |
 | D3-5 | Apply the documented branch protection to `main` | **Apply it** (26 Nov 2026) | Applied with `scripts/apply-branch-protection.sh`; read back in `docs/evidence/PROMPT_03/ci/branch-protection.json` |
+| D3-6 | Finalize Prompt 03 | **"Do as recommended and finalize the prompt 03"** (26 Nov 2026) | Actions settings applied (P03-F9), PR #1 merged to `main` after green CI |
 
 ## Notes from the GitHub setup
 
 - Public visibility also publishes the v1.4 architecture document, `planning/` and the Claude Code configuration. The full git history was scanned by Gitleaks before the first push: no leaks.
-- Repository Actions settings read on 26 Nov 2026: default workflow permissions `read` and "Actions may approve pull requests" off (both as documented). Two differ from `docs/engineering/branch-protection.md`: fork pull request approval is `first_time_contributors` (documented: all outside collaborators) and allowed actions is `all` (documented: GitHub, verified creators and the pinned ones). Not changed without AfroLandTech approval (P03-F9).
+- Repository Actions settings read on 26 Nov 2026: default workflow permissions `read` and "Actions may approve pull requests" off (both as documented). Two differ from `docs/engineering/branch-protection.md`: fork pull request approval is `first_time_contributors` (documented: all outside collaborators) and allowed actions is `all` (documented: GitHub, verified creators and the pinned ones). Not changed without AfroLandTech approval (P03-F9). **Closed 26 Nov 2026** on AfroLandTech's instruction ("do as recommended and finalize"): fork PR approval `all_external_contributors`, allowed actions `selected` (GitHub-owned and verified creators), and GitHub's own `sha_pinning_required` on. Read back in `docs/evidence/PROMPT_03/ci/actions-settings.md`.
 - The throwaway AC3 branch `test/ac3-forbidden-jquery` is closed (PR #2, not merged). Its remote branch could not be deleted by Claude Code, because the Prompt 02 guard blocks remote branch deletion; AfroLandTech deletes it (P03-F10).
