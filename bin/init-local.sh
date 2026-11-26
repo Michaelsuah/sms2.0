@@ -34,10 +34,19 @@ else
     while IFS= read -r line || [ -n "$line" ]; do
         case "$line" in
             APP_KEY=*) printf 'APP_KEY=%s\n' "$app_key" ;;
+            ALT_FIELD_ENCRYPTION_KEY=*) printf 'ALT_FIELD_ENCRYPTION_KEY=base64:%s\n' "$(head -c 32 /dev/urandom | base64)" ;;
             APP_DEBUG=*) printf 'APP_DEBUG=true\n' ;;
             DB_PASSWORD=*) printf 'DB_PASSWORD=%s\n' "$db_password" ;;
             *) printf '%s\n' "$line" ;;
         esac
     done < .env.example > .env
     echo "created  .env"
+fi
+
+# Prompt 04 (ADR 0006): an existing .env made before the sensitive-field key existed gets one appended. A key that
+# is already set is never replaced, because values encrypted with it would become unreadable.
+if ! grep -qE '^ALT_FIELD_ENCRYPTION_KEY=.+' .env; then
+    sed -i '/^ALT_FIELD_ENCRYPTION_KEY=$/d' .env
+    printf 'ALT_FIELD_ENCRYPTION_KEY=base64:%s\n' "$(head -c 32 /dev/urandom | base64)" >> .env
+    echo "added    ALT_FIELD_ENCRYPTION_KEY to .env"
 fi

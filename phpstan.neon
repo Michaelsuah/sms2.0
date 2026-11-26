@@ -10,3 +10,7 @@ parameters:
         - database
         - routes
         - scripts
+    ignoreErrors:
+        # Prompt 04: used by monetary-record models from Prompt 23 on; its test fixture lives outside the analysed paths.
+        - identifier: trait.unused
+          path: app/Support/Money/HasMonetaryRecord.php

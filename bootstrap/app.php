@@ -1,9 +1,11 @@
 <?php
 
+use App\Support\Errors\FriendlyErrors;
+use App\Support\Http\AssignRequestId;
+use App\Support\Idempotency\RequireIdempotencyKey;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -12,10 +14,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Prompt 04: every request gets a server-generated ID first, so all later log lines carry it.
+        $middleware->prepend(AssignRequestId::class);
+        $middleware->alias(['idempotent' => RequireIdempotencyKey::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
-        );
+        // Friendly errors with a reference number; problem+json for APIs (SEC-08, SEC-09).
+        FriendlyErrors::configure($exceptions);
     })->create();

@@ -33,7 +33,9 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // ADR 0006: never served by Laravel's own signed route, which is not bound to a school or a user.
+            // Private files are downloaded only through FileStore::temporaryUrl() (route files.download).
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
