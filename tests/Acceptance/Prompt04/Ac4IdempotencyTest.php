@@ -7,8 +7,13 @@ use App\Support\Idempotency\IdempotencyConflict;
 use App\Support\Idempotency\IdempotencyKey;
 use App\Support\Idempotency\IdempotencyStatus;
 use App\Support\Idempotency\IdempotencyStore;
+use App\Support\Idempotency\Outcome;
+use App\Support\Idempotency\RequireIdempotencyKey;
+use App\Support\Idempotency\RunOnce;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -78,8 +83,8 @@ test('a server error is not stored, so the client can retry', function () {
 
 test('a request still in progress gets 409 with Retry-After; an abandoned one can be retried', function () {
     $headers = ['Idempotency-Key' => 'key-0006-abcdef'];
-    $hash = hash('sha256', "POST\n_p04/payments\n".json_encode(['amount' => '1']));
-    app(IdempotencyStore::class)->begin('http:'.$this->user->id.':POST _p04/payments', 'key-0006-abcdef', $hash);
+    $request = Request::create('/_p04/payments', 'POST', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['amount' => '1']));
+    app(IdempotencyStore::class)->begin('http:'.User::class.':'.$this->user->id.':POST _p04/payments', 'key-0006-abcdef', RequireIdempotencyKey::requestHash($request));
 
     $this->actingAs($this->user)->postJson('/_p04/payments', ['amount' => '1'], $headers)
         ->assertStatus(409)->assertHeader('Retry-After', '5');
@@ -143,4 +148,49 @@ test('stored responses are encrypted at rest and expired keys are prunable', fun
 
     Carbon::setTestNow(now()->addHours(25));
     expect((new IdempotencyKey)->prunable()->count())->toBe(1);
+});
+
+test('a different query string with the same key is a different request (409)', function () {
+    $headers = ['Idempotency-Key' => 'key-0008-abcdef'];
+    $this->actingAs($this->user)->postJson('/_p04/payments?invoice=A', ['amount' => '1'], $headers)->assertCreated();
+
+    $this->actingAs($this->user)->postJson('/_p04/payments?invoice=B', ['amount' => '1'], $headers)->assertStatus(409);
+    expect(Cache::get('p04-http-count'))->toBe(1);
+});
+
+test('throttled, forbidden and unauthorised answers are not stored, so a retry is evaluated again', function (int $status) {
+    Route::middleware('idempotent')->post('/_p04/status', fn () => response('no', (int) request('status')));
+    $headers = ['Idempotency-Key' => 'key-0009-abcdef'];
+
+    $this->actingAs($this->user)->postJson('/_p04/status', ['status' => $status], $headers)->assertStatus($status);
+    expect(IdempotencyKey::query()->count())->toBe(0);
+})->with([401, 403, 409, 423, 429]);
+
+test('a replay keeps the Location header', function () {
+    Route::middleware('idempotent')->post('/_p04/created', fn () => response()->json(['id' => 1], 201, ['Location' => '/things/1']));
+    $headers = ['Idempotency-Key' => 'key-0010-abcdef'];
+
+    $this->actingAs($this->user)->postJson('/_p04/created', [], $headers);
+    $this->actingAs($this->user)->postJson('/_p04/created', [], $headers)
+        ->assertHeader('Idempotent-Replayed', 'true')
+        ->assertHeader('Location', '/things/1');
+});
+
+test('an attempt whose key was taken over after the timeout cannot overwrite the new owner', function () {
+    $store = app(IdempotencyStore::class);
+    $first = $store->begin('s', 'k-takeover', str_repeat('a', 64));
+    Carbon::setTestNow(now()->addSeconds(301));
+    $second = $store->begin('s', 'k-takeover', str_repeat('a', 64));
+
+    expect($second->outcome)->toBe(Outcome::Acquired)
+        ->and(fn () => $store->complete($first->record, 200, [], '"late"'))->toThrow(IdempotencyConflict::class);
+});
+
+test('a job released by inner middleware is not marked done, so the retry still runs', function () {
+    $job = new CountsRuns('job-released');
+    $job->setJob(new SyncJob(app(), '{}', 'sync', 'default'));
+
+    (new RunOnce)->handle($job, fn ($j) => $j->job->release(10));
+
+    expect(IdempotencyKey::query()->count())->toBe(0);
 });

@@ -13,6 +13,8 @@ beforeEach(function () {
     Route::get('/_p04/boom', fn () => throw new RuntimeException('SQLSTATE[42S02] secret_table at /var/www/html/app/Secret.php'));
     Route::get('/api/_p04/boom', fn () => throw new RuntimeException('SQLSTATE[42S02] secret_table at /var/www/html/app/Secret.php'));
     Route::get('/api/_p04/missing', fn () => abort(404));
+    Route::get('/_p04/abort500', fn () => abort(500));
+    Route::get('/api/_p04/abort503', fn () => abort(503));
     Route::post('/api/_p04/validate', fn () => request()->validate(['amount' => 'required']));
 
     $this->logged = [];
@@ -45,8 +47,6 @@ test('with APP_DEBUG=false the page is friendly, shows a reference, and the log 
         ->and($entry->context['request_id'])->toBe($response->headers->get('X-Request-Id'))
         ->and($entry->message)->toContain('secret_table');
 
-    // Kept as evidence of the rendered page (copied to docs/evidence/PROMPT_04/).
-    file_put_contents(storage_path('framework/testing-p04-error-page.html'), $response->getContent());
 });
 
 test('JSON APIs return problem+json with a reference and no internals, even with debug on', function () {
@@ -84,4 +84,28 @@ test('the 404 page is plain language', function () {
     config(['app.debug' => false]);
 
     $this->get('/_p04/does-not-exist')->assertNotFound()->assertSee('Page not found');
+});
+
+test('abort(500) shows a reference that is in the log (code review B2)', function () {
+    config(['app.debug' => false]);
+
+    $response = $this->get('/_p04/abort500')->assertStatus(500)->assertSee('Reference number');
+    preg_match('/ERR-[2-9A-HJKMNP-Z]{10}/', (string) $response->getContent(), $match);
+
+    expect($match)->toHaveCount(1)
+        ->and(collect($this->logged)->contains(fn (MessageLogged $e) => ($e->context['error_reference'] ?? null) === $match[0]))->toBeTrue();
+});
+
+test('an API 503 gives a reference only because it is logged too (code review B2)', function () {
+    $response = $this->getJson('/api/_p04/abort503')->assertStatus(503)->assertJsonPath('title', 'Temporarily unavailable');
+    $reference = (string) $response->json('reference');
+
+    expect(ErrorReferences::isValid($reference))->toBeTrue()
+        ->and(collect($this->logged)->contains(fn (MessageLogged $e) => ($e->context['error_reference'] ?? null) === $reference))->toBeTrue();
+});
+
+test('client errors are not logged and carry no reference', function () {
+    $this->getJson('/api/_p04/missing')->assertStatus(404)->assertJsonMissingPath('reference');
+
+    expect(collect($this->logged)->filter(fn (MessageLogged $e) => isset($e->context['error_reference']))->all())->toBe([]);
 });

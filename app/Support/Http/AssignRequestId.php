@@ -17,11 +17,9 @@ final class AssignRequestId
 {
     public const HEADER = 'X-Request-Id';
 
-    public function __construct(private readonly RequestContext $context) {}
-
     public function handle(Request $request, Closure $next): Response
     {
-        $id = $this->context->requestId();
+        $id = app(RequestContext::class)->begin();
         Log::shareContext(['request_id' => $id]);
 
         $response = $next($request);

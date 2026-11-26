@@ -10,8 +10,8 @@ use InvalidArgumentException;
 
 /**
  * The header every export carries (RPT-13, §17.4): who generated it, for which scope, when, and how complete
- * the data is. "aboveSchoolLevel" marks district, county, national or multi-school exports, which must pass
- * through the D-59 small-count suppression filter (Prompt 34).
+ * the data is. The level is required (no default), so an above-school export can never pass as an ordinary
+ * one by omission; above-school exports must pass the D-59 suppression filter (Prompt 34).
  */
 final readonly class ReportContext
 {
@@ -21,15 +21,15 @@ final readonly class ReportContext
         public string $generatedBy,
         public string $scope,
         public string $completeness,
-        public bool $aboveSchoolLevel = false,
+        public ReportLevel $level,
         public ?TenantKey $tenant = null,
         ?CarbonImmutable $generatedAt = null,
     ) {
         if (trim($generatedBy) === '' || trim($scope) === '' || trim($completeness) === '') {
             throw new InvalidArgumentException('An export names the user, the scope and the completeness of its data.');
         }
-        if ($aboveSchoolLevel && $tenant !== null) {
-            throw new InvalidArgumentException('An export above school level does not belong to one school.');
+        if (($level === ReportLevel::School) !== ($tenant !== null)) {
+            throw new InvalidArgumentException('A school-level export names its school; platform and above-school exports do not.');
         }
 
         $this->generatedAt = ($generatedAt ?? CarbonImmutable::now())->utc();
@@ -43,6 +43,11 @@ final readonly class ReportContext
             'Scope' => $this->scope,
             'Generated at' => $this->generatedAt->setTimezone((string) config('app.display_timezone', 'UTC'))->format('j M Y H:i T'),
             'Data completeness' => $this->completeness,
+            'Level' => match ($this->level) {
+                ReportLevel::School => 'School',
+                ReportLevel::Platform => 'AfroLandTech platform (internal)',
+                ReportLevel::AboveSchool => 'Above school level (small counts suppressed)',
+            },
         ];
     }
 }

@@ -44,10 +44,17 @@ function forbiddenPublicDependencies(string $source): array
                 $found[] = "{$name} on line {$token->line}";
             }
         }
-        // Facades and helpers that reach data without an import.
-        if ($token->is(T_STRING) && in_array($token->text, ['DB', 'Schema', 'Storage', 'Cache'], true)
-            && ($tokens[$i + 1] ?? null)?->is(T_DOUBLE_COLON)) {
+        // Facades and helpers that reach data or services without an import.
+        $next = null;
+        for ($k = $i + 1; isset($tokens[$k]) && $tokens[$k]->isIgnorable(); $k++);
+        $next = $tokens[$k] ?? null;
+        if ($token->is(T_STRING) && in_array($token->text, ['DB', 'Schema', 'Storage', 'Cache', 'App', 'Auth'], true)
+            && $next?->is(T_DOUBLE_COLON)) {
             $found[] = "{$token->text}:: on line {$token->line}";
+        }
+        if ($token->is(T_STRING) && in_array(strtolower($token->text), ['app', 'resolve', 'cache', 'storage_path', 'auth'], true)
+            && $next?->is('(')) {
+            $found[] = "{$token->text}() on line {$token->line}";
         }
     }
 
@@ -63,6 +70,9 @@ test('the scan finds models, DB access and services in a public controller', fun
     'use App\Support\Publication\Publication;',
     'use App\Support\Publication\Publisher;',
     'function x(\App\Support\Files\FileStore $s) {}',
+    'app("db")->table("students")->get();',
+    'resolve(\App\Support\Files\FileStore::class);',
+    'cache()->get("x");',
 ]);
 
 test('the scan allows the publication reader and HTTP plumbing', function () {

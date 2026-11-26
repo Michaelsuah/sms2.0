@@ -30,6 +30,22 @@ function isSensitiveColumn(string $column): bool
     return false;
 }
 
+/** @return list<string> */
+function migrationColumnsOf(string $table): array
+{
+    $columns = [];
+    foreach (Finder::create()->files()->name('*.php')->in(dirname(__DIR__, 2).'/database/migrations') as $file) {
+        $source = $file->getContents();
+        if (! str_contains($source, "'{$table}'")) {
+            continue;
+        }
+        preg_match_all('/->\s*\w+\s*\(\s*[\'"]([a-z0-9_]+)[\'"]/', $source, $matches);
+        $columns = [...$columns, ...$matches[1]];
+    }
+
+    return $columns;
+}
+
 test('the patterns cover the three §18.5 kinds and not ordinary columns', function () {
     expect(isSensitiveColumn('mfa_secret'))->toBeTrue()
         ->and(isSensitiveColumn('two_factor_recovery_codes'))->toBeTrue()
@@ -49,12 +65,14 @@ test('every model attribute with a sensitive name uses a sensitive encrypted cas
             if (! class_exists($class) || ! is_subclass_of($class, Model::class) || (new ReflectionClass($class))->isAbstract()) {
                 continue;
             }
-            $model = (new ReflectionClass($class))->newInstanceWithoutConstructor();
-            $method = new ReflectionMethod($model, 'casts');
-            $casts = $method->invoke($model);
-            $fillable = array_merge((new ReflectionProperty($model, 'fillable'))->getValue($model), array_keys($casts));
+            /** @var Model $model */
+            $model = new $class;
+            // getCasts() merges the $casts property and casts(); fillable names and the columns of migrations that
+            // create this model's table are checked as well, so a sensitive column with no cast at all is found.
+            $casts = $model->getCasts();
+            $attributes = array_merge($model->getFillable(), array_keys($casts), migrationColumnsOf($model->getTable()));
 
-            foreach (array_unique($fillable) as $attribute) {
+            foreach (array_unique($attributes) as $attribute) {
                 if (isSensitiveColumn($attribute) && ! in_array($casts[$attribute] ?? null, [SensitiveEncrypted::class, SensitiveEncryptedArray::class], true)) {
                     $violations[] = "{$class}::{$attribute}";
                 }

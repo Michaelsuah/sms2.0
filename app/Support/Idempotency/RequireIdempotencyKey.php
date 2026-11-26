@@ -15,11 +15,15 @@ use Symfony\Component\HttpFoundation\Response;
  * Unsafe methods must send an Idempotency-Key header (8–255 visible ASCII characters). Keys are scoped to the
  * authenticated user and the route, so one user's key can never replay another user's response. A repeat of the
  * same request returns the stored response with "Idempotent-Replayed: true"; the same key with a different body
- * returns 409. Server errors (5xx) are not stored, so the client can retry.
+ * returns 409. Server errors and 401/403/408/409/419/423/429 are not stored, so the client can retry. Put this
+ * middleware after authentication and throttling. A replay goes only to the same user on the same route.
  */
 final class RequireIdempotencyKey
 {
     public const HEADER = 'Idempotency-Key';
+
+    /** @var list<int> */
+    private const NOT_STORED = [401, 403, 408, 409, 419, 423, 429];
 
     public function __construct(private readonly IdempotencyStore $store) {}
 
@@ -40,8 +44,9 @@ final class RequireIdempotencyKey
         }
 
         $route = $request->route()?->uri() ?? $request->path();
-        $scope = 'http:'.$user->getAuthIdentifier().':'.$request->method().' '.$route;
-        $hash = hash('sha256', $request->method()."\n".$request->path()."\n".$request->getContent());
+        // The user's class is part of the scope, so two kinds of account with the same ID never share keys.
+        $scope = 'http:'.$user::class.':'.$user->getAuthIdentifier().':'.$request->method().' '.$route;
+        $hash = self::requestHash($request);
 
         $attempt = $this->store->begin($scope, $key, $hash);
 
@@ -53,6 +58,17 @@ final class RequireIdempotencyKey
         };
     }
 
+    /** Method, full URI including the query string, content type and body: any difference is a different request. */
+    public static function requestHash(Request $request): string
+    {
+        return hash('sha256', implode("\n", [
+            $request->method(),
+            $request->getRequestUri(),
+            (string) $request->headers->get('Content-Type', ''),
+            $request->getContent(),
+        ]));
+    }
+
     private function run(Request $request, Closure $next, Attempt $attempt): Response
     {
         try {
@@ -62,13 +78,18 @@ final class RequireIdempotencyKey
             throw $e;
         }
 
-        if ($response->getStatusCode() >= 500) {
+        // Server errors and answers that depend on the moment (sign-in, permission, throttling, locks, conflicts)
+        // are not stored, so a retry with the same key is evaluated again.
+        if ($response->getStatusCode() >= 500 || in_array($response->getStatusCode(), self::NOT_STORED, true)) {
             $this->store->release($attempt->record);
 
             return $response;
         }
 
-        $headers = array_filter(['Content-Type' => $response->headers->get('Content-Type')]);
+        $headers = array_filter([
+            'Content-Type' => $response->headers->get('Content-Type'),
+            'Location' => $response->headers->get('Location'),
+        ]);
         $this->store->complete($attempt->record, $response->getStatusCode(), $headers, (string) $response->getContent());
 
         return $response;

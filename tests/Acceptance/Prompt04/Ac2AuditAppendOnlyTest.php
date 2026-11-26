@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\User;
 use App\Support\Audit\AuditDomain;
 use App\Support\Audit\AuditEvent;
+use App\Support\Audit\AuditEventsTable;
 use App\Support\Audit\AuditImmutableException;
 use App\Support\Audit\AuditLogger;
 use App\Support\Audit\AuditSubject;
@@ -24,8 +25,8 @@ function auditOne(): AuditEvent
     $event = app(AuditLogger::class)->record(
         'role.changed',
         AuditSubject::of('user', '42'),
-        before: ['role' => 'teacher', 'phone' => '+231770000000'],
-        after: ['role' => 'principal', 'nested' => ['date_of_birth' => '2010-01-01', 'password' => 'x']],
+        before: ['role' => 'teacher', 'phone' => '+231770000000', 'mfa_secret' => 'JBSWY3DP'],
+        after: ['role' => 'principal', 'nested' => ['date_of_birth' => '2010-01-01', 'password' => 'x', 'access_token' => 't']],
         reason: 'Promoted by the board',
     );
     assert($event instanceof AuditEvent);
@@ -33,6 +34,8 @@ function auditOne(): AuditEvent
     return $event;
 }
 
+// Audit snapshots keep personal values, because §18.5 requires "full correction history with previous and new
+// values"; secrets and the encrypted §18.5 fields are masked (ADR 0005 A7, security review S-4, Q-096).
 test('record() stores every required field with redaction applied', function () {
     $user = User::factory()->create(['name' => 'Ama Kollie']);
     $this->actingAs($user);
@@ -48,8 +51,8 @@ test('record() stores every required field with redaction applied', function () 
         ->and($stored->action)->toBe('role.changed')
         ->and($stored->subject_type)->toBe('user')
         ->and($stored->subject_id)->toBe('42')
-        ->and($stored->before)->toEqual(['role' => 'teacher', 'phone' => Redactor::MASK])
-        ->and($stored->after)->toEqual(['role' => 'principal', 'nested' => ['date_of_birth' => Redactor::MASK, 'password' => Redactor::MASK]])
+        ->and($stored->before)->toEqual(['role' => 'teacher', 'phone' => '+231770000000', 'mfa_secret' => Redactor::MASK])
+        ->and($stored->after)->toEqual(['role' => 'principal', 'nested' => ['date_of_birth' => '2010-01-01', 'password' => Redactor::MASK, 'access_token' => Redactor::MASK]])
         ->and($stored->reason)->toBe('Promoted by the board')
         ->and($stored->request_id)->toHaveLength(26)
         ->and($stored->sensitive_read)->toBeFalse();
@@ -125,4 +128,16 @@ test('no route updates or deletes audit events', function () {
 
 test('audit retention is Category 2 and nothing is deleted until EV-01 is answered', function () {
     expect(config('alt.audit.retention'))->toBe(['category' => 2, 'delete_after_days' => null, 'gate' => 'EV-01']);
+});
+
+test('a migration rollback never drops the audit table (Category 2)', function () {
+    expect(fn () => AuditEventsTable::drop('central'))->toThrow(LogicException::class, 'never dropped');
+});
+
+test('a model in an audit snapshot is turned into redacted data, not passed through', function () {
+    $user = User::factory()->create(['name' => 'Ama Kollie', 'password' => 'secret-password']);
+    $event = app(AuditLogger::class)->record('user.viewed', after: ['user' => $user->makeVisible('password')]);
+
+    expect($event->after['user']['name'])->toBe('Ama Kollie')
+        ->and($event->after['user']['password'])->toBe(Redactor::MASK);
 });

@@ -59,8 +59,12 @@ final class AuditEventsTable
         }
     }
 
+    /**
+     * Rolling back would delete legally retained (Category 2) history, so it is refused (security review S-6c).
+     * Test databases are rebuilt with migrate:fresh, which wipes tables without calling down().
+     */
     public static function drop(string $connection): void
     {
-        Schema::connection($connection)->dropIfExists(self::TABLE);
+        throw new \LogicException('audit_events is legally retained (Category 2, EV-01) and is never dropped by a migration rollback.');
     }
 }

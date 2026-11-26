@@ -41,6 +41,16 @@ final readonly class Money implements \Stringable, JsonSerializable
         return new self(Decimal::parse($amount)->round($currency->scale, $mode ?? Rounding::configured()), $currency);
     }
 
+    /** The same amount at another precision of the same currency (for example the school's own scale, FIN-03). */
+    public function withCurrency(Currency $currency, ?RoundingMode $mode = null): self
+    {
+        if (! $currency->sameCode($this->currency)) {
+            throw CurrencyMismatch::between($this->currency, $currency);
+        }
+
+        return new self($this->amount->round($currency->scale, $mode ?? Rounding::configured()), $currency);
+    }
+
     public static function zero(Currency|string $currency): self
     {
         return self::of(0, $currency);
@@ -101,6 +111,11 @@ final readonly class Money implements \Stringable, JsonSerializable
         }
 
         $unit = new Number('1')->div(new Number('10')->pow($this->currency->scale), $this->currency->scale);
+
+        // The amount is always a whole number of minor units (constructor invariant); check rather than assume.
+        if (Decimal::decimalsOf($this->amount) > $this->currency->scale) {
+            throw new \LogicException('Only an amount with the currency precision can be allocated.');
+        }
         $total = new Number((string) array_sum($ratios));
         $parts = [];
         $allocated = new Number('0');

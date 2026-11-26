@@ -246,6 +246,17 @@ Abbreviations: AO = append-only; IM = immutable once in the stated state; H = hi
 
 ---
 
+### 2.4 Tables built so far
+
+| Table | Store | Family | Built in | Notes |
+|---|---|---|---|---|
+| `audit_events` | CDB | A5 | Prompt 04 (ADR 0005) | Platform, governance and public-service actions; `tenant_key` is a reference only. Append-only (model, builder, triggers). Category 2, never deleted until EV-01 |
+| `audit_events` | SDB (tenant migration) | A11 | Prompt 04; run per school by Prompt 05 | Same columns as the central table |
+| `idempotency_keys` | CDB + SDB (tenant migration) | A7 | Prompt 04 (ADR 0005) | Unique `(scope, idempotency_key)`; response encrypted; expires after 24 h and is pruned |
+| `file_objects` | CDB (platform files) + SDB (school files, tenant migration) | §6.2 FS metadata | Prompt 04 (ADR 0006) | Metadata only; bytes on the private disk under `{tenant|central}/{module}/{yyyy}/{mm}/{ulid}.{ext}` |
+| `publications` | CDB | N2 | Prompt 04 (ADR 0007) | Approved payloads only; approver and time; unpublish keeps the row |
+| `users`, `password_reset_tokens`, `sessions`, `cache*`, `jobs`, `job_batches`, `failed_jobs` | CDB | Laravel defaults | Prompt 00, moved to `database/migrations/central/` in Prompt 04 | `users` is redesigned in Prompt 06 |
+
 ## 3. Cross-tenant access
 
 ### 3.1 The four allowed services [DOC §9.2.1]
@@ -392,6 +403,8 @@ Tests use **separate DB connections and processes**, not a loop on one connectio
 3. Optional `BEFORE UPDATE/DELETE` triggers that `SIGNAL` as a second line of defence.
 4. §9.10 Permanent Deletion runs under a separate, privileged deletion identity (drop/purge per classification). Append-only grants must not block lawful deletion, and the deletion identity is used only by the two-person-approved job (§9.10.8).
 5. Tests: update/delete attempts fail at model, policy and DB-privilege level.
+
+**As built in Prompt 04 (ADR 0005 A3–A5):** layers 1 and 3 exist for `audit_events` (model and query builder throw; `BEFORE UPDATE/DELETE` triggers signal). Layer 2 (privileges) is not yet possible: the app user holds database-level grants, from which MySQL cannot subtract a table privilege. Prompts 38/39 split the migration and runtime users and then apply point 2; until then the triggers are the database-level control.
 
 ---
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Idempotency;
 
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Contracts\Container\Container;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
@@ -20,7 +21,8 @@ use LogicException;
  */
 final class IdempotencyStore
 {
-    public function __construct(private readonly CurrentTenant $tenant) {}
+    /** The current school is looked up at call time, never captured at construction. */
+    public function __construct(private readonly Container $container) {}
 
     public function begin(string $scope, string $key, string $requestHash): Attempt
     {
@@ -71,7 +73,21 @@ final class IdempotencyStore
             'response_status' => $status,
             'response_headers' => $headers,
             'response_body' => $body,
-        ])->save();
+        ]);
+
+        // Ownership check: only the row this attempt acquired, still processing. If a retry took the key over after
+        // the processing timeout, this attempt must not overwrite it silently.
+        $updated = $this->query()
+            ->whereKey($record->getKey())
+            ->where('request_hash', $record->request_hash)
+            ->where('status', IdempotencyStatus::Processing->value)
+            ->update($record->getDirty() + ['updated_at' => Carbon::now('UTC')]);
+
+        if ($updated !== 1) {
+            throw new IdempotencyConflict(Outcome::InProgress, 'The idempotency key was taken over by a retry after the processing timeout; this result was not stored.');
+        }
+
+        $record->syncOriginal();
     }
 
     /** Forget an acquired key after a failure, so the same request can be retried. */
@@ -137,12 +153,12 @@ final class IdempotencyStore
 
     private function newRecord(): IdempotencyKey|TenantIdempotencyKey
     {
-        return $this->tenant->key() === null ? new IdempotencyKey : new TenantIdempotencyKey;
+        return $this->container->make(CurrentTenant::class)->key() === null ? new IdempotencyKey : new TenantIdempotencyKey;
     }
 
     /** @return Builder<IdempotencyKey>|Builder<TenantIdempotencyKey> */
     private function query(): Builder
     {
-        return $this->tenant->key() === null ? IdempotencyKey::query() : TenantIdempotencyKey::query();
+        return $this->container->make(CurrentTenant::class)->key() === null ? IdempotencyKey::query() : TenantIdempotencyKey::query();
     }
 }

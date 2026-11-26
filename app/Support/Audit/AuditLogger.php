@@ -9,6 +9,7 @@ use App\Support\Logging\Redactor;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Tenancy\TenantKey;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
+use Illuminate\Contracts\Container\Container;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -20,17 +21,19 @@ use LogicException;
  * - School-domain events go to the current school's audit table and fail closed when no school is resolved.
  * - Platform, governance and public events go to the central table. They may name a tenant they concern
  *   (for example audited support access, §18.1), which is stored as a reference only.
- * - before/after snapshots are redacted with the same key list as the logs.
+ * - before/after snapshots mask secrets and the encrypted §18.5 fields (config('alt.audit.redact_*')), but keep
+ *   personal values so corrections show previous and new values (§18.5; ADR 0005 A7, Q-096).
  * - IP address and user agent are stored only as keyed hashes (no personal data in clear, SEC-10).
  */
 final class AuditLogger
 {
+    /**
+     * The request, current school and request ID are looked up at call time, never captured at construction, so a
+     * long-running consumer (a loop over schools, a queue worker) never records a stale one.
+     */
     public function __construct(
         private readonly Redactor $redactor,
-        private readonly RequestContext $context,
-        private readonly CurrentTenant $tenant,
-        private readonly AuthFactory $auth,
-        private readonly ?Request $request = null,
+        private readonly Container $container,
     ) {}
 
     /**
@@ -56,7 +59,7 @@ final class AuditLogger
         $actor ??= $this->currentActor();
 
         if ($domain->isTenant()) {
-            $current = $this->tenant->key();
+            $current = $this->container->make(CurrentTenant::class)->key();
 
             if ($current === null || ($tenant !== null && ! $tenant->equals($current))) {
                 throw new LogicException('A school audit event needs the resolved school of this request.');
@@ -81,9 +84,9 @@ final class AuditLogger
             'before' => $before === [] ? null : $this->redactor->redact($before),
             'after' => $after === [] ? null : $this->redactor->redact($after),
             'reason' => $reason,
-            'request_id' => $this->context->requestId(),
-            'ip_hash' => $this->keyedHash($this->request?->ip()),
-            'user_agent_hash' => $this->keyedHash($this->request?->userAgent()),
+            'request_id' => $this->container->make(RequestContext::class)->requestId(),
+            'ip_hash' => $this->keyedHash($this->request()?->ip()),
+            'user_agent_hash' => $this->keyedHash($this->request()?->userAgent()),
             'sensitive_read' => $sensitiveRead,
         ])->save();
 
@@ -106,14 +109,19 @@ final class AuditLogger
 
     private function currentActor(): AuditActor
     {
-        $user = $this->auth->guard()->user();
+        $user = $this->container->make(AuthFactory::class)->guard()->user();
 
         if ($user !== null) {
             return AuditActor::fromUser($user);
         }
 
         // An unauthenticated HTTP request is "anonymous"; a console command, job or scheduler run is "system".
-        return $this->request?->route() !== null ? AuditActor::anonymous() : AuditActor::system();
+        return $this->request()?->route() !== null ? AuditActor::anonymous() : AuditActor::system();
+    }
+
+    private function request(): ?Request
+    {
+        return $this->container->bound('request') ? $this->container->make('request') : null;
     }
 
     private function keyedHash(?string $value): ?string

@@ -1,6 +1,7 @@
 # ADR 0004 — Module structure, base models and connections
 
-- Status: Proposed
+- Status: Accepted
+- Approved by: chief-architect, 26 November 2026 (review: docs/reviews/prompt-04-architecture-review.md)
 - **Type:** implementation recommendation. It is not a product decision and changes no confirmed decision (D-01…D-71).
 - **Date:** 26 November 2026 (Prompt 04, task 1)
 - **Architecture:** §6 (design principles), §9.1, §9.2, §9.2.1 (data placement), §24 "Maintainability" and "Scalability", §29.A.6

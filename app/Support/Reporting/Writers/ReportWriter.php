@@ -8,7 +8,7 @@ use App\Support\Reporting\ReportContext;
 use App\Support\Reporting\ReportTable;
 
 /**
- * @internal Only ReportOutput uses writers (enforced by tests/Arch/ReportOutputTest.php).
+ * @internal Only ReportOutput uses writers (enforced by tests/Arch/ReportOutputOnlyTest.php).
  */
 interface ReportWriter
 {

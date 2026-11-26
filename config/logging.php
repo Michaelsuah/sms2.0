@@ -96,6 +96,7 @@ return [
         ],
 
         'slack' => [
+            'tap' => [RedactPersonalData::class],
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),
             'username' => env('LOG_SLACK_USERNAME', env('APP_NAME', 'Laravel')),
@@ -105,6 +106,7 @@ return [
         ],
 
         'papertrail' => [
+            'tap' => [RedactPersonalData::class],
             'driver' => 'monolog',
             'level' => env('LOG_LEVEL', 'debug'),
             'handler' => env('LOG_PAPERTRAIL_HANDLER', SyslogUdpHandler::class),

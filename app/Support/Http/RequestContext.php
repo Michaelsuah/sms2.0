@@ -14,6 +14,12 @@ final class RequestContext
 {
     private ?string $requestId = null;
 
+    /** Starts a new request: a fresh server-generated ID (AssignRequestId calls this once per HTTP request). */
+    public function begin(): string
+    {
+        return $this->requestId = (string) Str::ulid();
+    }
+
     public function requestId(): string
     {
         return $this->requestId ??= (string) Str::ulid();

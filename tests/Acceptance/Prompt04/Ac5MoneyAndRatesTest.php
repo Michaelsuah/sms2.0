@@ -54,6 +54,35 @@ test('different currencies are never added together', function () {
     expect(fn () => Money::of('1', 'USD')->plus(Money::of('1', 'LRD')))->toThrow(CurrencyMismatch::class);
 });
 
+test('amounts of one currency at different precisions are never combined silently', function () {
+    $platform = Money::of('1.00', 'USD');
+    $school = Money::of('0.0049', Currency::of('USD', 4));
+
+    expect(fn () => $platform->plus($school))->toThrow(CurrencyMismatch::class, 'decimal places')
+        ->and(fn () => $platform->compareTo($school))->toThrow(CurrencyMismatch::class)
+        ->and($platform->equals(Money::of('1.0000', Currency::of('USD', 4))))->toBeFalse()
+        ->and($school->withCurrency(Currency::of('USD'))->amount())->toBe('0.00')
+        ->and($platform->withCurrency(Currency::of('USD', 4))->plus($school)->amount())->toBe('1.0049');
+});
+
+test('property: allocation is exact at every precision, including scale 0', function () {
+    mt_srand(4);
+    foreach ([0, 1, 2, 3, 4] as $scale) {
+        $currency = Currency::of('LRD', $scale);
+        for ($i = 0; $i < 100; $i++) {
+            $amount = Money::ofRounded(mt_rand(-999_999, 999_999).'.'.mt_rand(0, 9999), $currency);
+            $parts = $amount->allocate([mt_rand(1, 7), mt_rand(0, 7), mt_rand(1, 7)]);
+            $sum = array_reduce($parts, fn (Money $c, Money $p) => $c->plus($p), Money::zero($currency));
+
+            expect($sum->equals($amount))->toBeTrue();
+        }
+    }
+});
+
+test('amounts larger than DECIMAL(19,4) can store are refused with a clear message', function () {
+    expect(fn () => Money::of('1234567890123456', 'LRD'))->toThrow(InvalidArgumentException::class, '15 whole digits');
+});
+
 test('allocation never loses or creates a cent', function () {
     $parts = Money::of('100.00', 'USD')->allocate([1, 1, 1]);
 

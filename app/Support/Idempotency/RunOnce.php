@@ -37,6 +37,15 @@ final class RunOnce
             throw $e;
         }
 
+        // Released or failed without throwing (inner middleware or $this->release()): the work did not finish, so
+        // the key is freed for the retry instead of being marked done. Put RunOnce last in middleware().
+        $queueJob = property_exists($job, 'job') ? $job->job : null;
+        if ($queueJob !== null && ($queueJob->isReleased() || $queueJob->hasFailed())) {
+            $store->release($attempt->record);
+
+            return;
+        }
+
         $store->complete($attempt->record, 200, [], 'null');
     }
 }

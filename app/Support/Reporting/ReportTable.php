@@ -53,10 +53,6 @@ final readonly class ReportTable
     /** @return list<string> */
     public function displayRow(int $index): array
     {
-        return array_map(fn ($cell) => match (true) {
-            $cell === null => '',
-            $cell instanceof Money => (string) $cell,
-            default => (string) $cell,
-        }, $this->rows[$index]);
+        return array_map(fn ($cell) => $cell === null ? '' : (string) $cell, $this->rows[$index]);
     }
 }

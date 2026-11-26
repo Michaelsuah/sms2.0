@@ -48,7 +48,9 @@ test('no migration or schema helper declares a binary or blob column', function 
     $root = dirname(__DIR__, 2);
     $violations = [];
 
-    $files = Finder::create()->files()->name('*.php')->in([$root.'/database/migrations', $root.'/app/Support']);
+    // Module migrations and schema helpers are scanned too, wherever a module keeps them.
+    $dirs = array_filter([$root.'/database/migrations', $root.'/app/Support', $root.'/app/Modules'], 'is_dir');
+    $files = Finder::create()->files()->name('*.php')->in($dirs);
     foreach ($files as $file) {
         if (in_array($file->getRealPath(), P04_BINARY_ALLOW_LIST, true)) {
             continue;

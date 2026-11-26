@@ -11,6 +11,7 @@ use App\Support\Files\StoredFile;
 use App\Support\Files\TenantFileObject;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Tenancy\TenantKey;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -120,6 +121,34 @@ test('a school link carries the school key and is refused inside another school'
     app()->instance(CurrentTenant::class, new FixedTenant(new TenantKey('demo2')));
     $this->actingAs($user)->get($url)->assertNotFound();
     expect(fn () => app(FileStore::class)->temporaryUrl($file, $user))->toThrow(LogicException::class);
+});
+
+test('inside a resolved school, put() stores a school file by default; a platform file must be declared', function () {
+    app()->instance(CurrentTenant::class, new FixedTenant(new TenantKey('demo1')));
+    $store = app(FileStore::class);
+
+    // The school database is not migrated until Prompt 05, so the school save fails; it must never fall back to
+    // the central table or a central path.
+    expect(fn () => $store->put('x', new StoredFile('reports', 'pdf', 'k', 'export')))->toThrow(QueryException::class)
+        ->and(FileObject::query()->count())->toBe(0)
+        ->and(Storage::disk('local')->allFiles('central'))->toBe([])
+        ->and(Storage::disk('local')->allFiles('demo1'))->toBe([]);
+
+    $platform = $store->put('%PDF-1.4 fixture', new StoredFile('reports', 'pdf', 'k', 'export'), platformFile: true);
+    expect($platform->path)->toStartWith('central/');
+});
+
+test('a public disk is refused for private files', function () {
+    config(['alt.files.disk' => 'public']);
+
+    expect(fn () => storeCentral())->toThrow(LogicException::class, 'public');
+});
+
+test('downloads carry a sandbox Content-Security-Policy', function () {
+    $user = User::factory()->create();
+    $url = app(FileStore::class)->temporaryUrl(storeCentral(), $user);
+
+    $this->actingAs($user)->get($url)->assertHeader('Content-Security-Policy', "sandbox; default-src 'none'");
 });
 
 test('Laravel\'s own local-disk file route is off, so private files have no other way out', function () {

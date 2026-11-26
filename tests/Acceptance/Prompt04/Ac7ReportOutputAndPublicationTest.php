@@ -15,8 +15,11 @@ use App\Support\Reporting\ExportRefused;
 use App\Support\Reporting\OutputFilter;
 use App\Support\Reporting\ReportContext;
 use App\Support\Reporting\ReportFormat;
+use App\Support\Reporting\ReportLevel;
 use App\Support\Reporting\ReportOutput;
 use App\Support\Reporting\ReportTable;
+use App\Support\Reporting\Writers\XlsxWriter;
+use App\Support\Tenancy\TenantKey;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use OpenSpout\Reader\XLSX\Reader;
@@ -31,13 +34,13 @@ function feesTable(): ReportTable
 {
     return new ReportTable('Fee collections', ['Class', 'Collected', 'Note'], [
         ['Grade 7', Money::of('1250.50', 'LRD'), '=HYPERLINK("http://evil")'],
-        ['Grade 8', Money::of('30.00', 'USD'), null],
+        ['Grade 8', Money::of('30.00', 'USD'), '+231 77 000 0000'],
     ]);
 }
 
 function exportContext(bool $above = false): ReportContext
 {
-    return new ReportContext('Ama Kollie', $above ? 'Montserrado County' : 'Platform finance', 'Complete: 2 of 2 classes', $above);
+    return new ReportContext('Ama Kollie', $above ? 'Montserrado County' : 'Platform finance', 'Complete: 2 of 2 classes', $above ? ReportLevel::AboveSchool : ReportLevel::Platform);
 }
 
 test('an XLSX export carries the header, guards formulas, is stored privately and audited', function () {
@@ -69,9 +72,12 @@ test('an XLSX export carries the header, guards formulas, is stored privately an
         ->and($rows[2])->toBe(['Scope', 'Platform finance'])
         ->and($rows[3][0])->toBe('Generated at')
         ->and($rows[4])->toBe(['Data completeness', 'Complete: 2 of 2 classes'])
-        // The reader skips the blank spacer row, so the column headings are row 5.
-        ->and($rows[5])->toBe(['Class', 'Collected', 'Note'])
-        ->and($rows[6])->toBe(['Grade 7', '1250.50 LRD', "'=HYPERLINK(\"http://evil\")"]);
+        ->and($rows[5])->toBe(['Level', 'AfroLandTech platform (internal)'])
+        // The reader skips the blank spacer row, so the column headings are row 6.
+        ->and($rows[6])->toBe(['Class', 'Collected', 'Note'])
+        ->and($rows[7])->toBe(['Grade 7', '1250.50 LRD', "'=HYPERLINK(\"http://evil\")"])
+        // Only "=" starts a formula in XLSX; a phone number keeps its leading "+".
+        ->and($rows[8])->toBe(['Grade 8', '30.00 USD', '+231 77 000 0000']);
 
     $audit = AuditEvent::query()->where('action', 'export.generated')->sole();
     expect($audit->sensitive_read)->toBeTrue()->and($audit->subject_id)->toBe($file->id);
@@ -85,8 +91,6 @@ test('a PDF export is a real PDF stored under the reports module', function () {
         ->and($file->mime_type)->toBe('application/pdf')
         ->and(app(FileStore::class)->contents($file))->toBe($bytes);
 
-    // Kept as evidence (copied to docs/evidence/PROMPT_04/).
-    file_put_contents(storage_path('framework/testing-p04-export.pdf'), $bytes);
 });
 
 test('an export above school level is refused until the D-59 suppression filter exists', function () {
@@ -100,7 +104,7 @@ test('every configured filter runs before the writer; a suppression filter unloc
     {
         public int $calls = 0;
 
-        public function apply(ReportTable $table, ReportContext $context): ReportTable
+        public function apply(ReportTable $table, ReportContext $context, ReportFormat $format): ReportTable
         {
             $this->calls++;
 
@@ -118,6 +122,17 @@ test('every configured filter runs before the writer; a suppression filter unloc
     $file = app(ReportOutput::class)->export(feesTable(), exportContext(true), ReportFormat::Pdf, User::factory()->create(), 'k');
 
     expect($filter->calls)->toBe(1)->and($file->exists)->toBeTrue();
+});
+
+test('the report level is required and must match the school context', function () {
+    expect(fn () => new ReportContext('A', 'S', 'C', ReportLevel::School))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => new ReportContext('A', 'S', 'C', ReportLevel::AboveSchool, new TenantKey('demo1')))->toThrow(InvalidArgumentException::class)
+        ->and((new ReflectionParameter([ReportContext::class, '__construct'], 'level'))->isOptional())->toBeFalse();
+});
+
+test('formula-like title and headings are neutralised in XLSX', function () {
+    expect(XlsxWriter::text('=cmd'))->toBe("'=cmd")
+        ->and(XlsxWriter::text('-5 balance'))->toBe('-5 balance');
 });
 
 test('a report table refuses float cells', function () {

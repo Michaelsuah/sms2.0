@@ -8,12 +8,14 @@ use App\Support\Http\AssignRequestId;
 use App\Support\Http\RequestContext;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
@@ -30,6 +32,11 @@ final class FriendlyErrors
 {
     public static function configure(Exceptions $exceptions): void
     {
+        // 5xx HTTP exceptions (abort(500), maintenance 503) are reported too, so every reference shown is in the log.
+        // Laravel ignores all HttpExceptions by default; 4xx stay unreported.
+        $exceptions->stopIgnoring(HttpException::class);
+        $exceptions->dontReportWhen(fn (Throwable $e): bool => $e instanceof HttpExceptionInterface && $e->getStatusCode() < 500);
+
         // Added to the log entry of every reported exception.
         $exceptions->context(fn (Throwable $e): array => [
             'error_reference' => app(ErrorReferences::class)->for($e),
@@ -48,7 +55,8 @@ final class FriendlyErrors
             }
 
             if (self::isServerError($e) && ! config('app.debug')) {
-                $reference = app(ErrorReferences::class)->for($e);
+                // A reference is shown only when the exception is written to the log, so support can find it.
+                $reference = self::isReported($e) ? app(ErrorReferences::class)->for($e) : null;
 
                 return response()->view('errors.500', ['reference' => $reference], 500)
                     ->header(AssignRequestId::HEADER, app(RequestContext::class)->requestId());
@@ -69,13 +77,32 @@ final class FriendlyErrors
             $e instanceof ModelNotFoundException => Problem::response(404, 'Not found', extensions: $requestId),
             $e instanceof TokenMismatchException => Problem::response(419, 'Page expired', 'Reload the page and try again.', $requestId),
             $e instanceof HttpExceptionInterface && $e->getStatusCode() < 500 => Problem::response($e->getStatusCode(), self::titleFor($e->getStatusCode()), extensions: $requestId, headers: self::safeHeaders($e)),
-            default => Problem::response(
-                $e instanceof HttpExceptionInterface ? $e->getStatusCode() : 500,
-                'Something went wrong',
-                'The problem has been recorded. If it continues, contact support and quote the reference number.',
-                ['reference' => app(ErrorReferences::class)->for($e)] + $requestId,
-            ),
+            default => self::serverProblem($e, $requestId),
         };
+    }
+
+    /** @param array<string, string> $requestId */
+    private static function serverProblem(Throwable $e, array $requestId): Response
+    {
+        $status = $e instanceof HttpExceptionInterface ? $e->getStatusCode() : 500;
+
+        if (! self::isReported($e)) {
+            return Problem::response($status, $status === 503 ? 'Temporarily unavailable' : 'Something went wrong', 'Please try again shortly.', $requestId);
+        }
+
+        return Problem::response(
+            $status,
+            $status === 503 ? 'Temporarily unavailable' : 'Something went wrong',
+            'The problem has been recorded. If it continues, contact support and quote the reference number.',
+            ['reference' => app(ErrorReferences::class)->for($e)] + $requestId,
+        );
+    }
+
+    private static function isReported(Throwable $e): bool
+    {
+        $handler = app(ExceptionHandler::class);
+
+        return $handler->shouldReport($e);
     }
 
     private static function isServerError(Throwable $e): bool

@@ -7,6 +7,7 @@ namespace App\Support\Files;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Tenancy\TenantKey;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Carbon;
@@ -32,11 +33,20 @@ final class FileStore
 
     public function __construct(
         private readonly FilesystemFactory $filesystems,
-        private readonly CurrentTenant $tenant,
+        private readonly Container $container,
     ) {}
 
-    public function put(string $contents, StoredFile $file, ?TenantKey $tenant = null, ?Authenticatable $by = null): FileObject|TenantFileObject
+    /**
+     * Stores in the current context: the resolved school when there is one, otherwise the platform. A platform
+     * file stored while a school is resolved must say so with $platformFile (§9.2.1: school files stay with the
+     * school). An explicit $tenant must be the resolved school.
+     */
+    public function put(string $contents, StoredFile $file, ?TenantKey $tenant = null, ?Authenticatable $by = null, bool $platformFile = false): FileObject|TenantFileObject
     {
+        if ($platformFile && $tenant !== null) {
+            throw new LogicException('A file is either a platform file or a school file.');
+        }
+        $tenant = $platformFile ? null : ($tenant ?? $this->currentTenant());
         $this->assertTenant($tenant);
 
         $id = (string) Str::ulid();
@@ -119,16 +129,28 @@ final class FileStore
         return new TenantKey(explode('/', $file->path, 2)[0]);
     }
 
+    private function currentTenant(): ?TenantKey
+    {
+        return $this->container->make(CurrentTenant::class)->key();
+    }
+
     private function assertTenant(?TenantKey $tenant): void
     {
-        if ($tenant !== null && ! $tenant->equals($this->tenant->key())) {
+        if ($tenant !== null && ! $tenant->equals($this->currentTenant())) {
             throw new LogicException('School files can only be used inside that school\'s resolved context.');
         }
     }
 
     private function disk(?string $name = null): Filesystem
     {
-        return $this->filesystems->disk($name ?? (string) config('alt.files.disk'));
+        $name ??= (string) config('alt.files.disk');
+
+        // Private files never go to a disk that serves files publicly (§18.3).
+        if ($name === 'public' || config("filesystems.disks.{$name}.visibility") === 'public' || config("filesystems.disks.{$name}.url") !== null) {
+            throw new LogicException("The file disk {$name} is public; private files need a private disk.");
+        }
+
+        return $this->filesystems->disk($name);
     }
 
     private function detectMime(string $contents): string

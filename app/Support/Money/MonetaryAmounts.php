@@ -22,12 +22,12 @@ final readonly class MonetaryAmounts
 
     public static function record(Money $original, Currency $operatingCurrency, ?ExchangeRate $rate = null): self
     {
-        if ($original->currency->equals($operatingCurrency)) {
+        if ($original->currency->sameCode($operatingCurrency)) {
             if ($rate !== null) {
                 throw new InvalidArgumentException('No exchange rate applies when the amount is already in the operating currency.');
             }
 
-            return new self($original, Money::of($original->amount(), $operatingCurrency), null, null);
+            return new self($original, $original->withCurrency($operatingCurrency), null, null);
         }
 
         if ($rate === null) {

@@ -39,7 +39,14 @@ final readonly class Currency implements \Stringable
         return array_keys((array) config('alt.money.currencies'));
     }
 
+    /** Same code and same precision. Amounts can be combined only when both match (no hidden extra decimals). */
     public function equals(self $other): bool
+    {
+        return $this->code === $other->code && $this->scale === $other->scale;
+    }
+
+    /** Same ISO code, whatever the precision (for exchange-rate direction checks). */
+    public function sameCode(self $other): bool
     {
         return $this->code === $other->code;
     }

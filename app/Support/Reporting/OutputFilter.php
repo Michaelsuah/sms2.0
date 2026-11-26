@@ -11,7 +11,7 @@ namespace App\Support\Reporting;
  */
 interface OutputFilter
 {
-    public function apply(ReportTable $table, ReportContext $context): ReportTable;
+    public function apply(ReportTable $table, ReportContext $context, ReportFormat $format): ReportTable;
 
     /** True only for the shared D-59 suppression filter. */
     public function suppressesSmallCounts(): bool;

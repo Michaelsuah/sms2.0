@@ -1,8 +1,6 @@
 <?php
 
 declare(strict_types=1);
-use App\Support\Reporting\Filters\SpreadsheetFormulaGuard;
-
 /*
 | AfroLandTech platform-standard values (Prompt 04 task 11, ADRs 0004–0007).
 |
@@ -44,7 +42,7 @@ return [
     ],
 
     'idempotency' => [
-        // ADR 0007 [REC]: how long a key is remembered (IR-03). Replays after this are treated as new requests.
+        // ADR 0005 [REC]: how long a key is remembered (IR-03). Replays after this are treated as new requests.
         'ttl_hours' => 24,
         // A request still "processing" after this many seconds is treated as abandoned and may be retried.
         'processing_timeout_seconds' => 300,
@@ -58,20 +56,30 @@ return [
             'delete_after_days' => null,
             'gate' => 'EV-01',
         ],
+        // ADR 0005 A7 [REC], Q-096: audit before/after snapshots keep personal values (names, dates of birth,
+        // phone numbers), because §18.5 requires "full correction history with previous and new values". Only
+        // secrets and the encrypted §18.5 fields are masked. Audit tables are read only by audit permissions.
+        'redact_keys' => ['pin', 'otp', 'authorization', 'cookie', 'api_key', 'access_id', 'verification_code'],
+        'redact_stems' => [
+            'password', 'secret', 'token', 'recovery_code', 'mfa', 'totp', 'two_factor', 'card_number',
+            'account_number', 'identity_document', 'payment_detail', 'passport', 'national_id',
+        ],
     ],
 
     'logging' => [
-        // ADR 0006: keys whose values are replaced by "[REDACTED]" in logs and in audit before/after snapshots.
-        // Matched case-insensitively against the key name. Prompt 38 reviews this list (SEC-10).
+        // ADR 0006: values of these keys become "[REDACTED]" in every log channel (SEC-10, §24). A key matches when
+        // its snake_case name is listed, contains a stem, or ends with a suffix. Prompt 38 reviews the lists.
         'redact_keys' => [
-            'password', 'password_confirmation', 'current_password', 'secret', 'token', 'remember_token',
-            'api_key', 'authorization', 'cookie', 'mfa_secret', 'totp_secret', 'two_factor_secret',
-            'recovery_codes', 'two_factor_recovery_codes', 'otp', 'pin', 'verification_code', 'access_id',
-            'phone', 'phone_number', 'mobile', 'msisdn', 'email', 'dob', 'date_of_birth', 'birth_date',
-            'first_name', 'middle_name', 'last_name', 'surname', 'full_name', 'given_name', 'family_name',
-            'guardian_name', 'mother_name', 'father_name', 'address', 'identity_document', 'identity_number',
-            'national_id', 'passport_number', 'payment_details', 'account_number', 'card_number',
+            'name', 'surname', 'dob', 'pin', 'otp', 'authorization', 'cookie', 'api_key', 'access_id',
+            'verification_code', 'recovery_codes', 'identity_document', 'identity_number', 'national_id',
+            'payment_details', 'ip', 'user_agent', 'location', 'coordinates', 'latitude', 'longitude',
         ],
+        'redact_stems' => [
+            'password', 'secret', 'token', 'phone', 'email', 'mobile', 'msisdn', 'birth', 'address',
+            'passport', 'card_number', 'account_number', 'identity_document', 'national_id', 'payment_detail',
+            'recovery_code', 'mfa', 'totp', 'two_factor',
+        ],
+        'redact_suffixes' => ['_name', '_names'],
     ],
 
     'encryption' => [
@@ -91,9 +99,7 @@ return [
     'reporting' => [
         // ADR 0007: output filters every export passes through, in order. The D-59 small-count suppression
         // filter is added here in Prompt 34. Until then any export above school level is refused.
-        'filters' => [
-            SpreadsheetFormulaGuard::class,
-        ],
+        'filters' => [],
     ],
 
     'suppression' => [

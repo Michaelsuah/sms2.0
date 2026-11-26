@@ -17,8 +17,10 @@ final class Decimal
     {
         $value = is_int($value) ? (string) $value : trim($value);
 
-        if (preg_match('/^-?\d{1,30}(\.\d{1,30})?$/', $value) !== 1) {
-            throw new InvalidArgumentException('An amount is a plain decimal number such as "1250.50".');
+        // At most 15 whole digits: the largest that DECIMAL(19,4) stores. Larger values are refused here, with a
+        // clear message, instead of failing later as a database error.
+        if (preg_match('/^-?\d{1,15}(\.\d{1,30})?$/', $value) !== 1) {
+            throw new InvalidArgumentException('An amount is a plain decimal number such as "1250.50", with at most 15 whole digits.');
         }
 
         return new Number($value);

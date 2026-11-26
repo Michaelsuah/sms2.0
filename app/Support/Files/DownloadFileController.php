@@ -51,6 +51,8 @@ final class DownloadFileController
             'Content-Disposition' => 'attachment; filename="'.$object->id.'.'.$object->extension.'"',
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
+            // If a browser ever renders the file anyway, it runs without scripts, forms or same-origin access.
+            'Content-Security-Policy' => "sandbox; default-src 'none'",
         ]);
     }
 }

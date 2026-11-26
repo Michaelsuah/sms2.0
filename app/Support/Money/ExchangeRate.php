@@ -29,7 +29,7 @@ final readonly class ExchangeRate
         public string $reference,
         public ?string $note = null,
     ) {
-        if ($from->equals($to)) {
+        if ($from->sameCode($to)) {
             throw new InvalidArgumentException('An exchange rate converts between two different currencies.');
         }
 
@@ -55,12 +55,12 @@ final readonly class ExchangeRate
     /** Converts an amount in $from into $to, rounded to the target currency's scale. */
     public function convert(Money $money, ?Currency $target = null, ?RoundingMode $mode = null): Money
     {
-        if (! $money->currency->equals($this->from)) {
+        if (! $money->currency->sameCode($this->from)) {
             throw CurrencyMismatch::between($money->currency, $this->from);
         }
 
         $target ??= $this->to;
-        if (! $target->equals($this->to)) {
+        if (! $target->sameCode($this->to)) {
             throw CurrencyMismatch::between($target, $this->to);
         }
 

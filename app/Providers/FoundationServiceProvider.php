@@ -30,7 +30,16 @@ final class FoundationServiceProvider extends ServiceProvider
         // Prompt 05 replaces this with the Tenant Database Resolver's context.
         $this->app->scopedIf(CurrentTenant::class, NoResolvedTenant::class);
 
-        $this->app->singleton(Redactor::class, fn () => new Redactor((array) config('alt.logging.redact_keys')));
+        $this->app->singleton(Redactor::class, fn () => new Redactor(
+            (array) config('alt.logging.redact_keys'),
+            (array) config('alt.logging.redact_stems'),
+            (array) config('alt.logging.redact_suffixes'),
+        ));
+        // Audit snapshots keep personal values for correction history (§18.5) and mask only secrets (ADR 0005 A7).
+        $this->app->when(AuditLogger::class)->needs(Redactor::class)->give(fn () => new Redactor(
+            (array) config('alt.audit.redact_keys'),
+            (array) config('alt.audit.redact_stems'),
+        ));
         $this->app->singleton(FieldEncrypter::class, fn () => new FieldEncrypter(
             config('alt.encryption.field_key'),
             (array) config('alt.encryption.previous_field_keys'),
