@@ -33,3 +33,6 @@ __pycache__/
 
 # Scratch files written by planning/verify_programme.py in the docker reference (never real secrets)
 /planning/tool-assessment/docker-reference/docker/secrets/*.txt
+
+# Prompt 02 hook test probe (deleted after each run)
+/tests/hooks/.format-probe.php

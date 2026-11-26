@@ -9,7 +9,7 @@ APP  := $(DEV) exec app
 NPM  := $(DEV) run --rm --no-deps vite npm
 
 .DEFAULT_GOAL := help
-.PHONY: help init check-init deps up down build ps logs shell artisan composer npm npm-build migrate test e2e verify tools fresh-dev
+.PHONY: help init check-init deps up down build ps logs shell artisan composer npm npm-build migrate test test-hooks e2e verify tools fresh-dev
 
 help: ## List targets
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-11s %s\n", $$1, $$2}'
@@ -64,11 +64,15 @@ npm-build: ## Build production assets
 migrate: ## Run central migrations on alt_central
 	$(APP) php artisan migrate
 
-test: check-init ## Pint check, PHPStan and Pest in the isolated test stack
+test: check-init ## Hook tests, then Pint check, PHPStan and Pest in the isolated test stack
+	@tests/hooks/run.sh
 	@$(TEST) build -q app
 	@$(MAKE) --no-print-directory deps
 	@trap '$(TEST) down >/dev/null 2>&1' EXIT; \
 		$(TEST) run --rm app sh -c 'vendor/bin/pint --test && vendor/bin/phpstan analyse --memory-limit=1G --no-progress && php artisan test --parallel'
+
+test-hooks: ## Claude Code hook tests only (needs jq on the host)
+	@tests/hooks/run.sh $(args)
 
 e2e: ## Browser tests
 	@echo "added in Prompt 03"

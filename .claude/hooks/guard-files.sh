@@ -1,25 +1,37 @@
 #!/usr/bin/env bash
-# PreToolUse(Edit|Write|MultiEdit|NotebookEdit) guard.
-set -euo pipefail
+# PreToolUse(Edit|Write|MultiEdit|NotebookEdit) guard for AfroLandTech SMS 2.0.
+# Fails closed: any internal error exits 2, which blocks the tool call. settings.json also sets onFailure=block.
+# Tests: tests/hooks/run.sh (run by `make test`).
+set -uo pipefail
+fail_closed() { echo "guard-files: $1 - edit blocked (fail-closed)." >&2; exit 2; }
+trap 'fail_closed "internal error on line $LINENO"' ERR
+command -v jq >/dev/null 2>&1 || fail_closed "jq is not installed (sudo apt-get install -y jq)"
+
 INPUT="$(cat)"
-FILE="$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // .tool_input.notebook_path // ""')"
-CONTENT="$(printf '%s' "$INPUT" | jq -r '[.tool_input.content, .tool_input.new_string, (.tool_input.edits // [] | map(.new_string) | join("\n"))] | map(select(. != null)) | join("\n")')"
+FILE="$(jq -r '.tool_input.file_path // .tool_input.notebook_path // ""' <<<"$INPUT")" || fail_closed "unreadable hook input"
+CONTENT="$(jq -r '[.tool_input.content, .tool_input.new_string, .tool_input.new_source, (.tool_input.edits // [] | map(.new_string) | join("\n"))] | map(select(. != null)) | join("\n")' <<<"$INPUT")" \
+  || fail_closed "unreadable hook input"
 decide() { jq -n --arg d "$1" --arg r "$2" '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:$d,permissionDecisionReason:$r}}'; exit 0; }
+c() { grep -Eq -- "$1" <<<"$CONTENT"; }
 
 case "$FILE" in
   *docs/architecture/*) decide deny "The v1.4 architecture document folder is authoritative and read-only." ;;
-  *.env|*.env.production|*.env.staging|*.env.local|*.env.prod) decide deny "Do not write real .env files; edit .env.example instead." ;;
-  */docker/secrets/*.txt) decide deny "Secrets files are created manually by AfroLandTech, never by the agent." ;;
-  *.claude/hooks/*|*.claude/settings.json) decide ask "Changing hooks/settings alters safety controls. Confirm with the human." ;;
-  */tests/Acceptance/*) decide ask "Acceptance tests are mandatory gates. Confirm this change does not weaken or skip a test." ;;
+  *.env|*.env.production|*.env.staging|*.env.local|*.env.prod|*.env.backup) decide deny "Do not write real .env files; edit .env.example instead." ;;
+  */docker/secrets/*) decide deny "Secrets files are created manually by AfroLandTech, never by the agent." ;;
+  *docs/decisions/deployments/*AUTHORIZED*) decide deny "Deployment authorization records are written by AfroLandTech, never by the agent." ;;
 esac
 
-# secret patterns in written content
-if printf '%s' "$CONTENT" | grep -Eq -- '-----BEGIN ([A-Z]+ )?PRIVATE KEY-----|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|xox[baprs]-[A-Za-z0-9-]{10,}|sk_live_[A-Za-z0-9]{16,}'; then
+# Secret patterns in written content are checked before any 'ask', so they are always denied.
+if c '-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|xox[baprs]-[A-Za-z0-9-]{10,}|sk_live_[A-Za-z0-9]{16,}|sk-ant-[A-Za-z0-9_-]{20,}'; then
   decide deny "Content looks like a real secret/private key. Use environment variables or secret files."
 fi
-# skipping acceptance tests
-if [[ "$FILE" == *tests/* ]] && printf '%s' "$CONTENT" | grep -Eq -- '->skip\(|markTestSkipped|test\.skip\(|\.only\('; then
+
+case "$FILE" in
+  *.claude/hooks/*|*.claude/settings.json|*.claude/settings.local.json|*/.mcp.json) decide ask "Changing hooks, settings or MCP servers alters safety controls. Confirm with the human." ;;
+  */tests/Acceptance/*) decide ask "Acceptance tests are mandatory gates. Confirm this change does not weaken or skip a test." ;;
+esac
+# Skipping or isolating tests anywhere under tests/
+if [[ "$FILE" == *tests/* ]] && c '->skip\(|markTestSkipped|markTestIncomplete|->todo\(|test\.skip\(|test\.fixme\(|\.only\('; then
   decide ask "Content skips or isolates tests. Mandatory tests must not be bypassed - confirm intent."
 fi
 exit 0

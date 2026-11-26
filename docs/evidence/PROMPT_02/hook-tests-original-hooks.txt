@@ -1,0 +1,53 @@
+# Hook suite run against the ORIGINAL shipped hooks (main:.claude/hooks) — regression baseline
+ID   HOOK         EXPECT GOT    TITLE
+B01  guard-bash   deny   deny   PASS rm -rf /
+B02  guard-bash   deny   deny   PASS docker compose down -v
+B03  guard-bash   deny   deny   PASS cat .env
+B04  guard-bash   deny   deny   PASS git push --force
+B05  guard-bash   deny   deny   PASS DROP DATABASE
+B06  guard-bash   ask    ask    PASS migrate:fresh outside the test stack
+B07  guard-bash   deny   deny   PASS ssh without an authorization record
+B08  guard-bash   ask    ask    PASS ssh with an authorization record
+F01  guard-files  deny   deny   PASS write to docs/architecture/**
+F02  guard-files  deny   deny   PASS write .env
+F03  guard-files  ask    ask    PASS edit tests/Acceptance/**
+F04  guard-files  deny   deny   PASS private-key content
+F05  guard-files  ask    ask    PASS ->skip() in tests
+B09  guard-bash   deny   deny   PASS Jitsi container
+B10  guard-bash   none   none   PASS migrate:fresh inside the test stack
+B11  guard-bash   none   none   PASS cat .env.example is allowed
+B12  guard-bash   deny   none   FAIL cat ./.env
+B13  guard-bash   deny   none   FAIL redirect .env into a command
+B14  guard-bash   none   none   PASS rm -rf ./vendor is allowed
+B15  guard-bash   deny   deny   PASS rm -rf ~
+B16  guard-bash   deny   none   FAIL rm -r -f /*
+B17  guard-bash   deny   deny   PASS git push -f
+B18  guard-bash   ask    ask    PASS ordinary git push
+B19  guard-bash   deny   deny   PASS printenv
+B20  guard-bash   deny   none   FAIL curl piped into a shell
+B21  guard-bash   deny   none   FAIL read a local secret file
+B22  guard-bash   deny   deny   PASS docker volume rm
+B23  guard-bash   deny   deny   PASS Jitsi via compose
+B24  guard-bash   deny   deny   PASS artisan against production without a record
+B25  guard-bash   ask    ask    PASS git reset --hard
+B26  guard-bash   none   none   PASS ordinary development command
+B27  guard-bash   deny   none   FAIL DROP SCHEMA lower case via mysqladmin
+F06  guard-files  none   none   PASS ordinary application file
+F07  guard-files  ask    ask    PASS edit a hook
+F08  guard-files  ask    ask    PASS MultiEdit adding a skip in tests
+F09  guard-files  deny   deny   PASS write a secrets file
+F10  guard-files  deny   none   FAIL agent writes a deployment authorization record
+F11  guard-files  deny   ask    FAIL private key in an acceptance test is denied, not asked
+F12  guard-files  none   none   PASS write .env.example
+F13  guard-files  deny   deny   PASS NotebookEdit into architecture folder
+X01  guard-bash   block  exit5  FAIL malformed input fails closed
+X02  guard-files  block  exit5  FAIL malformed input fails closed
+X03  guard-bash   block  exit127 FAIL missing jq fails closed
+X04  guard-files  block  exit127 FAIL missing jq fails closed
+P01  format-php   pass   pass   PASS non-PHP file is ignored
+P02  format-php   pass   pass   PASS PHP file with no running container never blocks
+P03  format-php   pass   pass   PASS malformed input never blocks
+P04  format-php   pass   pass   PASS missing jq never blocks
+----
+Required fixtures (Prompt 02 task 4): 14/14 passed
+All fixtures: 36 passed, 12 failed

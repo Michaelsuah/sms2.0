@@ -5,9 +5,30 @@
       "Read(./.env)",
       "Read(./.env.production)",
       "Read(./.env.staging)",
-      "Read(./docker/secrets/*.txt)",
+      "Read(./.env.local)",
+      "Read(./docker/secrets/**)",
+      "Edit(./.env)",
+      "Edit(./docker/secrets/**)",
       "Edit(./docs/architecture/**)",
-      "Write(./docs/architecture/**)"
+      "Write(./docs/architecture/**)",
+      "Edit(./docs/decisions/deployments/*AUTHORIZED*)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(docker compose down -v*)",
+      "Bash(docker volume rm *)",
+      "Bash(docker system prune*)",
+      "mcp__laravel-boost__tinker",
+      "mcp__laravel-boost__record-rule"
+    ],
+    "ask": [
+      "Edit(./tests/Acceptance/**)",
+      "Edit(./.claude/hooks/**)",
+      "Edit(./.claude/settings.json)",
+      "Edit(./.mcp.json)",
+      "Bash(git push *)",
+      "Bash(ssh *)",
+      "Bash(scp *)",
+      "Bash(rsync *)"
     ]
   },
   "hooks": {
@@ -17,7 +38,10 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-bash.sh"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-bash.sh",
+            "timeout": 15,
+            "onFailure": "block",
+            "statusMessage": "Checking command against project guardrails"
           }
         ]
       },
@@ -26,7 +50,10 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-files.sh"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-files.sh",
+            "timeout": 15,
+            "onFailure": "block",
+            "statusMessage": "Checking edit against project guardrails"
           }
         ]
       }
@@ -37,7 +64,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format-php.sh"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format-php.sh",
+            "timeout": 60
           }
         ]
       }
