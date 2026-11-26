@@ -7,10 +7,14 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 HOOKS="${HOOKS_DIR:-$ROOT/.claude/hooks}"   # HOOKS_DIR: run the suite against another copy (regression check)
-FIXTURES="$ROOT/tests/hooks/fixtures.json"
+FIXTURES="${FIXTURES:-$ROOT/tests/hooks/fixtures.json}"   # FIXTURES: alternative file (self-test)
+REQUIRED_COUNT=14   # Prompt 02 task 4 fixtures; the suite fails if any is missing
 LIVE=0; [[ "${1:-}" == "--live" ]] && LIVE=1
 
 command -v jq >/dev/null 2>&1 || { echo "jq is required: sudo apt-get install -y jq"; exit 1; }
+# Never pass vacuously: a missing, malformed or empty fixtures file is a failure.
+jq -e '(.cases | type == "array") and (.cases | length > 0)' "$FIXTURES" >/dev/null 2>&1 \
+  || { echo "FAIL: fixtures file missing, malformed or empty: $FIXTURES"; exit 1; }
 
 # Sensitive strings are assembled here so that no file in the repository contains them literally
 # (the file guard would otherwise refuse to write this suite).
@@ -63,6 +67,7 @@ while IFS= read -r case; do
   [[ "$required" == true ]] && req=$((req + 1))
   want_err="$(jq -r '.stderr // ""' <<<"$case")"
   if [[ -n "$want_err" ]] && ! grep -qF -- "$want_err" "$TMP/stderr"; then got="$got(stderr?)"; fi
+  if jq -e '.stderr_empty == true' <<<"$case" >/dev/null && [[ -s "$TMP/stderr" ]]; then got="$got(stderr!)"; fi
   if [[ "$got" == "$expect" ]]; then
     pass=$((pass + 1)); [[ "$required" == true ]] && reqpass=$((reqpass + 1)); mark=PASS
   else
@@ -90,6 +95,8 @@ if [[ $LIVE -eq 1 ]]; then
 fi
 
 echo "----"
-echo "Required fixtures (Prompt 02 task 4): $reqpass/$req passed"
+echo "Required fixtures (Prompt 02 task 4): $reqpass/$req passed (expected $REQUIRED_COUNT)"
 echo "All fixtures: $pass passed, $fail failed"
+if [[ $req -ne $REQUIRED_COUNT ]]; then echo "FAIL: expected $REQUIRED_COUNT required fixtures, found $req"; exit 1; fi
+if [[ $((pass + fail)) -eq 0 ]]; then echo "FAIL: no fixture ran"; exit 1; fi
 [[ $fail -eq 0 ]]

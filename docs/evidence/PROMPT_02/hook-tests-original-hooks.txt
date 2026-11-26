@@ -1,4 +1,6 @@
-# Hook suite run against the ORIGINAL shipped hooks (main:.claude/hooks) — regression baseline. Every FAIL is a gap closed in Prompt 02.
+# Hook suite run against the ORIGINAL shipped hooks (main:.claude/hooks) - regression baseline, 2026-11-26.
+# The original hooks pass all 14 required fixtures, so the required set alone could not detect these gaps.
+# Every FAIL below is a gap closed in Prompt 02; the extended fixtures therefore stay mandatory.
 ID   HOOK         EXPECT GOT    TITLE
 B01  guard-bash   deny   deny   PASS rm -rf /
 B02  guard-bash   deny   deny   PASS docker compose down -v
@@ -79,6 +81,20 @@ R36  guard-bash   ask    none   FAIL S-5: sed -i on an acceptance test
 R37  guard-bash   deny   none   FAIL S-5: shell write into docs/architecture
 R38  guard-bash   none   deny   FAIL N-1 false positive fixed: git log --grep drop database
 R39  guard-bash   none   deny   FAIL Q-092 narrowed: grep for jitsi in compose.yaml is allowed
+V01  guard-bash   ask    none   FAIL re-verification S-5: sed -i on a guard hook
+V02  guard-bash   ask    none   FAIL re-verification S-5: shell write to settings.local.json
+V03  guard-bash   ask    none   FAIL re-verification S-5: sed -i on config/boost.php
+V04  guard-bash   ask    none   FAIL re-verification S-5: sed -i on CLAUDE.md
+V05  guard-bash   none   none   PASS reading the hooks from Bash is allowed
+V06  guard-bash   deny   none   FAIL re-verification S-1: grep in docker/secrets without trailing slash
+V07  guard-bash   deny   none   FAIL re-verification S-1: xargs -a .env
+V08  guard-bash   deny   none   FAIL re-verification S-1: paste .env
+V09  guard-bash   deny   none   FAIL re-verification S-1: cat .env.dev
+V10  guard-bash   deny   none   FAIL re-verification S-4: rm -rf /home
+V11  guard-bash   deny   none   FAIL re-verification S-4: rm -rf ../*
+V12  guard-bash   deny   none   FAIL re-verification S-4: rm -rf "$CLAUDE_PROJECT_DIR"
+V13  guard-bash   deny   none   FAIL re-verification S-4: wipe MySQL data dir in the container
+V14  guard-bash   none   none   PASS rm -rf of a deeper temp path is allowed
 Q01  guard-bash   deny   none   FAIL Q-092: docker pull jitsi image
 Q02  guard-bash   deny   none   FAIL Q-092: podman run jitsi image
 Q03  guard-bash   deny   deny   PASS Q-092: compose up from a jitsi project folder
@@ -87,7 +103,29 @@ Q05  guard-bash   deny   deny   PASS Q-092: compose up a jitsi service
 Q06  guard-bash   deny   deny   PASS Q-092: legacy docker-compose up
 Q07  guard-bash   none   deny   FAIL Q-092: grep jitsi in composer.lock is allowed
 Q08  guard-bash   none   deny   FAIL Q-092: listing compose services and grepping for jitsi is allowed
-R40  guard-bash   deny   deny   PASS known false positive, documented: commit message containing ' ssh '
+R40  guard-bash   none   deny   FAIL remote tools only in command position: commit message mentioning ssh is allowed
+C01  guard-bash   deny   deny   PASS code review B-1: DROP DATABASE after git log is still denied
+C02  guard-bash   deny   deny   PASS code review B-1: DROP DATABASE after git show is still denied
+C03  guard-bash   deny   none   FAIL code review B-3: cd + relative path into deployments
+C04  guard-bash   deny   none   FAIL code review B-3: cd docs + redirect into decisions/deployments
+C05  guard-bash   deny   none   FAIL code review B-3: interpreter writes into deployments
+C06  guard-bash   deny   none   FAIL code review B-3: git add while deployments has uncommitted changes
+C07  guard-bash   none   none   PASS git add with a clean deployments folder is allowed
+C08  guard-bash   deny   none   FAIL code review W-1: diff .env.example .env
+C09  guard-bash   deny   deny   PASS code review W-1: grep across .env.example and .env
+C10  guard-bash   none   deny   FAIL code review S-2: curl | sha256sum is allowed
+C11  guard-bash   deny   none   FAIL code review S-2: curl | python3
+C12  guard-bash   ask    none   FAIL code review S-3: find . -delete asks instead of deny
+C13  guard-bash   deny   none   FAIL code review S-4: stray-space rm -rf ./node_modules /
+C14  guard-bash   deny   none   FAIL code review S-4: rm -rf vendor $HOME
+C15  guard-bash   ask    none   FAIL code review S-7: dev+test compose files together are not the test stack
+C16  guard-bash   none   deny   FAIL security N-1: php artisan env is allowed
+C17  guard-bash   none   none   PASS security N-1: grep for the string .env in config is allowed
+C18  guard-bash   deny   deny   PASS remote tool behind a wrapper: timeout 5 ssh
+C19  guard-bash   deny   none   FAIL remote tool inside bash -c
+C20  guard-files  deny   none   FAIL code review N-4: dot segment in architecture path
+C21  guard-files  deny   none   FAIL code review N-7: write .env.dusk.local
+C22  guard-bash   deny   deny   PASS printenv behind env assignment
 R41  guard-files  ask    none   FAIL S-5: edit CLAUDE.md
 R42  guard-files  ask    none   FAIL S-5: edit a rule
 R43  guard-files  ask    none   FAIL S-5: edit config/boost.php (could re-enable Tinker)
@@ -103,10 +141,10 @@ X02  guard-files  block  exit5(stderr?) FAIL malformed input fails closed
 X03  guard-bash   block  exit127(stderr?) FAIL missing jq fails closed
 X04  guard-files  block  exit127(stderr?) FAIL missing jq fails closed
 P01  format-php   pass   pass   PASS non-PHP file is ignored
-P02  format-php   pass   pass   PASS PHP file with no running container never blocks
+P02  format-php   pass   pass(stderr?) FAIL PHP file with no running container never blocks (and says why)
 P03  format-php   pass   pass   PASS malformed input never blocks
-P05  format-php   pass   pass   PASS PHP path escaping the project via .. is ignored
+P05  format-php   pass   pass   PASS PHP path escaping the project via .. is ignored silently
 P04  format-php   pass   pass   PASS missing jq never blocks
 ----
-Required fixtures (Prompt 02 task 4): 14/14 passed
-All fixtures: 45 passed, 62 failed
+Required fixtures (Prompt 02 task 4): 14/14 passed (expected 14)
+All fixtures: 52 passed, 91 failed

@@ -23,9 +23,9 @@ fi
 if [[ "$(realpath -m -- "${STATE#*|}" 2>/dev/null)" != "$PROJECT" ]]; then
   echo "format-php: $APP_CONTAINER belongs to another checkout (${STATE#*|}); $REL not formatted (non-blocking)." >&2; exit 0
 fi
-if ! timeout 45 docker exec -i "$APP_CONTAINER" test -f "$REL" </dev/null >/dev/null 2>&1; then
+if ! timeout 10 docker exec -i "$APP_CONTAINER" test -f "$REL" </dev/null >/dev/null 2>&1; then
   echo "format-php: $REL is not visible in $APP_CONTAINER - the bind mount may be stale; run 'make down && make up' (non-blocking)." >&2; exit 0
 fi
-timeout 45 docker exec -i "$APP_CONTAINER" vendor/bin/pint --quiet -- "$REL" </dev/null >/dev/null 2>&1 \
+timeout 35 docker exec -i "$APP_CONTAINER" vendor/bin/pint --quiet -- "$REL" </dev/null >/dev/null 2>&1 \
   || echo "format-php: pint failed on $REL (non-blocking)" >&2
 exit 0

@@ -66,14 +66,14 @@ migrate: ## Run central migrations on alt_central
 
 test: check-init ## Hook tests, then Pint check, PHPStan and Pest in the isolated test stack
 	@# Hooks run on the host in Claude Code, so their tests run on the host too (bash + jq), not in Docker.
-	@tests/hooks/run.sh
+	@tests/hooks/run.sh && tests/hooks/self-test.sh
 	@$(TEST) build -q app
 	@$(MAKE) --no-print-directory deps
 	@trap '$(TEST) down >/dev/null 2>&1' EXIT; \
 		$(TEST) run --rm app sh -c 'vendor/bin/pint --test && vendor/bin/phpstan analyse --memory-limit=1G --no-progress && php artisan test --parallel'
 
 test-hooks: ## Claude Code hook tests only (needs jq on the host)
-	@tests/hooks/run.sh
+	@tests/hooks/run.sh && tests/hooks/self-test.sh
 
 test-hooks-live: ## Hook tests plus a live Pint run through the dev app container (needs make up)
 	@tests/hooks/run.sh --live

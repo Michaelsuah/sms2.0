@@ -19,3 +19,15 @@ Recorded by Claude Code from the AfroLandTech (repository owner) answers given i
 | P02-F5 | Security review N-2 | `settings.json` Bash rules are narrower than the hooks; the hooks are the effective layer. Review them when CI runs Claude Code |
 | P02-F6 | Prompt 02 §12 | Run `tests/hooks/run.sh` in CI (the GitHub Ubuntu runner has bash and jq) |
 | P02-F7 | Re-run after Prompt 04 (Prompt 02 task 3) | Update module paths in the agent and skill data (`app/Modules/<Module>/`) once Prompt 04 fixes the structure, then regenerate |
+| P02-F8 | Code review B-3 (code part), security re-verification nit | Deployment-record gate: indirect writes (variables, `cd` chains, interpreters that do not name the folder) followed by a commit are not caught. Options: ignore records whose last commit carries the agent `Co-Authored-By` trailer, require signed commits, or require the record to be on `main`. The guide now says the control is not airtight |
+| P02-F9 | Code review S-1 | The architecture-folder Bash rule denies read-only conversions (`cp <doc> /tmp`, `… > /tmp/x`, commit messages citing the folder). Match the write target only. Documented as a known false positive meanwhile |
+| P02-F10 | Code review N-2 | `git -C "<path with spaces>" …` is not parsed by the git prefix. Low risk: the project path has no spaces. Documented as a known limit |
+| P02-F11 | Code review N-9 | These decision records were written by Claude Code from answers in the session. AfroLandTech confirms them when merging (PR approval or initials) |
+
+## Review findings closed in Prompt 02 (each with fixtures in `tests/hooks/fixtures.json`)
+
+| Review | Findings fixed |
+|---|---|
+| Security | B-1 (R01–R05), B-2 (R06–R09, C03–C07), S-1 (R10–R17, V06–V09, settings `Read` denies), S-2 (R18–R23, R40, C18, C19), S-3 (R24–R27, C15), S-4 (R28–R35, V10–V14, C13, C14), S-5 (R36, R37, R41–R44, V01–V05), S-6 (config/boost.php, compose), S-7 (R45, R46, Pest test), S-8, N-1 (R38, C16, C17), N-3, N-5 (R48, R49), N-6 (R47), N-7 (ADR 0002) |
+| DevOps | B1 (Pint), S1 (worktree check), S3 (`BOOST_ENABLED=false` in the test stack), S5 (decision 2), N1–N4 |
+| Code review | B-1 (C01, C02), B-2 (`tests/hooks/self-test.sh`), B-3 (docs corrected; the code residual is P02-F8), W-1 (C08, C09), W-2 (committed together), S-2 (C10, C11), S-3 (C12), S-4 (C13, C14), S-5 (stderr assertions on P02, P05), S-6 (load check re-captured), S-7 (this table), N-1, N-3, N-4 (C20), N-5, N-7 (C21), N-8 (Pest positive controls), N-10 (baseline header). N-6 is open question Q-094 |

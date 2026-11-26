@@ -157,3 +157,46 @@ The narrower command pattern is safe **only together with** the S-7 content rule
 | Q-092 | Decision | AfroLandTech | Approve or reject the narrower pattern together with S-7 |
 
 No HIGH/CRITICAL issue was found in Boost's own tools or the dependency set (composer audit and Gitleaks are clean).
+
+---
+
+## Re-verification 2026-11-26 (commit `e8d2e98`)
+
+**Scope:** (1) B-1 and B-2 against the current `.claude/hooks`; (2) the Q-092 pattern, the guard-files Jitsi content rule and `tests/Unit/Infrastructure/NoLiveMediaContainersTest.php`; (3) Should-fix items still open and **not** listed as fixed or carried in `docs/decisions/2026-11-26-prompt-02-decisions.md`.
+
+**Evidence:**
+- `tests/hooks/run.sh`: **107 passed, 0 failed; required 14/14**.
+- `php artisan test --filter=NoLiveMediaContainers` in the dev app container: 1 passed (2 assertions).
+- I re-ran all of the original probe batches, plus new probes against the real project path and against a scratch git repository for the authorization gate.
+
+### Updated verdict: **APPROVE**. Both Blocking findings are closed. The open items below are Should-fix/Nit and do not block merge, but they need an owner.
+
+### (1) Blocking findings
+
+| ID | Status | Evidence |
+|---|---|---|
+| B-1 | **Closed** | A `GIT` prefix that allows global options is used by every git rule (`guard-bash.sh:27`, `:43-45`, `:92-94`). Results: `git -C <abs> push --force origin main`, `git --no-pager -c color.ui=never push -f`, `git --git-dir=… push --force` and `git -C … push --mirror` are denied. `git -C … push`, `git -c … push`, `reset --hard`, `clean -fdx` and `branch -D` get ask. `git -C … filter-branch` is denied. `git -C … status` and `log` are unaffected. |
+| B-2 | **Closed** | Bash writes into `docs/decisions/deployments` are denied (`guard-bash.sh:29,47-48`); this covers `touch`, `>`, `>file`, `cp`, heredoc, `cd … && touch` and a `python3 open(...,'w')` compound. guard-files denies the whole folder (`:21`), and `settings.json` denies `Edit(./docs/decisions/deployments/**)`. The gate (`guard-bash.sh:73-78`) was tested in a scratch git repository: an untracked record gives deny, staged but not committed gives deny, **committed gives ask (naming the file)**, committed then modified gives deny, a committed record plus an extra untracked file gives deny, and a folder that is not a git repository gives deny. |
+
+**Residual (Nit, accepted as defence in depth):** a two-step chain still works. The agent writes a record by a route the hook misses, then runs a separate `git add -A && git commit` (allowed). The gate then counts the record. The ask names the file, so the human can see it. A future hardening would make the gate ignore records whose last commit carries the agent's `Co-Authored-By` trailer, or require a signed commit.
+
+### (2) Q-092 / D-54 controls
+
+- **Bash pattern** (`guard-bash.sh:67`): identical to the pattern recommended above. All 8 launch cases are still denied, and the 6 read-only cases (`grep -i jitsi compose.yaml`, etc.) are now allowed. **Matches.**
+- **guard-files content rule** (`guard-files.sh:29-31`): denies an `image:` key or a `FROM` line (flags allowed) that names a Jitsi image, in *any* written file. This is stricter than recommended, because it is not limited to compose files or Dockerfiles. Side effect: documentation that quotes such a line is also denied. The rule blocked this re-verification note's first draft for exactly that reason, which is acceptable. **Matches (stricter).**
+- **Static test:** scans root `compose*.y*ml` / `docker-compose*.y*ml` and every Dockerfile/YAML file under `docker/`, and asserts that no file is empty and no file references a Jitsi image. **Matches.** Nit: it does not scan `planning/tool-assessment/docker-reference/` (reference compose files, not run by `make`), and it cannot see an image named through a variable (for example an `image:` value of `${X}`). Both are acceptable for Phase 0.
+- Q-092 is recorded as answered in `docs/decisions/open-questions.md`, and in the decisions record (row 1).
+
+### (3) Should-fix items still open and NOT listed as fixed or carried
+
+The decisions record carries only N-2 (P02-F5), N-4 (P02-F4) and N-6 (P02-F3). S-2, S-3, S-6, S-7 and S-8 are fixed: Boost defaults to off, only `compose.dev.yaml` turns it on, and the browser-log watcher is off. N-3 and N-5 are fixed, and N-7 is covered by ADR 0002 (decision 2). These residuals are neither fixed nor carried:
+
+| ID | Residual (verified on `e8d2e98`) | Suggested action |
+|---|---|---|
+| S-5 (shell half) | Bash edits to safety controls get **no prompt**: `sed -i '/deny/d' .claude/hooks/guard-bash.sh`, `sed -i 's/ask/allow/' .claude/settings.json`, `echo '{}' > .claude/settings.local.json`, `sed -i … config/boost.php` (re-enabling Tinker), `sed -i … CLAUDE.md`. The editor tools ask for these files, so the agent can weaken its own guard simply by switching tools. This is the most important open item. | Add `m '(\.claude/|CLAUDE\.md|config/boost\.php|tests/hooks/)' && m "$WRITES" && decide ask …` (same shape as line 96), plus fixtures. Fix now, or add it as P02-F8. |
+| S-1 (residual) | `grep -r PASSWORD docker/secrets` (no trailing slash) gives none: line 57 needs `docker/secrets/`. `xargs -a .env`, `paste .env`, `look x .env` and `.env.dev` give none. The Read tool deny list gained only `./.env.testing`; `.env.backup`, `.env.bak`, `.env.prod`, nested `**/.env` and `**/docker/secrets/**` are still readable through Read. | Make line 57 match `docker/secrets` followed by `/`, whitespace, a quote or end of input, as well as `/run/secrets`. Extend the Read denies. Add fixtures. Fix now, or record as P02-F9. |
+| S-4 (residual) | `rm -rf /home`, `rm -rf ../*`, `rm -rf "$CLAUDE_PROJECT_DIR"` (the literal variable) and `docker compose exec mysql sh -c 'rm -rf /var/lib/mysql/*'` give none. The absolute project path and `.git` are now denied. | Add a top-level-directory target, `../*`, the `CLAUDE_PROJECT_DIR` variable forms and `/var/lib/mysql`. Defence in depth; carry if not fixed now. |
+| N-1 (residual) | False positives remain: `php artisan env` and `grep -rn "\.env" config/` are denied. | Nit; carry. |
+| N-8 | `set -u` exits with status 1, not 2. | Nit; acceptable while `onFailure: block` is set. |
+
+**Closure:** B-1 and B-2 are closed. I recommend recording S-5 (shell half), S-1 (residual) and S-4 (residual) in `docs/decisions/2026-11-26-prompt-02-decisions.md` as P02-F8…F10, or fixing them before merge, so that every finding is tracked to closure.

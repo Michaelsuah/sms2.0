@@ -13,10 +13,15 @@ CONTENT="$(jq -r '[.tool_input.content, .tool_input.new_string, .tool_input.new_
   || fail_closed "unreadable hook input"
 decide() { jq -n --arg d "$1" --arg r "$2" '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:$d,permissionDecisionReason:$r}}'; exit 0; }
 c() { grep -Eq -- "$1" <<<"$CONTENT"; }
+# Normalise ./ and ../ so a path like docs/./architecture/x cannot slip past the patterns.
+[[ -n "$FILE" ]] && FILE="$(realpath -m -- "$FILE")"
+BASE="${FILE##*/}"
 
+if [[ "$BASE" == .env || ( "$BASE" == .env.* && "$BASE" != .env.example ) ]]; then
+  decide deny "Do not write real .env files; edit .env.example instead."
+fi
 case "$FILE" in
   *docs/architecture/*) decide deny "The v1.4 architecture document folder is authoritative and read-only." ;;
-  *.env|*.env.production|*.env.staging|*.env.local|*.env.prod|*.env.testing|*.env.backup) decide deny "Do not write real .env files; edit .env.example instead." ;;
   */docker/secrets/*) decide deny "Secrets files are created manually by AfroLandTech, never by the agent." ;;
   *docs/decisions/deployments/*) decide deny "Deployment authorization records are written by AfroLandTech, never by the agent." ;;
 esac
@@ -38,7 +43,7 @@ case "$FILE" in
   */tests/Acceptance/*) decide ask "Acceptance tests are mandatory gates. Confirm this change does not weaken or skip a test." ;;
 esac
 # Skipping or isolating tests anywhere under tests/
-if [[ "$FILE" == *tests/* ]] && c '->skip[A-Za-z]*\(|markTestSkipped|markTestIncomplete|->todo\(|->only\(|(test|it|describe)(\.describe)?\.(skip|fixme|only)\(|\bx(it|describe|test)\('; then
+if [[ "$FILE" == *tests/* ]] && c '->[[:space:]]*skip(If|Unless|OnCi|Locally|OnWindows|OnMac|OnLinux|OnPhp)?\(|markTestSkipped|markTestIncomplete|->todo\(|->only\(|(test|it|describe)(\.describe)?\.(skip|fixme|only)\(|\bx(it|describe|test)\('; then
   decide ask "Content skips or isolates tests. Mandatory tests must not be bypassed - confirm intent."
 fi
 exit 0
