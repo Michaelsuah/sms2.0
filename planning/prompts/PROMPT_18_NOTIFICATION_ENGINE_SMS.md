@@ -24,9 +24,10 @@ Build the single, centralized, SMS-first Notification Engine that every module m
    - Email: Laravel mail through SMTP; Mailpit in dev.
    - Web push: VAPID keys from secrets. The PWA subscription endpoint stores subscriptions. Delivery is completed in Prompt 30, but the adapter exists now.
 3. **Queues.** A per-channel queue (`notifications`), retries with backoff, a dead-letter list visible to the sender ("failed SMS handling", §12.3). Delivery status per recipient, channel and attempt (Queued, Sent, Delivered, Failed) with timestamps. Provider delivery-report webhook handler with signature verification, once the provider is known.
-4. **SMS capabilities (§12.3).** Individual, bulk, class (all guardians of a class), grade/level, parent/teacher/staff/school-wide, emergency, scheduled, templates, queues, tracking, failed handling, history (tenant `sms_messages` and `sms_recipients`), usage tracking, and reporting by module and date. Bulk and school-wide sending needs specific permissions (§12.5 school view).
+4. **SMS capabilities (§12.3).** Individual, bulk, class (all guardians of a class), grade/level, parent/teacher/staff/school-wide, emergency, scheduled, templates, queues, tracking, failed handling, history (tenant `sms_messages` and `sms_recipients`), usage tracking, and reporting of volume, cost and delivery rate by module and date (§12.3). Bulk and school-wide sending needs specific permissions (§12.5 school view).
 5. **SMS credit ledger (central, §12.5).**
    - `sms_credit_ledger` (append-only) with entry types: plan_allocation, topup_allocation, adjustment (+/−, reason mandatory), consumption, refund, reservation and release (or implement reservations in a separate `sms_reservations` table and record consumption on send; document the choice in ADR 0015), emergency_use, emergency_recovery.
+   - Plan allocation entries are created automatically each billing cycle where the school's plan includes credits (§12.5, §13.5). The billing-cycle trigger arrives with Prompt 26; until then plan allocations are entered by an authorized platform administrator.
    - **No expiry entry type** (D-29). Add a test that the enum has no expiry value.
    - Ledger rows hold quantities only, never message content.
    - Balance = SUM. Add a materialised balance cache table only if needed, reconciled nightly.
@@ -49,7 +50,7 @@ Build the single, centralized, SMS-first Notification Engine that every module m
    - School: own balance, usage by module, user and date, allocation history, low-balance alert config. The school can't change its balance.
    - The initial SMS allocation at provisioning (Prompt 12 pending instruction) is now executed.
 9. **Governance SMS.** SMS sent to governance users is charged to an AfroLandTech platform allocation, not the school (§12.6).
-10. **Wire existing callers.** Auth resets and MFA SMS fallback (Prompt 06), provisioning invitations (Prompt 12), lifecycle notices (Prompt 13) and feature notices (Prompt 08) move from the Fake channel to the engine.
+10. **Wire existing callers.** Auth resets and MFA SMS fallback (Prompt 06), provisioning invitations and onboarding status notices (Prompt 12), lifecycle and manual-export notices (Prompt 13), feature notices (Prompt 08) and possible-duplicate review requests to identity reviewers (Prompt 16, §12.6) move from the Fake channel to the engine.
 11. **Feature keys.** SMS sending, Emergency SMS and Parent grade-change SMS are separate capabilities.
 
 ## 5. Required Claude Code agents

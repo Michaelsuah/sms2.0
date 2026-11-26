@@ -20,7 +20,7 @@ A single command produces the pre-pilot evidence pack. Every §33.6 item is gree
    4. concurrency for school codes, Learner IDs and Student IDs
    5. duplicate detection never auto-merges
    6. backup and single-school restore within the RTO (scripted drill)
-   7. MFA enforcement, enrolment and recovery for every D-61 role
+   7. MFA enforcement, enrolment and recovery for every D-61 role (platform, governance, school administrator, finance, payroll, HR): login refused server-side without a verified second factor
    8. offboarding schedule: deletion = Cancelled + 120 days, warning at day 106, website offline and directory Inactive at Cancelled
    9. Student ID derivation with leading zeros; 100th district refused
    10. map failure: onboarding works with tiles stopped

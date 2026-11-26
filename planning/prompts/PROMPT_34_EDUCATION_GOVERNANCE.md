@@ -31,7 +31,7 @@ Implement the education governance hierarchy (Principal → DEO → County Educa
 2. **Aggregation (cross-tenant service #3, §17.3).**
    - Tenant-scoped jobs (`aggregation` queue) run on a schedule and on report preparation.
    - They compute **only defined indicators** from the school's own DB (counts and rates by level, class, sex and age band) and write **snapshots** to the central DB. Snapshots never contain names or identifiers.
-   - Payroll, HR disciplinary, welfare, clinic and student-level financial-category data are excluded.
+   - Payroll, HR disciplinary and performance records (§10.10 Rules), welfare, clinic and student-level financial-category data are excluded.
    - School finance appears above the school only if a definition explicitly asks for an aggregate and the school submits it (§17.1).
 3. **Suppression layer (D-59), implemented once.**
    - A `SuppressionService` plugged into the Prompt 04 `ReportOutput` `OutputFilter` **and** into dashboard and table query results **and** into public statistics.

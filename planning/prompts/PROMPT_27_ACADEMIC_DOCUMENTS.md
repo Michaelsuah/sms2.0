@@ -27,7 +27,7 @@ Implement official document issuance and verification:
    - Signatories have titles and signature images with effective dates. **Signature and seal images are usable only inside rendering, never downloadable**, and are managed with a segregated permission.
 2. **Numbering.** A per-type school pattern (prefix, type code, academic year, running sequence, e.g. `SCH-TR-2026-00045`), assigned by the server at issuance under a row lock. Never reused; voided numbers stay in the registry with a reason. Never offline.
 3. **Expanded document set (§10.4.10 Version 1.3 table).** Report cards (Periodic, Final Yearly; from Prompt 21), academic transcript (finalized yearly results, vacation results per school config), letter of recommendation (authored; can be marked confidential), character/reference letter, transfer certificate (Prompt 28 calls it), enrollment certificate, attendance certificate (summary for a stated period), leaving certificate, examination statement, admission letter (Prompt 16 offers), graduation certificate/diploma (Prompt 22 graduates; batch generation as a tenant-aware job), clearance document, and other school-defined records. The school activates the types it issues.
-4. **Approvals.** Defaults per the table, e.g. transcript, diploma and transfer certificate = Registrar + Principal maker-checker. Configurable second approval. Corrections and reissues of transcripts, diplomas, certificates and transfer certificates require maker-checker (D-60).
+4. **Approvals.** Defaults per the §10.4.10 Version 1.3 table, e.g. transcript and transfer certificate = Registrar + Principal; diploma/graduation certificate = Principal + configured signatories (maker-checker). Approvers are school-configurable (§22.1), but issuance and reissue of transcripts, diplomas and transfer certificates are always maker-checker (D-60, §18.5) and cannot be configured down to one person. Corrections and reissues of transcripts, diplomas, certificates and transfer certificates require maker-checker (D-60). A configurable second approval applies to the other types.
 5. **Issued Document Registry (school DB).**
    - Number, type, student, issue date, issuer, approver, template version, stored PDF (FileStore) and SHA-256, verification code (≥ 16 characters, unambiguous alphabet, random; **stored hashed**, with plaintext printed only on the document and QR), and status (Issued, Superseded, Revoked with reason, Expired for types with a validity period).
    - A reissue creates a new entry and supersedes the old one.
@@ -39,7 +39,7 @@ Implement official document issuance and verification:
 7. **Public verification.**
    - School site `/verify` (resolves the tenant from the host; registry only) and central `/verify` (index only).
    - Input: QR scan or document number + verification code.
-   - Result: status, type, number, issue date, school, masked name. For superseded documents, a statement that a newer version exists. For offboarded schools, "issuing school is no longer active on the platform".
+   - Result: status, type, number, issue date and school; on the school site the student's name, optionally partially masked per school setting (§15.4.1); on the central page the masked name as configured (§15.8). For superseded documents, a statement that a newer version exists. For offboarded schools, "issuing school is no longer active on the platform".
    - Never offers a download.
    - Protections (§15.4.3, §18.6): rate limits per IP and per code, increasing delays, temporary lockout, a bot challenge after repeated failures (presented to the person), identical error messages, enumeration monitoring alerts, HTTPS only, no personal data in URLs (use POST), short single-purpose sessions, and a verification history of time, outcome and coarse source only.
 8. **Document portal (§15.4.2).**
@@ -104,7 +104,7 @@ A PDF renderer, a QR library, a bot-challenge solution (self-hosted or privacy-r
 - Isolation.
 
 ## 13. Manual verification
-Issue a transcript with two approvers, verify it via QR on the central page, retrieve it through the portal as a graduate, then reissue and confirm the old one shows Superseded.
+Issue a transcript with two approvers, verify it via its QR code (which links to the school's verification page, §10.4.10) and by number + code on the central page, retrieve it through the portal as a graduate, then reissue and confirm the old one shows Superseded.
 
 ## 14. Acceptance criteria
 - AC1: Templates, signatories, numbering and the full document set with the approvals in §10.4.10.

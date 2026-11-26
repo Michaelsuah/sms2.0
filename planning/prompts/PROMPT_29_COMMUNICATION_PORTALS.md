@@ -36,7 +36,7 @@ Complete the communication set and the self-service portals:
    - Permissions: who may issue, who may address all staff, and who may issue on behalf.
 6. **Homework register (§10.8).** For schools without Online Learning: assignments with due dates, a submission tracking checklist and optional marks. When Online Learning is active, the Homework menu points to Online Learning assignments (Prompt 31).
 7. **Teacher Portal.** My classes and subjects, today's registers, grade entry tasks, homework, memos and acknowledgements, and own payslips where Payroll is enabled.
-8. **Student Portal.** Timetable, finalized results and released report cards (subject to holds), homework, attendance, notices, and Online Learning items when activated.
+8. **Student Portal.** Timetable, finalized results and released report cards (subject to holds), homework, attendance, notices, Online Learning items when activated, and the student's own AfroLandTech subscription status where activated (§10.8 Version 1.3 note; a student may pay their own charge, §13.7 A).
 9. **Parent Portal.**
    - Linked children only: academic standing (finalized results, released report cards), attendance, notices, finalized grade change notices, document hold status ("on hold — contact …"), school fee balance and statement (Prompt 23 API), and the AfroLandTech subscription charge for **own child only**, with payment initiation (Prompt 26 API).
    - Optional staff-parent chat.

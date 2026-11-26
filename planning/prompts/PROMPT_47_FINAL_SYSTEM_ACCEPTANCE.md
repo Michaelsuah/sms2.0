@@ -20,12 +20,14 @@ An independent, evidence-based acceptance verdict, with no requirement silently 
    Any Partial or Not started row → NO-GO.
 3. **Decisions.** For each D-01–D-71 (excluding the unused IDs), verify the implementation and a test (`DECISION_TRACE.md` → evidence). Spot-check the confirmed v1.4 values in code and config:
    - 120-day offboarding with a day-106 warning
+   - website offline and directory Inactive at Cancelled status (D-22)
    - 99-district limit
    - the index contains only hashes and minimal metadata
    - Jitsi only on a separate server
    - credits never expire
    - 500-credit emergency allowance per term with recovery
    - USD default with USD/LRD payments
+   - Active-on-snapshot-date billing eligibility (D-67)
    - selection-order allocation
    - RPO 1 h, RTO 4 h/8 h targets met in drills
    - 99.5% internal target measured
@@ -39,7 +41,7 @@ An independent, evidence-based acceptance verdict, with no requirement silently 
 5. **Must-pass (§33.6).** Re-run the pre-pilot suite against production-like staging, plus production smoke tests. All green.
 6. **Security.** No open Critical or High findings. Medium findings accepted in writing. Isolation coverage 100%.
 7. **Operations.** Restore drills within targets in the last 30 days. Monitoring and alert drill done. Runbooks verified. On-call established.
-8. **External validations.** Current status of every EV item, and confirmation that each gated capability is in its safe interim behaviour in production configuration.
+8. **External validations.** Current status of every EV item, and confirmation that each gated capability is in its safe interim behaviour in production configuration. Also the status of every entry in `docs/decisions/open-questions.md` (answered, or carried as a condition in the acceptance record).
 9. **Usability.** Pilot exit report findings are addressed or scheduled.
 10. **Acceptance record.** `docs/acceptance/FINAL_ACCEPTANCE.md` contains:
     - verdict (ACCEPT, ACCEPT WITH CONDITIONS, or REJECT)

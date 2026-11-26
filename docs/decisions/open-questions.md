@@ -157,4 +157,4 @@ Columns: question · § · options · proposed safe default · owner · needed b
 
 - Prompt 01 raised Q-005 to Q-093 (89 questions). None blocks *development*: each has a safe default.
 - 23 are needed by a Phase 0 prompt (02–11) and marked **Phase 0**: Q-005, Q-014, Q-022, Q-023, Q-024, Q-025, Q-057, Q-065, Q-066, Q-072, Q-073, Q-074, Q-075, Q-076, Q-077, Q-078, Q-083, Q-084, Q-087, Q-088, Q-090, Q-091, Q-092; Q-001 also applies to every later prompt. Each should be answered, or its safe default accepted, before the prompt named in "Needed by".
-- Prompt 02 may start once AfroLandTech has acknowledged this list (Prompt 01 §16).
+- AfroLandTech **acknowledged** this list on 2026-11-26 (`docs/decisions/2026-11-26-prompt-01-closure.md`). Each safe default applies until its question is answered. Q-087 (the AC7 CI deferral) is **accepted**.

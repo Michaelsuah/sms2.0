@@ -1,0 +1,51 @@
+ Image sms20-app:dev Building 
+ Image sms20-app:dev Built 
+ Container sms20-app-run-a8dc3f03fdac Creating 
+ Container sms20-app-run-a8dc3f03fdac Created 
+ Container sms20-vite-run-992916a2688a Creating 
+ Container sms20-vite-run-992916a2688a Created 
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 3 modules transformed.
+rendering chunks...
+computing gzip size...
+public/build/manifest.json             0.33 kB │ gzip: 0.16 kB
+public/build/assets/app-D_vE5kVp.css  18.21 kB │ gzip: 4.43 kB
+public/build/assets/app-BvRk9kiK.js    0.00 kB │ gzip: 0.02 kB
+
+✓ built in 301ms
+ Network sms20-test_backend Creating 
+ Network sms20-test_backend Created 
+ Container sms20-test-redis-1 Creating 
+ Container sms20-test-mysql-1 Creating 
+ Container sms20-test-mysql-1 Created 
+ Container sms20-test-redis-1 Created 
+ Container sms20-test-redis-1 Starting 
+ Container sms20-test-mysql-1 Starting 
+ Container sms20-test-redis-1 Started 
+ Container sms20-test-mysql-1 Started 
+ Container sms20-test-mysql-1 Waiting 
+ Container sms20-test-redis-1 Waiting 
+ Container sms20-test-redis-1 Healthy 
+ Container sms20-test-mysql-1 Healthy 
+ Container sms20-test-app-run-ecd3119e3876 Creating 
+ Container sms20-test-app-run-ecd3119e3876 Created 
+
+  ..................................
+
+  ──────────────────────────────────────────────────────────────────── Laravel  
+    PASS   .......................................................... 34 files  
+
+Note: Using configuration file /var/www/html/phpstan.neon.
+
+ [OK] No errors                                                                 
+
+
+  .................................................
+
+  Tests:    49 passed (67 assertions)
+  Duration: 0.87s
+
+  Parallel: 12 processes
+
+EXIT=0

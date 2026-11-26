@@ -59,7 +59,7 @@ On-site observation of staff using the PWA on their own phones.
 43 Passed.
 
 ## 16. Conditions before proceeding
-EV-22 (pilot selection and agreements).
+EV-22 (pilot selection and agreements) and EV-23 (the school service agreement states the §9.10 lifecycle, export rights and deletion; §9.10.6 row 2 blocks signing pilot agreements until it does).
 
 ## 17. Documentation updates
 Pilot runbook, guides updated from feedback, CHANGELOG and the register.

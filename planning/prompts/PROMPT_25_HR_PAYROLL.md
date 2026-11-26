@@ -19,7 +19,7 @@ Expand the base staff records into the full Human Resources module (§10.10). Im
    - Teaching assignments (links to Prompt 17).
    - Workload: periods per week from the timetable, number of classes, subjects and students, sponsor duties. Workload report by teacher, department and school, with school-set threshold warnings.
    - Leave types, requests, approval, balances (where entitlements are used) and a leave calendar.
-   - Internal transfers. Leaving to another school is a separation reason.
+   - Transfers: internal moves between departments or positions, and leaving to another school (§10.10 Transfers row).
    - Training and professional development.
    - Performance appraisals (school-chosen rating scale).
    - **Disciplinary records:** restricted permission; designated HR or Principal roles only; **every read audited**.
@@ -30,6 +30,7 @@ Expand the base staff records into the full Human Resources module (§10.10). Im
    - Allowance types (transport, housing, responsibility, e.g. a Class Sponsor allowance).
    - Salary currency per staff member: LRD, USD or split.
    - Payslip template and approval roles.
+   - Optional: pay per period or per hour taught for part-time teachers, with quantities entered manually (§11.8 optional features).
 3. **Deduction rules (§11.8 table).**
    - Name and description; calculation (fixed amount in a stated currency, or a percentage of a defined base such as basic or gross); applies to individuals and/or staff categories; effective date, optional end date, frequency (every period, specific months, N installments); mandatory or optional (optional only for enrolled staff).
    - Every change to a rule or an individual's deduction is audited with previous and new values, user, time and reason, and applies from its effective date. It never alters locked periods.
@@ -44,12 +45,12 @@ Expand the base staff records into the full Human Resources module (§10.10). Im
    - Payslips issued → Period Locked.
    - A locked period is immutable. Corrections are adjustments in a later period referencing the original.
    - Approved payroll posts as expenditure with balanced postings (Prompt 24 hook).
-6. **Payslips.** PDFs with a gross-to-net breakdown (gross, each allowance, each deduction by name, net) in the salary currency or currencies. Staff see only their own payslips in the Teacher Portal where enabled (Prompt 29 surfaces them; the API comes now). Notification "payslip available" through the engine (in-app/email; SMS only if the school opts in).
+6. **Payslips.** PDFs with a gross-to-net breakdown (gross, each allowance, each deduction by name, net) in the salary currency or currencies. Staff see only their own payslips in the Teacher Portal where enabled (Prompt 29 surfaces them; the API comes now). Notification "payslip available" through the engine (in-app/email; SMS only if the school opts in), and an approval-pending notice to approvers (§11.8).
 7. **Reports.** Monthly payroll register; allowances and deductions summary by rule; outstanding advances; payment list by method and currency; staff payroll history; HR reports (workload, leave, qualifications).
 8. **Permissions.**
    - Separate permission sets: payroll processing, payroll configuration, and payroll reports.
    - The general Finance and School Administrator roles **don't** include payroll unless explicitly granted.
-   - Payroll data is excluded from cross-tenant analytics (flag the tables for Prompt 34/37).
+   - Payroll data and HR data (especially disciplinary and performance records) are excluded from cross-tenant analytics; governance reporting uses only aggregate staff indicators (§10.10 Rules). Flag the tables for Prompt 34/37.
    - AfroLandTech support access to payroll is audited.
 9. **Feature keys:** hr.extended, payroll (with dependencies HR + Expenditure + Currency).
 

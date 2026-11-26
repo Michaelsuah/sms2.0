@@ -28,7 +28,7 @@ A permission catalog (platform-defined), school-configurable roles within the sc
 2. **Roles.**
    - Platform roles from §16.1.1.
    - Governance roles: Ministry, County Officer, DEO, Principal-reporting.
-   - School baseline roles from §16.1 as **templates**. New custom roles start empty (least privilege, §16.2). The School Administrator template does **not** include segregated permissions (payroll, signatures, export, device revoke, holds) unless they are granted explicitly (§16.2, §11.8).
+   - School baseline roles from §16.1, plus the school-domain roles of §16.1.1 (HR Officer, Transport Coordinator/Driver, Feeding Coordinator, Welfare Lead, Guidance Counsellor, Inspection follow-up officer, Online Learning Teacher/Student), as **templates**. New custom roles start empty (least privilege, §16.2). The School Administrator template does **not** include segregated permissions (payroll, signatures, export, device revoke, holds) unless they are granted explicitly (§16.2, §11.8).
    - Seed school role templates into each tenant at provisioning (hook from Prompt 05).
 3. **Assignment scope (school).**
    - A generic `Assignment` contract and policies helper: a check passes only if the permission is held **and** an active assignment covers the record.
@@ -41,14 +41,14 @@ A permission catalog (platform-defined), school-configurable roles within the sc
 4. **Geographic scope (governance, §16.4).**
    - A `GeoScope` value from active assignments (school, district, county, national), created in Prompt 10.
    - A query macro or scope `->withinGeoScope($user)` that is **mandatory** on all governance queries. Add an arch test: governance repositories must call it.
-   - Export headers carry the scope.
+   - Export headers carry the scope, and exports are audited (§16.4).
    - Acting scope requires an end date.
 5. **Domain separation (§16.3, D-03).**
    - Route groups per domain with a domain middleware that rejects users not holding that domain's roles. Governance roles get 403 on every `/platform/*` route, even when the URL is typed directly.
    - Menus are built per domain from the permissions. Menus are presentation only; the policies are the control.
-   - The Principal domain switch is explicit and audited.
+   - The Principal domain switch is explicit and audited. No other account may hold roles in more than one domain (§16.3: "only where defined"); assignment of a second-domain role to any other account is rejected.
 6. **Support access (AUZ-05).** The platform permission `support.access` plus the PlatformContext API from Prompt 05. Every support read or write is audited in both the platform and tenant logs. Schools see the support access history in their audit view (UI in Prompt 12).
-7. **Policy base classes.** `ModulePolicy` with helpers: `permits($user, $permission)`, `inScope($user, $record)`, `featureAllows($action)` (stub returning true until Prompt 08; the TODO must be tracked in the register as "wired in 08", not presented as done).
+7. **Policy base classes.** `ModulePolicy` with helpers: `permits($user, $permission)`, `inScope($user, $record)`, `featureAllows($action)` (until Prompt 08 the stub **denies** — fails closed — except for an explicit test-only allow-list, so no route is ever open because the feature check is missing (§8.7.3); the stub is tracked in the register as "wired in 08", not presented as done).
 8. **Livewire.** A base component trait that authorizes in `mount()` and before every action. Lock IDs (`#[Locked]`).
 9. **Maker-checker framework (D-60).** A reusable `ApprovalRequest` model and service: requester, approver(s), required approver permission, threshold, status, reason, and the rule that the requester can't approve their own request. Module-specific uses come later; record the list of 10 operations to wire in the register.
 10. **Permission matrix test.** Define `tests/Authorization/matrix.php` as role × route → expected status. A generator lists all named routes and fails if a route is missing from the matrix. Extend the matrix in every later prompt.

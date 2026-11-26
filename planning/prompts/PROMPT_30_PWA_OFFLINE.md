@@ -19,7 +19,7 @@ Also deliver the device management console (block and revoke, statistics, retent
 - The offline queue is encrypted, idempotent and visible.
 - Sync uses the normal authenticated, tenant-resolved APIs with the same validation.
 - Grades: the server wins on conflicts. Attendance: conflicts go to review.
-- Never offline: money, documents, identity and Learner IDs, finalization, report submission, admin config.
+- Never offline: money, documents, identity and Learner IDs, finalization, report submission, admin config, plus the other §14.2 "No" rows (grade approval and review, examination result publishing, bulk SMS sending, graduation approval, transfer verification, payroll processing).
 - Device block or revoke works at the next contact and clears local data.
 
 ## 4. Detailed tasks
@@ -50,17 +50,17 @@ Also deliver the device management console (block and revoke, statistics, retent
    - A provisional reference (device code + sequence) is issued as a receipt.
    - On sync, the server repeats duplicate matching. Probable matches are held for review (create new, link, reject; audited).
    - The form-definition-changed path → Requires user attention.
-   - Learner IDs and Student IDs are assigned **only** on acceptance.
+   - Learner IDs and Student IDs are assigned **only** on acceptance. School configuration decides whether accepted registrations go directly into Student Management or into an approval queue (§14.4.4).
    - Personal data is removed from the device after acceptance.
    - Revoked or blocked devices: refused and logged, told to clear data.
 8. **Other offline additions (§14.7) available now.** Homework drafts and quiz answers in an open activity (the server marks lateness by server time), governance dashboard last-viewed aggregates cached read-only with "data as of" (wired when Prompt 34 lands), and school location capture offline → Pending (Prompt 14 API). Transport marks and learning materials are wired in Prompts 35 and 31 using this framework.
-9. **Online-only enforcement.** The service worker never caches or queues POSTs to finance, subscription, documents, identity and Learner ID, promotion finalization, report submission or feature admin endpoints. Add a test that enumerates the routes and asserts they are network-only.
+9. **Online-only enforcement.** The service worker never caches or queues POSTs to finance, subscription, documents, identity and Learner ID, promotion finalization, report submission or feature admin endpoints, nor to the other §14.2 online-only functions: grade approval, review and finalization, examination result publishing, bulk SMS and Mobile Money sending, administrative configuration, graduation approval, transfer verification and payroll processing. Add a test that enumerates the routes and asserts they are network-only.
 10. **Device console (§14.6).**
     - Platform: installations and active devices (7 and 30 days) by school, county and district; distribution by device type, OS, browser and app version; activity over time; inactive detection (configurable period; uninstalls are not reliably reported).
-    - Block or revoke with a mandatory reason. It takes effect at the next contact, which clears local data and refuses pending records.
+    - Block or revoke with a mandatory reason. It takes effect at the next contact, which clears local data and refuses pending records. Blocked is reversible (an authorized administrator can unblock); Revoked is permanent and the device re-registers as a new installation (§14.6.3).
     - School admins manage their own users' devices.
     - Notifications (D-42): school admin always, with the reason category; the user at next contact unless the action is flagged as a security investigation (then only the school admin and Principal).
-    - Retention (D-41): device records kept for 12 months after the last contact or the user's departure, then anonymized by a scheduled job, keeping only aggregates.
+    - Retention (D-41): device records kept for 12 months after the last server contact or the user's departure, whichever is later, then anonymized by a scheduled job, keeping only aggregates.
     - The name lookup from the opaque user reference is audited.
 11. **Phase 4 exit.** Documents verify centrally, transfers complete across tenants, portals are live, offline flows pass on the mobile profile, and holds are gated. Write `docs/evidence/PHASE_4_EXIT.md`.
 

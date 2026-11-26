@@ -69,6 +69,7 @@ Tenant: `chart_of_accounts`, `cash_bank_accounts`, `ledger_postings` (append-onl
 
 ## 10. Security requirements
 - Maker-checker for restricted fund transfers and payments above the threshold (D-60).
+- Every budget, approval, commitment and payment action is audited (§10.6.4).
 - Supplier payment details restricted.
 - Postings append-only.
 - The D-71 separation is enforced by an arch test.

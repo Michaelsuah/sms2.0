@@ -22,7 +22,7 @@ Then pass the Phase 3 exit gate.
 
 ## 4. Detailed tasks
 1. **Configuration (central, AfroLandTech management only).**
-   - Plans and per-school or tier rates; billing currency (default USD; another currency only by a recorded decision); frequency; billing period dates; eligibility rules (default D-67); optional pro-rating flag (default off).
+   - Plans and per-school or tier rates; billing currency (default USD; another currency only by a recorded decision); frequency; billing period dates; eligibility rules (default D-67); discounts and penalties (§13.5; configuration only, never invented); optional pro-rating flag (default off).
    - A billing run is refused while no rate is configured, with a clear message.
    - AfroLandTech exchange rates are a separate insert-only table (LRD↔USD) entered by an authorized finance user.
 2. **Billing run.**
@@ -32,6 +32,7 @@ Then pass the Phase 3 exit gate.
    - Students admitted after the snapshot are charged from the next period (unless pro-rating is configured). Students who leave after the snapshot keep that period's charge.
    - Graduates are excluded from later runs (Prompt 22 status).
 3. **Payments.**
+   - Payment requests: AfroLandTech requests payment for outstanding charges (§13.2).
    - Individual: a student, parent or guardian, or an authorized school representative initiates a payment for one charge.
    - Bulk: an authorized school user selects students. The screen shows each student's charge and the total. **The selection order is stored** with the payment request.
    - Payment record: total, currency, rate where LRD (LRD received, rate reference and value, USD credited), payment reference, provider transaction ID, channel, date, payer, initiator, verification status and method. Statuses: Pending, Successful, Failed, Reversed, Refunded, Partially Allocated.
@@ -49,7 +50,7 @@ Then pass the Phase 3 exit gate.
    - Investigation queues.
    - Authorized allocation or refund of unallocated funds.
    - Provider statement import (CSV) and matching against central records and allocations.
-   - Settlement records (to the AfroLandTech account).
+   - Settlement records (to the AfroLandTech account). Subscription money is never deposited into a school's ordinary fee account unless an explicitly approved collection arrangement exists, which keeps ownership, settlement and reconciliation records (§13.10).
    - Refunds and reversals are maker-checker.
    - Downloadable and printable receipts. AfroLandTech issues its official receipt only after verification.
 7. **Mobile Money adapter (D-33).**
@@ -69,7 +70,7 @@ Then pass the Phase 3 exit gate.
     - Restore on payment.
 12. **Notifications (§12.6):** charges generated, payment received and verified, payment failed, allocation completed, unallocated funds, suspension warnings.
 13. **Reports.** Platform: by school, student, period, channel, outstanding, unallocated, reconciliation status. School view: its own.
-14. **Retention.** Subscription records are Category 2 and are never deleted (EV-17).
+14. **Retention.** Subscription records are Category 2, kept for at least the accounting retention period AfroLandTech's accountant confirms; interim: never deleted (§9.10.6 row 4, EV-17).
 15. **Phase 3 exit.** E2E: billing run → bulk payment with excess → manual verification by two users → allocation → school copy synced → D-71 entry linked without duplication → reports reconcile. Plus the Prompt 23–25 scenarios. Write `docs/evidence/PHASE_3_EXIT.md`.
 
 ## 5. Required Claude Code agents
@@ -127,7 +128,7 @@ An AfroLandTech finance user enters a test rate, runs billing for demo1, a schoo
 - AC6: **Phase 3 exit** evidence signed off.
 
 ## 15. Dependencies on previous prompts
-16, 18, 22, 23, 24 Passed.
+16, 18, 22, 23, 24, 25 Passed (the Phase 3 exit includes the Prompt 23–25 scenarios).
 
 ## 16. Conditions before proceeding
 None. EV-09 and EV-11 are open with safe interim behaviour.

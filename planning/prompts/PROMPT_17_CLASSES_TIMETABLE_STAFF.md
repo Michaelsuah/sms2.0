@@ -16,7 +16,7 @@ Complete the base school record set: base staff records (HR), classes (with grad
 - Sponsor and assignment scopes feed the authorization framework.
 
 ## 4. Detailed tasks
-1. **Staff (HR base, §10.10 rows 1–4).**
+1. **Staff (HR base, §10.10 rows 1, 2 and 4; qualifications, contracts and employment history follow in Prompt 25 per §27 Phase 3).**
    - Staff profile, photo, contacts, emergency contact.
    - Employee number: school-configured pattern, server-generated from a counter, never reused.
    - Employment type: full-time, part-time, volunteer, government-paid.
@@ -38,7 +38,7 @@ Complete the base school record set: base staff records (HR), classes (with grad
    - Sponsorship grants **no** grade entry or edit rights for subjects the sponsor doesn't teach.
 8. **Scope evaluators.** Wire the class-subject and sponsor evaluators (Prompt 07) to these tables. Add authorization matrix rows for the grade-sheet routes as stubs. The routes come in Prompt 21, but the policy tests can start now using policy-level tests.
 9. **Audit.** Every assignment change is audited. Sponsor report actions are audited later (Prompt 21).
-10. **Phase 1 exit scenario test.** Onboard a pilot school (Prompt 12), verify its location (Prompt 14), configure the structure (Prompt 15), add staff, classes, subjects, assignments and sponsors, and register learners with correct IDs (Prompt 16). Write `docs/evidence/PHASE_1_EXIT.md` and have chief-architect sign off.
+10. **Phase 1 exit scenario test.** Onboard a test pilot school (Prompt 12). No real school is onboarded before the §33.6 must-pass list is green (Prompt 41). verify its location (Prompt 14), configure the structure (Prompt 15), add staff, classes, subjects, assignments and sponsors, and register learners with correct IDs (Prompt 16). Write `docs/evidence/PHASE_1_EXIT.md` and have chief-architect sign off.
 
 ## 5. Required Claude Code agents
 laravel-backend-engineer (lead), academic-rules-specialist, identity-access-specialist (scope wiring), livewire-frontend-engineer, qa-automation-engineer, code-reviewer.

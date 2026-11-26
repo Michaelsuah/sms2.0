@@ -9,7 +9,7 @@ Build the school's own finance module: fee structures and items, student billing
 ## 3. Implementation objectives
 - Accurate, auditable school billing in two currencies.
 - Category treatments are applied at invoicing, never by editing totals.
-- Every monetary record keeps the original amount, currency and the rate applied.
+- Every monetary record keeps the original amount, currency, the rate applied (reference and value) where a conversion occurred, and the converted amount in the operating currency on that date (§10.6.2).
 - Rates are never edited once used.
 - Category is never an academic input.
 
@@ -29,7 +29,7 @@ Build the school's own finance module: fee structures and items, student billing
    - Assignment: one category per student per year, changeable at a period boundary with permission, effective date, reason and optional approval. Audited. Never retroactive unless an authorized adjustment is made.
    - Ward links to a staff record and relationship. If that staff member leaves, the student is flagged for review and not changed automatically.
    - Renewal and end dates are recorded but not evaluated automatically.
-   - **Visibility:** finance roles and authorized administrators only. Never on grade sheets, report cards, transcripts, ID cards or portals. Never an input to any academic module. Enforce with an arch test and a UI test.
+   - **Visibility:** finance roles and authorized administrators only. Never on grade sheets, report cards, transcripts, ID cards or portals. Never an input to grading, ranking, promotion, attendance, timetabling, document eligibility or portal access (§10.6.1), and never an input to any academic module. A category never creates a balance or a hold by itself. Enforce with an arch test and a UI test.
 4. **Billing.**
    - Invoice generation per student per billing run (period or year), as a queued `billing` job.
    - Each invoice line stores gross amount, category adjustment and net amount, plus currency.
@@ -40,9 +40,9 @@ Build the school's own finance module: fee structures and items, student billing
    - Recorded by the school (cash, bank, mobile money as a **method label**; the school receives the money itself; AfroLandTech doesn't collect school fees, §10.6.7).
    - Cross-currency: for a USD invoice paid in LRD, store the LRD tendered and the USD credited at the rate in effect, and show both plus the rate on the receipt.
    - Split payment: two payment lines on one receipt.
-   - Partial payments and allocation to invoices (oldest first unless the bursar chooses otherwise; record the choice).
+   - Partial payments and allocation to invoices. The document does not fix a default allocation order: record the bursar's choice on every payment; any default (e.g. oldest first) is an implementation recommendation in an ADR, not a product rule (open question raised in Prompt 01).
    - Receipts are numbered server-side (pattern) and never reused.
-   - Payment reversal by an authorized role with a reason (maker-checker above the threshold set in Prompt 24).
+   - Payment reversal by an authorized role with a reason. Maker-checker above a school threshold is an implementation recommendation (ADR): D-60/§18.5 names "school payments above a threshold", which §10.6.4 applies to expenditure payments (open question raised in Prompt 01).
 6. **Income and expenditure (basic records).** Non-tuition income (donations, other fees) and expenditure entries with categories, supporting documents (FileStore), currency and rate fields. Prompt 24 extends these with funds, budgets and accounting postings; design the posting hook interface now.
 7. **Statements and reports.** Student financial statement; outstanding balances and aging; income and expenditure; scholarship, waiver and ward value (gross vs net); currency and exchange-rate reports with totals in the operating currency **and by original currency** for daily cash reconciliation (cashiers hold LRD and USD separately).
 8. **Parent view hook.** A read-only balance and statement API for the Parent Portal (Prompt 29).

@@ -21,7 +21,8 @@ Establish backup and recovery and monitoring as foundations (§29.A.6), prepare 
    - Retention: 14 daily, 8 weekly, 12 monthly.
    - A central backup before every deployment that changes structure.
    - Record each run (DB, size, duration, checksum, status) in central `backup_runs`.
-   - A tenant-level backup reuses the **tenant export pipeline** (Prompt 13 adds the UI and approvals; build the pipeline core here).
+   - Frequency, retention and storage destination are operational configuration, never hard-coded in application logic (§19 "Operational configuration"). The values above are the §19.3 initial targets.
+   - A tenant-level backup reuses the **tenant export pipeline** (Prompt 13 adds the UI and approvals; build the pipeline core here). No manual export trigger is exposed until Prompt 13 adds the two-person approval (D-45); only scheduled runs exist in this prompt.
 3. **Encryption and off-server copy.** Encrypt before data leaves the host. Locally, use a second container or volume to simulate the "separate provider". In production the destination is chosen by AfroLandTech (EV-20).
 4. **Restore procedures.**
    - `backup:restore-tenant {tenant} {point-in-time?}` restores into an **isolated** database or container, never over the live one, unless the runbook's authorized restore step is followed.

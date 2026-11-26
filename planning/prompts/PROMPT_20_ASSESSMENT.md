@@ -21,7 +21,7 @@ Implement the core grading model: one final period grade per subject per period,
    - Draft is editable only by the entering teacher. Submitted is locked to the teacher.
    - If the school enables review, a reviewer marks Reviewed. Finalize (authorized role) locks the grade.
    - The first grade locks the structure.
-2. **Semester final exam entry.** The same workflow against the `final_examinations` entity (Prompt 15). It is never modelled as a period.
+2. **Semester final exam scheduling and entry.** Examination Management covers scheduling of the semester final examination (§10.4 module table; depends on Timetable and Class-Subject, §21) and grade entry with the same workflow against the `final_examinations` entity (Prompt 15). It is never modelled as a period.
 3. **Status model and corrections.**
    - `grade_records` (period or exam type, value, status, version).
    - Any change after Draft creates an append-only `grade_changes` row: previous and new value, status at change, user, time, reason (mandatory), optional reason category, approval reference where required, and a parent-facing explanation for finalized grades. It also emits a `GradeChanged` event; Prompt 21 implements the alerts and recalculations.
@@ -30,8 +30,8 @@ Implement the core grading model: one final period grade per subject per period,
    - Whitelisted grammar: numbers, + − × ÷, parentheses, `min`, `max`, `round(x, n)`, `avg(...)`, and variables `P1..Pn` (periods of the semester in order), `PERIOD_AVG`, `EXAM`, `SEM1`, `SEM2`.
    - Parse to an AST and evaluate with decimal arithmetic. Rounding is configurable.
    - No `eval` and no PHP function calls.
-   - Rule sets: `grading_formulas` (semester formula, annual formula; per level, per academic year; version; status Draft → Approved; approved_by/at). Changing one for an in-progress year after results exist goes through the structure-correction-style workflow (§10.4.3).
-   - Golden tests: School A `((P1+P2+P3)/3)+(EXAM/2)` and the School B weighting examples.
+   - Rule sets: `grading_formulas` (semester formula, annual formula; per level, per academic year; version; status Draft → Approved; approved_by/at). Changing one for an in-progress year after results exist goes through the structure-correction-style workflow (§10.4.3). Creating or changing formulas, scales and components requires the "manage academic rules" permission. Every change records the previous and new rule, user, time and reason, and produces a new version (§10.4.8, §16.2).
+   - Golden tests: School A `((P1+P2+P3)/3)+(EXAM/2)` exactly as written in §10.4.3. The document gives no numbers for School B's weighting, so any School-B-style weighting is a test-only fixture labelled as such. The illustrative averages in §10.4.4.B are not golden data.
    - Optional AfroLandTech starter templates are copied as drafts and never auto-applied.
 5. **Grade scales and remarks.** Grade boundaries and remark bands per level (configurable). No Liberia-wide default is imposed.
 6. **Result calculation service.** Calculates semester results, annual results, subject averages and the overall average **only from Finalized grades**. Stores the calculated values with the formula version used. Recalculates on `GradeChanged` for finalized grades. Financial category is never an input (arch test: the Results module can't import Finance).
@@ -44,7 +44,7 @@ Implement the core grading model: one final period grade per subject per period,
    - Per descriptive level: descriptor scale (e.g. Exceeding/Meeting/Developing/Beginning), learning domains or competencies, a descriptor per domain per period, and teacher comments.
    - No numeric calculation. Promotion is by approved decision (Prompt 22). Report-card template support comes in Prompt 21.
    - Numeric and descriptive levels coexist.
-9. **Offline compatibility.** Expose a grade sync endpoint for Drafts with idempotency, used by Prompt 30. Offline grades are Drafts until the server accepts them. If the server value is already finalized or changed, the server wins, and the discard is logged in the grade audit and the teacher is notified (§14.3.4). Implement the rule now.
+9. **Offline compatibility.** Expose a grade sync endpoint for period-grade Drafts (§14.2 lists period/term grade entry as the offline-suitable grade function) with idempotency, used by Prompt 30. Offline grades are Drafts until the server accepts them. If the server value is already finalized or changed, the server wins, and the discard is logged in the grade audit and the teacher is notified (§14.3.4). Implement the rule now.
 
 ## 5. Required Claude Code agents
 academic-rules-specialist (lead), laravel-backend-engineer, livewire-frontend-engineer, security-engineer (formula engine review), code-reviewer.

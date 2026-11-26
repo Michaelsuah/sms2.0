@@ -7,7 +7,7 @@
 - Requirements catalogue verified against v1.4: 248 rows (69 added, 157 corrected, none removed); every section mapped; decision trace corrected.
 - New plans: data ownership (`docs/database/`), security and authorization (`docs/security/`), integration register, acceptance gates, traceability matrix skeleton.
 - Risk register: a source for every external input; EV-23 to EV-26 added.
-- 89 open questions logged (Q-005 to Q-093); prompt amendments proposed as a patch awaiting approval.
+- 89 open questions logged (Q-005 to Q-093) and acknowledged by AfroLandTech on 2026-11-26. The prompt amendment patch was approved and applied to 34 prompt files.
 - `tests/Unit/Planning/ArchitectureDocumentIntegrityTest.php` fails if the document changes.
 
 ### Prompt 00 — Laravel project and Docker development environment

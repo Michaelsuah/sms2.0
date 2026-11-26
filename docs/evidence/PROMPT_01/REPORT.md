@@ -1,10 +1,8 @@
 # Prompt 01 — Thorough architecture review and implementation blueprint — Final Report
 
-Status: **Blocked.** The work is complete and approved by the independent review, but the prompt cannot be marked Passed until four things happen:
-- AfroLandTech acknowledges the open questions (§16 of the prompt).
-- AfroLandTech decides on the proposed prompt patch.
-- AfroLandTech accepts that AC7's "in CI" part is deferred to Prompt 03 (Q-087).
-- `make test` is re-run after the machine reboot.
+Status: **Passed with recorded deferrals** (closed 2026-11-26). AfroLandTech acknowledged the open questions, approved and applied the prompt patch, and accepted the AC7 "in CI" deferral to Prompt 03 (Q-087). `make test` was re-run and passed. See `docs/decisions/2026-11-26-prompt-01-closure.md`.
+
+*Original status, 2026-11-25: Blocked. It was waiting for those acknowledgements and for the `make test` re-run.*
 
 Branch/PR/commit: branch `prompt/01-architecture-review`. There is no PR because the repository has no remote; the commit follows this report.
 
@@ -42,7 +40,7 @@ None.
 
 ## Tests
 - `make test` passed: Pint 34 files, PHPStan no errors, Pest 49 passed (67 assertions). This includes the 6 new integrity tests. See `make-test.txt`. That log is a transcription, because a machine reboot cleared the original before it was copied.
-- A second run after the review fixes could not start because Docker was down after the reboot. Those fixes touch no PHP code and no file the tests read. **Re-run outstanding.**
+- A second run after the review fixes could not start because Docker was down after the reboot. Those fixes touch no PHP code and no file the tests read. **Re-run done on 2026-11-26, with the prompt patch applied:** Pint 34 files, PHPStan no errors, Pest 49 passed (67 assertions). See `make-test-2026-11-26.txt`.
 - `planning/verify_programme.py`: all checks pass (`verify-programme.txt`). It was run on a copy of the repository, because the script writes and deletes scratch files in the docker reference folder.
 - Isolation: not applicable.
 

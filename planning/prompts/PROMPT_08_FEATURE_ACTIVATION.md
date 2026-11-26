@@ -22,13 +22,13 @@ Build central feature management (D-04) so that every later module is "born feat
 3. **Activation states (D-66).** `tenant_feature_states`: Active, Scheduled (with activate_at/deactivate_at), Read-only, Inactive, plus a history table. Base-set features are always Active for an Active tenant; they become read-only only through tenant suspension or offboarding.
 4. **Controls (§8.7.2).** Actions for activate/deactivate per school, per selection of schools, or for all schools on a plan; schedule future changes; view history and adoption. Dependency blocking shows which features must be activated first.
 5. **Impact preview and safeguards (§8.7.4).**
-   - Before deactivating, collect pending items from module-provided `PendingItemsProvider`s (interface now; modules implement it later). Examples: scheduled SMS, open purchase requests, unposted payroll, scheduled live classes.
+   - Before deactivating, show pending items, dependent modules and affected users (§8.7.4). Collect pending items from module-provided `PendingItemsProvider`s (interface now; modules implement it later). Examples: scheduled SMS, open purchase requests, unposted payroll, scheduled live classes.
    - Each pending item must be completed, cancelled with a reason, or carried into Read-only.
    - Notify the school administrators with a plain-language summary (notification through the Notification Engine; a Fake channel until Prompt 18).
    - Audit everything. Data is never deleted.
 6. **Runtime evaluation.**
    - A `FeatureGate` service with per-tenant cache (Redis, tenant-prefixed) invalidated on change.
-   - Middleware `feature:<key>,<mode>` (mode = read|write): Read-only allows view, print and export; Inactive returns 404 or a friendly "not active" page.
+   - Middleware `feature:<key>,<mode>` (mode = read|write): Read-only allows view, print and export; Inactive returns 404 or a friendly "not active" page, keeps historical records untouched, and allows authorized export on request (§8.7.4 table).
    - Wire `featureAllows()` into the policy base from Prompt 07, replacing the stub.
    - Livewire components declare their feature key.
 7. **Background jobs.** A `FeatureAwareJob` contract: the scheduler and queue skip or refuse jobs whose feature is inactive for that tenant. Read-only keeps only retention and export jobs (§8.7.4).
@@ -67,7 +67,7 @@ Central: `features`, `feature_dependencies`, `plans`, `plan_features`, `tenant_f
 - Read-only permits view, export and print only.
 - Dependency blocks activation.
 - Scheduled activation fires at its time (time travel).
-- Deactivation keeps all rows (count before = after).
+- Deactivation keeps all rows (count before = after); reactivation restores full use of the preserved data (§8.7.4).
 - Base set can't be deactivated.
 - Inactive feature jobs don't run.
 - Cache invalidation.

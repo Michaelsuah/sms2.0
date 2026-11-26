@@ -34,7 +34,7 @@ Produce exactly the three grade-document types (Master Grade Sheet, Periodic Gra
    - Policies combine permission AND assignment (subject teacher, primary sponsor, assistant grants, admin role).
    - Checked for view, compile, print and download, **including inside the queued PDF job** (re-authorize the requesting user when the job runs).
    - Assistant permissions are honoured per report type and action.
-   - Audit every view, compile, print and download by sponsors and assistants (user, class, report type, year/period, time).
+   - Audit every view, compile, print and download by sponsors and assistants (user, class, report type, year/period, time), and every export and download by any user (§18.5).
 7. **Ranking (§10.4.5).** Config: enabled/disabled, scope (class by default), tie method (shared rank with gap, or shared rank without gap). Calculated from finalized overall results only. The periodic sheet shows the current rank; the final sheet shows the yearly rank. When disabled, rank never appears.
 8. **Grade change alerts (§10.4.9).**
    - Listen to `GradeChanged` for non-Draft changes. Record all the required fields, including dependent recalculations (semester, yearly, rank, promotion).

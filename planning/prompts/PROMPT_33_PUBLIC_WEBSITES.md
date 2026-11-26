@@ -27,7 +27,7 @@ Every public page reads only from the publication store or the verification inde
    - Website content is a school responsibility; AfroLandTech can unpublish content that breaches the rules.
 2. **Publication store pipeline.** School-side drafts go through publication (the school's own approval for its own site), and approved snapshots are written to the publication store. Public controllers read **only** through `PublicationReader` (arch test from Prompt 04).
 3. **Central public website (§15.5).**
-   - Pages: home, directory and search, school profiles, county and district listings, categories and levels, onboarding information and application status, announcements and notices, news, calendars and events, approved statistics (placeholder until Prompt 34 publishes; labelled with period, source, coverage and completeness), resources and downloads, the verification page (Prompt 27), and the transfer status page (Prompt 28).
+   - Pages: home, directory and search, school profiles, county and district listings, categories and levels, onboarding information and application status, announcements and notices, news, calendars and events, approved statistics (published only after Ministry-level approval of the underlying aggregated figures, §15.5 and §8.6.1; empty until Prompt 34 publishes; labelled with period, source, coverage and completeness), resources and downloads, the verification page (Prompt 27), and the transfer status page (Prompt 28).
    - Content is managed by users with `public.content_edit`.
    - Pages are server-rendered with compressed images and no heavy scripts, within page-weight budgets.
 4. **Directory and profiles (§15.6).**

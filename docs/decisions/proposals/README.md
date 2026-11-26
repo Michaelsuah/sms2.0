@@ -1,6 +1,6 @@
 # Proposed prompt amendments (Prompt 01, task 12)
 
-Status: **awaiting AfroLandTech approval.** No prompt file has been changed. Apply after approval with:
+Status: **approved by AfroLandTech and applied on 2026-11-26** (`docs/decisions/2026-11-26-prompt-01-closure.md`). Applied with:
 
 ```bash
 git apply docs/decisions/proposals/PROMPT_01_prompt-amendments.patch

@@ -25,18 +25,20 @@ Deliver the platform administration console and the governed onboarding workflow
    3. seed role templates (Prompt 07)
    4. apply plan entitlements and the base feature set (Prompt 08)
    5. set default currency config (operating currency choice; LRD/USD supported, §10.6.2) and document-numbering defaults (patterns; the module comes in Prompt 27)
-   6. initialise the Student ID sequence table (Prompt 16 consumes it)
-   7. create the setup checklist (Prompt 09)
-   8. create the unpublished public profile draft (Prompt 33 consumes it)
-   9. initial SMS allocation (Prompt 18; until then record a pending allocation instruction)
-   10. create the first School Administrator account with forced MFA enrolment and an invitation link (email/SMS via the Notification Engine; Fake until Prompt 18)
-   11. audit the whole run
+   6. default academic-structure configuration (§9.9), through a hook; Prompt 15 supplies the content. Until then, record a pending step and never invent a structure.
+   7. initialise the Student ID sequence table (Prompt 16 consumes it)
+   8. create the setup checklist (Prompt 09)
+   9. create the unpublished public profile draft (Prompt 33 consumes it)
+   10. initial SMS allocation (Prompt 18; until then record a pending allocation instruction)
+   11. create the first School Administrator account with forced MFA enrolment and an invitation link (email/SMS via the Notification Engine; Fake until Prompt 18)
+   12. audit the whole run
 
    Grading and promotion rules: provisioning **does not** create them. It marks the setup checklist item "Approve grading & promotion rules" as required before results can be finalized (§9.9, §10.4.8, enforced in Prompt 22).
 5. **Platform console.**
    - School list with search and filters: county, district, category, level, tenant status, subscription status.
    - Aggregate counts: schools, estimated enrolment, actual active students (aggregated later), PWA adoption (later), SMS usage (later). Use placeholders that say "available after Prompt NN", never fake numbers.
    - Tenant detail page: lifecycle status, databases, features, audit history, support access log.
+   - Plans, platform configuration (global defaults), monitoring views (uptime, errors, per-school DB health and capacity) and the platform-level audit of cross-tenant administrative actions (§8.2, PLT-01).
 6. **Support access UI.** Platform users with `support.access` start a time-limited support session for a school with a mandatory reason. The school sees the support log in its own audit view (§8.4: "Support access only, audited").
 7. **School side.**
    - "School profile" page (read-only view of the central profile; §8.5 source of truth) and a change-request form (e.g. new Principal). AfroLandTech applies changes through an audited workflow.

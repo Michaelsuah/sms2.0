@@ -13,7 +13,7 @@ Produce complete, accurate technical, operational and user documentation, so tha
 ## 4. Detailed tasks
 1. **Structure.**
    - `docs/README.md` index
-   - `docs/architecture/` (the authoritative doc plus the digest)
+   - `docs/architecture/` (the authoritative document only; read-only and hook-protected, governance rule 1), with the index linking to the digest at `planning/architecture-review/ARCHITECTURE_REFERENCE.md`
    - `docs/adr/` (index)
    - `docs/modules/`, `docs/api/`, `docs/database/` (data ownership, ERD per module generated from migrations)
    - `docs/security/`, `docs/privacy/`

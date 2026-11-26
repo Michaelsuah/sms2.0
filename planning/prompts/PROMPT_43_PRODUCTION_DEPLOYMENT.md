@@ -44,7 +44,7 @@ Deploy AfroLandTech SMS 2.0 to the production Hostinger KVM 4 VPS (D-05), using 
    - The tile service is reachable only via Nginx.
    - No media services present.
 7. **Rollback.** A rehearsed procedure (code rollback plus DB restore point). Rehearse on staging, or on production before any school data exists.
-8. **Production feature gates.** Confirm the production config for every EV gate: holds unavailable, recordings disabled, live classroom pilot-only, public map off unless EV-12 is closed, Ministry demo-only, no subscription billing without a rate, manual MoMo verification, Orange or Fake per EV-10, no Category 2 deletion.
+8. **Production feature gates.** Confirm the production config for every EV gate in the risk register: holds unavailable, recordings disabled, live classroom pilot-only, public map off unless EV-12 is closed, Ministry demo-only, no subscription billing without a rate, manual MoMo verification, Orange or Fake per EV-10, no Category 2 deletion, district-level public statistics unpublished (EV-05), "statutory" payroll wording blocked (EV-08), boundary checks limited to format/range plus human verification (EV-13), raw exports disabled (EV-16), subscription history never deleted (EV-17), verification index rows never purged (EV-18).
 9. **Operations handover.** Register the on-call contacts, the maintenance window outside school hours, and the availability reporting (D-37).
 
 ## 5. Required Claude Code agents
@@ -73,7 +73,7 @@ Production central DB created and migrated. No school DBs until onboarding in Pr
 - No phpMyAdmin exposed.
 
 ## 11. Tenant isolation requirements
-Run the isolation suite against the production-like configuration in staging. In production, provision a disposable test tenant, run isolation smoke tests, then offboard and delete it through the governed process (two-person approval).
+Run the isolation suite against the production-like configuration in staging. In production, provision a disposable test tenant, run isolation smoke tests, then offboard and delete it through the governed process (two-person approval; the §9.10 D-20 timings apply, and shorter per-tenant periods need D-25 written agreement approved by a Platform Super Administrator).
 
 ## 12. Automated tests
 Smoke suite against production (read-only and test-tenant only), the post-deploy alert drill, and backup and restore verification.

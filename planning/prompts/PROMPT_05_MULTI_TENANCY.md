@@ -23,7 +23,7 @@ Implement the confirmed database-per-school architecture (D-11): a central tenan
    - Middleware for the school domain. The tenant is resolved from the authenticated user's tenant membership (Prompt 06 adds the user model), or from the request host for public school sites (Prompt 33).
    - It sets the `tenant` connection config at runtime, purges and reconnects, and binds `CurrentTenant` in the container.
    - It fails closed: unresolved tenant → 404/403, never a fallback DB.
-   - Status gate: Suspended → read-only login denied (except for viewing and paying the subscription, Prompt 26 / §13.5). Archived and Deleted → denied.
+   - Status gate: Cancellation Requested → normal access (§9.10.1: access is suspended only when Cancelled takes effect). Pending Deletion → denied like Archived (§9.10.1, normal access remains suspended). Suspended → read-only login denied (except for viewing and paying the subscription, Prompt 26 / §13.5). Archived and Deleted → denied.
 4. **Least-privilege DB users (IR-01).** Each tenant gets its own MySQL user with privileges on its own schema only. The central app user cannot `SELECT` tenant schemas. Cross-tenant platform services connect through the resolver using the target tenant's credentials, one tenant at a time, with an audit entry for each.
 5. **Provisioning action (TEN-04).**
    - `ProvisionTenantDatabase` is idempotent and resumable: create the DB and user, grant privileges, run tenant migrations, run the default seeders hook (roles and permissions come in Prompt 07; academic defaults in Prompt 15), mark ready, audit.
