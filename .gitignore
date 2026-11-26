@@ -30,3 +30,6 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 __pycache__/
+
+# Scratch files written by planning/verify_programme.py in the docker reference (never real secrets)
+/planning/tool-assessment/docker-reference/docker/secrets/*.txt

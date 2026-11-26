@@ -6,7 +6,7 @@ A prompt may be marked `Passed` only when every acceptance criterion has evidenc
 | # | Title | Status | Started | Completed | Commit / tag | Evidence | Open deferrals / external blockers |
 |---|---|---|---|---|---|---|---|
 | 00 | Create the Laravel project sms2.0 and Docker development environment | Passed | 2026-11-25 | 2026-11-25 | fca470e | docs/evidence/PROMPT_00/REPORT.md | None EV-gated; questions Q-001 to Q-004 |
-| 01 | Thorough architecture review and implementation blueprint | Not started | | | | docs/evidence/PROMPT_01/ | |
+| 01 | Thorough architecture review and implementation blueprint | Blocked (awaiting AfroLandTech: acknowledge Q-005–Q-093, decide on the prompt-amendment patch, accept the AC7 CI deferral Q-087; make test re-run after reboot) | 2026-11-25 | | prompt/01-architecture-review | docs/evidence/PROMPT_01/REPORT.md | AC7 "in CI" deferred to Prompt 03 (Q-087); not EV-gated |
 | 02 | Claude Code development framework: agents, skills, commands, rules, hooks, MCP | Not started | | | | docs/evidence/PROMPT_02/ | |
 | 03 | Quality gates, test environment and CI pipeline | Not started | | | | docs/evidence/PROMPT_03/ | |
 | 04 | Application foundation: modular structure, audit log, storage, idempotency, money, errors, exports | Not started | | | | docs/evidence/PROMPT_04/ | |

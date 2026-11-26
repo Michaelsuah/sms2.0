@@ -18,10 +18,17 @@ The master instruction said the document would be in `frolandtech/sms204/`. That
 1. The `.docx` was converted to text with python-docx, keeping the order of paragraphs and tables. Tables were flattened one row per line, and merged cells were collapsed.
 2. Every section from the Document Control block through Section 33.7 was read in full, including all decision records (26.0), the external validation register (26.2), the roadmap (27), the module inventory (29), the change logs (31), the decision register (32) and the handoff notes (33).
 3. Figures 1 and 3 were checked visually. They restate the surrounding text and contain no requirement that is missing from the text. Figure captions are cross-referenced in `ARCHITECTURE_REFERENCE.md`.
+   **Prompt 01 (26 November 2026)** viewed all 18 figures. Most restate the text. Nine details go beyond it or differ from it; they are listed as F1–F9 in `docs/evidence/PROMPT_01/review-notes.md` and, where they need an answer, in `docs/decisions/open-questions.md`.
 4. Requirements were extracted to `planning/requirements-analysis/requirements_data.py`, which produces 179 catalogue rows. Every numbered section is mapped in the appendix of `planning/COVERAGE_MATRIX.md`, with zero unmapped sections.
+
+## Prompt 01 re-verification
+Checksum re-verified on 26 November 2026 (`docs/evidence/PROMPT_01/checksum.md`). Two other v1.4 copies on the machine are byte-identical. A Version 1.2 document on the Desktop is an older version and is not used. The integrity test `tests/Unit/Planning/ArchitectureDocumentIntegrityTest.php` now fails if the document changes.
 
 ## Reproducing the text extraction (read-only)
 ```bash
-python3 -I -c "import docx,sys; d=docx.Document(sys.argv[1]); print(len(d.paragraphs), len(d.tables))" docs/architecture/AfroLandTech_SMS_2.0_Requirements_Architecture_v1.4.docx
+docker run --rm -v "$PWD":/w:ro -w /w python:3.12-slim sh -c \
+  "pip install -q python-docx==1.2.0 && python3 -I scripts/planning/extract_docx.py docs/architecture/AfroLandTech_SMS_2.0_Requirements_Architecture_v1.4.docx" \
+  > storage/app/private/arch.txt
 ```
+The script reports on stderr the checksum before and after, the counts (1577 paragraphs, 154 tables, 18 figures, 256 numbered sections) and any paragraph missing from the output (0). The output is git-ignored.
 Never save the `.docx` from Word or LibreOffice inside the repository. Doing so changes the checksum.

@@ -1,0 +1,744 @@
+diff --git a/planning/prompts/PROMPT_04_APPLICATION_FOUNDATION.md b/planning/prompts/PROMPT_04_APPLICATION_FOUNDATION.md
+index 656f3af..9c77a33 100644
+--- a/planning/prompts/PROMPT_04_APPLICATION_FOUNDATION.md
++++ b/planning/prompts/PROMPT_04_APPLICATION_FOUNDATION.md
+@@ -54,10 +54,11 @@ ## 4. Detailed tasks
+    - The reference ID is printed on the 500 page.
+ 7. **Reporting output skeleton.**
+    - A `ReportOutput` service with PDF and XLSX writers (libraries chosen by ADR, e.g. Browsershot or dompdf and PhpSpreadsheet or OpenSpout). Headers: user, scope, generated_at, completeness label.
+-   - A **mandatory pipeline step** interface `OutputFilter`. The suppression filter is plugged in at Prompt 34. All exports must go through this service, and an arch test forbids direct writer use in modules.
++   - A **mandatory pipeline step** interface `OutputFilter`. The suppression filter is plugged in at Prompt 34. All exports must go through this service, and an arch test forbids direct writer use in modules. Every export and download is audited (§17.4, §18.5 "audit of sensitive reads").
+ 8. **Publication store skeleton (§15.10).** A central `publications` table (type, subject, approved payload JSON, approved_by, approved_at, status) and a read-only `PublicationReader`. Public controllers may only use `PublicationReader`, enforced by an arch test.
+ 9. **Request context.** Request ID middleware, a structured JSON log channel, and log redaction for PII keys (phone, dob, names in specified fields).
+-10. **Configuration conventions.** `config/alt.php` for platform-standard values that are not prices (e.g. supported currencies, suppression threshold placeholder 5 = "suppress 1–4", segment sizes 160 and 70). Prices and fees are **never** in config files; they are DB configuration entered by AfroLandTech (Prompts 18 and 26).
++10. **Sensitive-field encryption (§18.5, SEC-01).** Encrypted casts for MFA secrets, identity documents and payment details, with keys held outside the repository and outside backups. Prompt 38 completes rotation and key management.
++11. **Configuration conventions.** `config/alt.php` for platform-standard values that are not prices (e.g. supported currencies, suppression threshold placeholder 5 = "suppress 1–4", segment sizes 160 and 70). Prices and fees are **never** in config files; they are DB configuration entered by AfroLandTech (Prompts 18 and 26).
+ 
+ ## 5. Required Claude Code agents
+ chief-architect (ADR approval), laravel-backend-engineer (lead), database-architect, security-engineer (audit and redaction review), code-reviewer.
+@@ -105,6 +106,7 @@ ## 14. Acceptance criteria
+ - AC5: The Money and rate primitives store original, rate and converted values. No floats.
+ - AC6: Friendly errors with reference IDs. No internals leak.
+ - AC7: The ReportOutput and Publication skeletons are enforced by arch tests.
++- AC8: Sensitive fields (MFA secrets, identity documents, payment details) use encrypted casts, with keys outside the repository (§18.5).
+ 
+ ## 15. Dependencies on previous prompts
+ 00–03 Passed.
+diff --git a/planning/prompts/PROMPT_05_MULTI_TENANCY.md b/planning/prompts/PROMPT_05_MULTI_TENANCY.md
+index 4065c6b..95262c3 100644
+--- a/planning/prompts/PROMPT_05_MULTI_TENANCY.md
++++ b/planning/prompts/PROMPT_05_MULTI_TENANCY.md
+@@ -23,7 +23,7 @@ ## 4. Detailed tasks
+    - Middleware for the school domain. The tenant is resolved from the authenticated user's tenant membership (Prompt 06 adds the user model), or from the request host for public school sites (Prompt 33).
+    - It sets the `tenant` connection config at runtime, purges and reconnects, and binds `CurrentTenant` in the container.
+    - It fails closed: unresolved tenant → 404/403, never a fallback DB.
+-   - Status gate: Suspended → read-only login denied (except for viewing and paying the subscription, Prompt 26 / §13.5). Archived and Deleted → denied.
++   - Status gate: Cancellation Requested → normal access (§9.10.1: access is suspended only when Cancelled takes effect). Pending Deletion → denied like Archived (§9.10.1, normal access remains suspended). Suspended → read-only login denied (except for viewing and paying the subscription, Prompt 26 / §13.5). Archived and Deleted → denied.
+ 4. **Least-privilege DB users (IR-01).** Each tenant gets its own MySQL user with privileges on its own schema only. The central app user cannot `SELECT` tenant schemas. Cross-tenant platform services connect through the resolver using the target tenant's credentials, one tenant at a time, with an audit entry for each.
+ 5. **Provisioning action (TEN-04).**
+    - `ProvisionTenantDatabase` is idempotent and resumable: create the DB and user, grant privileges, run tenant migrations, run the default seeders hook (roles and permissions come in Prompt 07; academic defaults in Prompt 15), mark ready, audit.
+diff --git a/planning/prompts/PROMPT_06_AUTHENTICATION_MFA.md b/planning/prompts/PROMPT_06_AUTHENTICATION_MFA.md
+index a537dd5..9009124 100644
+--- a/planning/prompts/PROMPT_06_AUTHENTICATION_MFA.md
++++ b/planning/prompts/PROMPT_06_AUTHENTICATION_MFA.md
+@@ -44,7 +44,7 @@ ## 4. Detailed tasks
+    - Alert to the security monitoring stub (Prompt 38) on bursts.
+ 7. **Device registration (§14.6.1, AUT-04).**
+    - On first sign-in the client generates a random installation ID (UUID v4, kept in IndexedDB/localStorage). This ID is not a secret.
+-   - The server registers it in the **central** `devices` registry: installation_id, opaque user reference (a hash of tenant and user ID, never a name), tenant, device type, OS and browser versions, PWA/browser mode, app version, first_seen, last_activity, status (Active, Blocked, Revoked) and status history.
++   - The server registers it in the **central** `devices` registry: installation_id, opaque user reference (never a name; resolvable to the user only through the school's own database, so that the audited name lookup of §14.6.1 is possible), tenant, device type, OS and browser versions, PWA/browser mode, app version, first_seen, last_activity, active days and sessions (§14.6.1), status (Active, Blocked, Revoked) and status history.
+    - Do **not** collect IMEI, serials, phone numbers, contacts or precise location.
+    - Blocked or Revoked devices are rejected at the next contact. The console comes in Prompt 30; enforcement exists now.
+ 8. **Account suspension.** Account suspension is a separate control from device blocking (§14.6.3).
+diff --git a/planning/prompts/PROMPT_07_AUTHORIZATION_DOMAINS.md b/planning/prompts/PROMPT_07_AUTHORIZATION_DOMAINS.md
+index 72e278b..4febe33 100644
+--- a/planning/prompts/PROMPT_07_AUTHORIZATION_DOMAINS.md
++++ b/planning/prompts/PROMPT_07_AUTHORIZATION_DOMAINS.md
+@@ -28,7 +28,7 @@ ## 4. Detailed tasks
+ 2. **Roles.**
+    - Platform roles from §16.1.1.
+    - Governance roles: Ministry, County Officer, DEO, Principal-reporting.
+-   - School baseline roles from §16.1 as **templates**. New custom roles start empty (least privilege, §16.2). The School Administrator template does **not** include segregated permissions (payroll, signatures, export, device revoke, holds) unless they are granted explicitly (§16.2, §11.8).
++   - School baseline roles from §16.1, plus the school-domain roles of §16.1.1 (HR Officer, Transport Coordinator/Driver, Feeding Coordinator, Welfare Lead, Guidance Counsellor, Inspection follow-up officer, Online Learning Teacher/Student), as **templates**. New custom roles start empty (least privilege, §16.2). The School Administrator template does **not** include segregated permissions (payroll, signatures, export, device revoke, holds) unless they are granted explicitly (§16.2, §11.8).
+    - Seed school role templates into each tenant at provisioning (hook from Prompt 05).
+ 3. **Assignment scope (school).**
+    - A generic `Assignment` contract and policies helper: a check passes only if the permission is held **and** an active assignment covers the record.
+@@ -41,14 +41,14 @@ ## 4. Detailed tasks
+ 4. **Geographic scope (governance, §16.4).**
+    - A `GeoScope` value from active assignments (school, district, county, national), created in Prompt 10.
+    - A query macro or scope `->withinGeoScope($user)` that is **mandatory** on all governance queries. Add an arch test: governance repositories must call it.
+-   - Export headers carry the scope.
++   - Export headers carry the scope, and exports are audited (§16.4).
+    - Acting scope requires an end date.
+ 5. **Domain separation (§16.3, D-03).**
+    - Route groups per domain with a domain middleware that rejects users not holding that domain's roles. Governance roles get 403 on every `/platform/*` route, even when the URL is typed directly.
+    - Menus are built per domain from the permissions. Menus are presentation only; the policies are the control.
+-   - The Principal domain switch is explicit and audited.
++   - The Principal domain switch is explicit and audited. No other account may hold roles in more than one domain (§16.3: "only where defined"); assignment of a second-domain role to any other account is rejected.
+ 6. **Support access (AUZ-05).** The platform permission `support.access` plus the PlatformContext API from Prompt 05. Every support read or write is audited in both the platform and tenant logs. Schools see the support access history in their audit view (UI in Prompt 12).
+-7. **Policy base classes.** `ModulePolicy` with helpers: `permits($user, $permission)`, `inScope($user, $record)`, `featureAllows($action)` (stub returning true until Prompt 08; the TODO must be tracked in the register as "wired in 08", not presented as done).
++7. **Policy base classes.** `ModulePolicy` with helpers: `permits($user, $permission)`, `inScope($user, $record)`, `featureAllows($action)` (until Prompt 08 the stub **denies** — fails closed — except for an explicit test-only allow-list, so no route is ever open because the feature check is missing (§8.7.3); the stub is tracked in the register as "wired in 08", not presented as done).
+ 8. **Livewire.** A base component trait that authorizes in `mount()` and before every action. Lock IDs (`#[Locked]`).
+ 9. **Maker-checker framework (D-60).** A reusable `ApprovalRequest` model and service: requester, approver(s), required approver permission, threshold, status, reason, and the rule that the requester can't approve their own request. Module-specific uses come later; record the list of 10 operations to wire in the register.
+ 10. **Permission matrix test.** Define `tests/Authorization/matrix.php` as role × route → expected status. A generator lists all named routes and fails if a route is missing from the matrix. Extend the matrix in every later prompt.
+diff --git a/planning/prompts/PROMPT_08_FEATURE_ACTIVATION.md b/planning/prompts/PROMPT_08_FEATURE_ACTIVATION.md
+index 78e172a..1b89383 100644
+--- a/planning/prompts/PROMPT_08_FEATURE_ACTIVATION.md
++++ b/planning/prompts/PROMPT_08_FEATURE_ACTIVATION.md
+@@ -22,13 +22,13 @@ ## 4. Detailed tasks
+ 3. **Activation states (D-66).** `tenant_feature_states`: Active, Scheduled (with activate_at/deactivate_at), Read-only, Inactive, plus a history table. Base-set features are always Active for an Active tenant; they become read-only only through tenant suspension or offboarding.
+ 4. **Controls (§8.7.2).** Actions for activate/deactivate per school, per selection of schools, or for all schools on a plan; schedule future changes; view history and adoption. Dependency blocking shows which features must be activated first.
+ 5. **Impact preview and safeguards (§8.7.4).**
+-   - Before deactivating, collect pending items from module-provided `PendingItemsProvider`s (interface now; modules implement it later). Examples: scheduled SMS, open purchase requests, unposted payroll, scheduled live classes.
++   - Before deactivating, show pending items, dependent modules and affected users (§8.7.4). Collect pending items from module-provided `PendingItemsProvider`s (interface now; modules implement it later). Examples: scheduled SMS, open purchase requests, unposted payroll, scheduled live classes.
+    - Each pending item must be completed, cancelled with a reason, or carried into Read-only.
+    - Notify the school administrators with a plain-language summary (notification through the Notification Engine; a Fake channel until Prompt 18).
+    - Audit everything. Data is never deleted.
+ 6. **Runtime evaluation.**
+    - A `FeatureGate` service with per-tenant cache (Redis, tenant-prefixed) invalidated on change.
+-   - Middleware `feature:<key>,<mode>` (mode = read|write): Read-only allows view, print and export; Inactive returns 404 or a friendly "not active" page.
++   - Middleware `feature:<key>,<mode>` (mode = read|write): Read-only allows view, print and export; Inactive returns 404 or a friendly "not active" page, keeps historical records untouched, and allows authorized export on request (§8.7.4 table).
+    - Wire `featureAllows()` into the policy base from Prompt 07, replacing the stub.
+    - Livewire components declare their feature key.
+ 7. **Background jobs.** A `FeatureAwareJob` contract: the scheduler and queue skip or refuse jobs whose feature is inactive for that tenant. Read-only keeps only retention and export jobs (§8.7.4).
+@@ -67,7 +67,7 @@ ## 12. Automated tests
+ - Read-only permits view, export and print only.
+ - Dependency blocks activation.
+ - Scheduled activation fires at its time (time travel).
+-- Deactivation keeps all rows (count before = after).
++- Deactivation keeps all rows (count before = after); reactivation restores full use of the preserved data (§8.7.4).
+ - Base set can't be deactivated.
+ - Inactive feature jobs don't run.
+ - Cache invalidation.
+diff --git a/planning/prompts/PROMPT_10_GEOGRAPHIC_REGISTRIES.md b/planning/prompts/PROMPT_10_GEOGRAPHIC_REGISTRIES.md
+index 05e7d27..a87ed8e 100644
+--- a/planning/prompts/PROMPT_10_GEOGRAPHIC_REGISTRIES.md
++++ b/planning/prompts/PROMPT_10_GEOGRAPHIC_REGISTRIES.md
+@@ -23,6 +23,7 @@ ## 4. Detailed tasks
+ 3. **Districts.**
+    - `districts`: code CHAR(5) UNIQUE = county code + 3-digit sequence from a per-county counter.
+    - Refuse sequence ≥ 100 (D-52). Warn when a county reaches 90 districts.
++   - Warn as any parent approaches its limit (§8.5): 99 counties, 99 districts per county, 999 schools per district. Refuse a county code beyond 99 and a school sequence beyond 999.
+    - Name is editable through an audited action; the code never changes.
+ 4. **Schools registry.**
+    - `schools`: code CHAR(8) UNIQUE = district code + 3-digit sequence from a per-district counter (max 999).
+@@ -77,7 +78,7 @@ ## 11. Tenant isolation requirements
+ 
+ ## 12. Automated tests
+ - Concurrency: 50 parallel school creations in one district produce 50 unique sequential codes. The same applies to districts (§33.6).
+-- The 100th district in a county is refused (§33.6, D-52).
++- The 100th district in a county is refused (§33.6, D-52). The 100th county and the 1000th school in a district are refused, and the near-limit warnings fire.
+ - Leading zeros are preserved ("06", "06001", "06001001").
+ - Prefix mismatch is rejected.
+ - Deactivation keeps the code, and the counter never moves backwards.
+diff --git a/planning/prompts/PROMPT_11_BACKUP_MONITORING_BASELINE.md b/planning/prompts/PROMPT_11_BACKUP_MONITORING_BASELINE.md
+index 8124593..66279d5 100644
+--- a/planning/prompts/PROMPT_11_BACKUP_MONITORING_BASELINE.md
++++ b/planning/prompts/PROMPT_11_BACKUP_MONITORING_BASELINE.md
+@@ -21,7 +21,8 @@ ## 4. Detailed tasks
+    - Retention: 14 daily, 8 weekly, 12 monthly.
+    - A central backup before every deployment that changes structure.
+    - Record each run (DB, size, duration, checksum, status) in central `backup_runs`.
+-   - A tenant-level backup reuses the **tenant export pipeline** (Prompt 13 adds the UI and approvals; build the pipeline core here).
++   - Frequency, retention and storage destination are operational configuration, never hard-coded in application logic (§19 "Operational configuration"). The values above are the §19.3 initial targets.
++   - A tenant-level backup reuses the **tenant export pipeline** (Prompt 13 adds the UI and approvals; build the pipeline core here). No manual export trigger is exposed until Prompt 13 adds the two-person approval (D-45); only scheduled runs exist in this prompt.
+ 3. **Encryption and off-server copy.** Encrypt before data leaves the host. Locally, use a second container or volume to simulate the "separate provider". In production the destination is chosen by AfroLandTech (EV-20).
+ 4. **Restore procedures.**
+    - `backup:restore-tenant {tenant} {point-in-time?}` restores into an **isolated** database or container, never over the live one, unless the runbook's authorized restore step is followed.
+diff --git a/planning/prompts/PROMPT_12_PLATFORM_ONBOARDING.md b/planning/prompts/PROMPT_12_PLATFORM_ONBOARDING.md
+index aa6a72e..ff83528 100644
+--- a/planning/prompts/PROMPT_12_PLATFORM_ONBOARDING.md
++++ b/planning/prompts/PROMPT_12_PLATFORM_ONBOARDING.md
+@@ -25,18 +25,20 @@ ## 4. Detailed tasks
+    3. seed role templates (Prompt 07)
+    4. apply plan entitlements and the base feature set (Prompt 08)
+    5. set default currency config (operating currency choice; LRD/USD supported, §10.6.2) and document-numbering defaults (patterns; the module comes in Prompt 27)
+-   6. initialise the Student ID sequence table (Prompt 16 consumes it)
+-   7. create the setup checklist (Prompt 09)
+-   8. create the unpublished public profile draft (Prompt 33 consumes it)
+-   9. initial SMS allocation (Prompt 18; until then record a pending allocation instruction)
+-   10. create the first School Administrator account with forced MFA enrolment and an invitation link (email/SMS via the Notification Engine; Fake until Prompt 18)
+-   11. audit the whole run
++   6. default academic-structure configuration (§9.9), through a hook; Prompt 15 supplies the content. Until then, record a pending step and never invent a structure.
++   7. initialise the Student ID sequence table (Prompt 16 consumes it)
++   8. create the setup checklist (Prompt 09)
++   9. create the unpublished public profile draft (Prompt 33 consumes it)
++   10. initial SMS allocation (Prompt 18; until then record a pending allocation instruction)
++   11. create the first School Administrator account with forced MFA enrolment and an invitation link (email/SMS via the Notification Engine; Fake until Prompt 18)
++   12. audit the whole run
+ 
+    Grading and promotion rules: provisioning **does not** create them. It marks the setup checklist item "Approve grading & promotion rules" as required before results can be finalized (§9.9, §10.4.8, enforced in Prompt 22).
+ 5. **Platform console.**
+    - School list with search and filters: county, district, category, level, tenant status, subscription status.
+    - Aggregate counts: schools, estimated enrolment, actual active students (aggregated later), PWA adoption (later), SMS usage (later). Use placeholders that say "available after Prompt NN", never fake numbers.
+    - Tenant detail page: lifecycle status, databases, features, audit history, support access log.
++   - Plans, platform configuration (global defaults), monitoring views (uptime, errors, per-school DB health and capacity) and the platform-level audit of cross-tenant administrative actions (§8.2, PLT-01).
+ 6. **Support access UI.** Platform users with `support.access` start a time-limited support session for a school with a mandatory reason. The school sees the support log in its own audit view (§8.4: "Support access only, audited").
+ 7. **School side.**
+    - "School profile" page (read-only view of the central profile; §8.5 source of truth) and a change-request form (e.g. new Principal). AfroLandTech applies changes through an audited workflow.
+diff --git a/planning/prompts/PROMPT_14_SCHOOL_NETWORK_MAP.md b/planning/prompts/PROMPT_14_SCHOOL_NETWORK_MAP.md
+index c0ee4d9..f946aaf 100644
+--- a/planning/prompts/PROMPT_14_SCHOOL_NETWORK_MAP.md
++++ b/planning/prompts/PROMPT_14_SCHOOL_NETWORK_MAP.md
+@@ -30,7 +30,7 @@ ## 4. Detailed tasks
+    - Pin the TileServer GL (or equivalent) image version.
+    - Mount `storage/maps/<release>/` read-only.
+    - No DB network (network `tiles` only), no secrets, `read_only: true`, `cap_drop: ALL`, `no-new-privileges`, and limits of about 0.5 CPU / 512 MB as a starting target to measure.
+-   - Health check, restart policy and bounded log rotation.
++   - Health check, restart policy and bounded log rotation. Register tile container health and latency with the Prompt 11 monitoring (§18.8, §19.2.4).
+    - Exposed only through Nginx at `/tiles/` (locally) or `maps.<domain>` (production, decided in Prompt 43).
+ 5. **Tile releases (D-62).**
+    - `infra/maps/README.md` describes preparing MBTiles off-server (for example from a Liberia OSM extract using planetiler or tilemaker, done on a workstation, never on production).
+@@ -45,7 +45,7 @@ ## 4. Detailed tasks
+ 
+    The full registry is never sent to the browser.
+ 7. **Map UI.**
+-   - A MapLibre GL JS component with clustering at low zoom, debounced search and filters (county, district, category, level, onboarding status, tenant status, verification status), and a detail panel with role-minimal fields.
++   - A MapLibre GL JS component with clustering at low zoom, debounced search and filters (county, district, category, level, onboarding status, tenant status, verification status), a detail panel with role-minimal fields, and navigation to an authorized school profile (§8.8.1).
+    - A searchable list or table alternative is always available.
+    - "Map unavailable" fallback if tiles fail to load.
+    - Visible OSM attribution.
+@@ -105,7 +105,7 @@ ## 16. Conditions before proceeding
+ None. EV-12 and EV-13 are tracked.
+ 
+ ## 17. Documentation updates
+-Mapping doc, licences doc, a maps runbook (release update and rollback), CHANGELOG and the register.
++Mapping doc, licences doc, a maps runbook covering deployment, HTTPS/reverse proxy, firewall boundaries, resource limits, monitoring, health checks, data updates, backup and rollback, and incident handling (§8.8.5), CHANGELOG and the register.
+ 
+ ## 18. Final report requirements
+ Protocol section D, plus container resource measurements.
+diff --git a/planning/prompts/PROMPT_17_CLASSES_TIMETABLE_STAFF.md b/planning/prompts/PROMPT_17_CLASSES_TIMETABLE_STAFF.md
+index c10ea9e..d0b59be 100644
+--- a/planning/prompts/PROMPT_17_CLASSES_TIMETABLE_STAFF.md
++++ b/planning/prompts/PROMPT_17_CLASSES_TIMETABLE_STAFF.md
+@@ -16,7 +16,7 @@ ## 3. Implementation objectives
+ - Sponsor and assignment scopes feed the authorization framework.
+ 
+ ## 4. Detailed tasks
+-1. **Staff (HR base, §10.10 rows 1–4).**
++1. **Staff (HR base, §10.10 rows 1, 2 and 4; qualifications, contracts and employment history follow in Prompt 25 per §27 Phase 3).**
+    - Staff profile, photo, contacts, emergency contact.
+    - Employee number: school-configured pattern, server-generated from a counter, never reused.
+    - Employment type: full-time, part-time, volunteer, government-paid.
+@@ -38,7 +38,7 @@ ## 4. Detailed tasks
+    - Sponsorship grants **no** grade entry or edit rights for subjects the sponsor doesn't teach.
+ 8. **Scope evaluators.** Wire the class-subject and sponsor evaluators (Prompt 07) to these tables. Add authorization matrix rows for the grade-sheet routes as stubs. The routes come in Prompt 21, but the policy tests can start now using policy-level tests.
+ 9. **Audit.** Every assignment change is audited. Sponsor report actions are audited later (Prompt 21).
+-10. **Phase 1 exit scenario test.** Onboard a pilot school (Prompt 12), verify its location (Prompt 14), configure the structure (Prompt 15), add staff, classes, subjects, assignments and sponsors, and register learners with correct IDs (Prompt 16). Write `docs/evidence/PHASE_1_EXIT.md` and have chief-architect sign off.
++10. **Phase 1 exit scenario test.** Onboard a test pilot school (Prompt 12). No real school is onboarded before the §33.6 must-pass list is green (Prompt 41). verify its location (Prompt 14), configure the structure (Prompt 15), add staff, classes, subjects, assignments and sponsors, and register learners with correct IDs (Prompt 16). Write `docs/evidence/PHASE_1_EXIT.md` and have chief-architect sign off.
+ 
+ ## 5. Required Claude Code agents
+ laravel-backend-engineer (lead), academic-rules-specialist, identity-access-specialist (scope wiring), livewire-frontend-engineer, qa-automation-engineer, code-reviewer.
+diff --git a/planning/prompts/PROMPT_18_NOTIFICATION_ENGINE_SMS.md b/planning/prompts/PROMPT_18_NOTIFICATION_ENGINE_SMS.md
+index c5f70a3..ca8c5cb 100644
+--- a/planning/prompts/PROMPT_18_NOTIFICATION_ENGINE_SMS.md
++++ b/planning/prompts/PROMPT_18_NOTIFICATION_ENGINE_SMS.md
+@@ -24,9 +24,10 @@ ## 4. Detailed tasks
+    - Email: Laravel mail through SMTP; Mailpit in dev.
+    - Web push: VAPID keys from secrets. The PWA subscription endpoint stores subscriptions. Delivery is completed in Prompt 30, but the adapter exists now.
+ 3. **Queues.** A per-channel queue (`notifications`), retries with backoff, a dead-letter list visible to the sender ("failed SMS handling", §12.3). Delivery status per recipient, channel and attempt (Queued, Sent, Delivered, Failed) with timestamps. Provider delivery-report webhook handler with signature verification, once the provider is known.
+-4. **SMS capabilities (§12.3).** Individual, bulk, class (all guardians of a class), grade/level, parent/teacher/staff/school-wide, emergency, scheduled, templates, queues, tracking, failed handling, history (tenant `sms_messages` and `sms_recipients`), usage tracking, and reporting by module and date. Bulk and school-wide sending needs specific permissions (§12.5 school view).
++4. **SMS capabilities (§12.3).** Individual, bulk, class (all guardians of a class), grade/level, parent/teacher/staff/school-wide, emergency, scheduled, templates, queues, tracking, failed handling, history (tenant `sms_messages` and `sms_recipients`), usage tracking, and reporting of volume, cost and delivery rate by module and date (§12.3). Bulk and school-wide sending needs specific permissions (§12.5 school view).
+ 5. **SMS credit ledger (central, §12.5).**
+    - `sms_credit_ledger` (append-only) with entry types: plan_allocation, topup_allocation, adjustment (+/−, reason mandatory), consumption, refund, reservation and release (or implement reservations in a separate `sms_reservations` table and record consumption on send; document the choice in ADR 0015), emergency_use, emergency_recovery.
++   - Plan allocation entries are created automatically each billing cycle where the school's plan includes credits (§12.5, §13.5). The billing-cycle trigger arrives with Prompt 26; until then plan allocations are entered by an authorized platform administrator.
+    - **No expiry entry type** (D-29). Add a test that the enum has no expiry value.
+    - Ledger rows hold quantities only, never message content.
+    - Balance = SUM. Add a materialised balance cache table only if needed, reconciled nightly.
+@@ -49,7 +50,7 @@ ## 4. Detailed tasks
+    - School: own balance, usage by module, user and date, allocation history, low-balance alert config. The school can't change its balance.
+    - The initial SMS allocation at provisioning (Prompt 12 pending instruction) is now executed.
+ 9. **Governance SMS.** SMS sent to governance users is charged to an AfroLandTech platform allocation, not the school (§12.6).
+-10. **Wire existing callers.** Auth resets and MFA SMS fallback (Prompt 06), provisioning invitations (Prompt 12), lifecycle notices (Prompt 13) and feature notices (Prompt 08) move from the Fake channel to the engine.
++10. **Wire existing callers.** Auth resets and MFA SMS fallback (Prompt 06), provisioning invitations and onboarding status notices (Prompt 12), lifecycle and manual-export notices (Prompt 13), feature notices (Prompt 08) and possible-duplicate review requests to identity reviewers (Prompt 16, §12.6) move from the Fake channel to the engine.
+ 11. **Feature keys.** SMS sending, Emergency SMS and Parent grade-change SMS are separate capabilities.
+ 
+ ## 5. Required Claude Code agents
+diff --git a/planning/prompts/PROMPT_20_ASSESSMENT.md b/planning/prompts/PROMPT_20_ASSESSMENT.md
+index 673be10..57371c0 100644
+--- a/planning/prompts/PROMPT_20_ASSESSMENT.md
++++ b/planning/prompts/PROMPT_20_ASSESSMENT.md
+@@ -21,7 +21,7 @@ ## 4. Detailed tasks
+    - Draft is editable only by the entering teacher. Submitted is locked to the teacher.
+    - If the school enables review, a reviewer marks Reviewed. Finalize (authorized role) locks the grade.
+    - The first grade locks the structure.
+-2. **Semester final exam entry.** The same workflow against the `final_examinations` entity (Prompt 15). It is never modelled as a period.
++2. **Semester final exam scheduling and entry.** Examination Management covers scheduling of the semester final examination (§10.4 module table; depends on Timetable and Class-Subject, §21) and grade entry with the same workflow against the `final_examinations` entity (Prompt 15). It is never modelled as a period.
+ 3. **Status model and corrections.**
+    - `grade_records` (period or exam type, value, status, version).
+    - Any change after Draft creates an append-only `grade_changes` row: previous and new value, status at change, user, time, reason (mandatory), optional reason category, approval reference where required, and a parent-facing explanation for finalized grades. It also emits a `GradeChanged` event; Prompt 21 implements the alerts and recalculations.
+@@ -30,8 +30,8 @@ ## 4. Detailed tasks
+    - Whitelisted grammar: numbers, + − × ÷, parentheses, `min`, `max`, `round(x, n)`, `avg(...)`, and variables `P1..Pn` (periods of the semester in order), `PERIOD_AVG`, `EXAM`, `SEM1`, `SEM2`.
+    - Parse to an AST and evaluate with decimal arithmetic. Rounding is configurable.
+    - No `eval` and no PHP function calls.
+-   - Rule sets: `grading_formulas` (semester formula, annual formula; per level, per academic year; version; status Draft → Approved; approved_by/at). Changing one for an in-progress year after results exist goes through the structure-correction-style workflow (§10.4.3).
+-   - Golden tests: School A `((P1+P2+P3)/3)+(EXAM/2)` and the School B weighting examples.
++   - Rule sets: `grading_formulas` (semester formula, annual formula; per level, per academic year; version; status Draft → Approved; approved_by/at). Changing one for an in-progress year after results exist goes through the structure-correction-style workflow (§10.4.3). Creating or changing formulas, scales and components requires the "manage academic rules" permission. Every change records the previous and new rule, user, time and reason, and produces a new version (§10.4.8, §16.2).
++   - Golden tests: School A `((P1+P2+P3)/3)+(EXAM/2)` exactly as written in §10.4.3. The document gives no numbers for School B's weighting, so any School-B-style weighting is a test-only fixture labelled as such. The illustrative averages in §10.4.4.B are not golden data.
+    - Optional AfroLandTech starter templates are copied as drafts and never auto-applied.
+ 5. **Grade scales and remarks.** Grade boundaries and remark bands per level (configurable). No Liberia-wide default is imposed.
+ 6. **Result calculation service.** Calculates semester results, annual results, subject averages and the overall average **only from Finalized grades**. Stores the calculated values with the formula version used. Recalculates on `GradeChanged` for finalized grades. Financial category is never an input (arch test: the Results module can't import Finance).
+@@ -44,7 +44,7 @@ ## 4. Detailed tasks
+    - Per descriptive level: descriptor scale (e.g. Exceeding/Meeting/Developing/Beginning), learning domains or competencies, a descriptor per domain per period, and teacher comments.
+    - No numeric calculation. Promotion is by approved decision (Prompt 22). Report-card template support comes in Prompt 21.
+    - Numeric and descriptive levels coexist.
+-9. **Offline compatibility.** Expose a grade sync endpoint for Drafts with idempotency, used by Prompt 30. Offline grades are Drafts until the server accepts them. If the server value is already finalized or changed, the server wins, and the discard is logged in the grade audit and the teacher is notified (§14.3.4). Implement the rule now.
++9. **Offline compatibility.** Expose a grade sync endpoint for period-grade Drafts (§14.2 lists period/term grade entry as the offline-suitable grade function) with idempotency, used by Prompt 30. Offline grades are Drafts until the server accepts them. If the server value is already finalized or changed, the server wins, and the discard is logged in the grade audit and the teacher is notified (§14.3.4). Implement the rule now.
+ 
+ ## 5. Required Claude Code agents
+ academic-rules-specialist (lead), laravel-backend-engineer, livewire-frontend-engineer, security-engineer (formula engine review), code-reviewer.
+diff --git a/planning/prompts/PROMPT_21_RESULTS_GRADE_SHEETS.md b/planning/prompts/PROMPT_21_RESULTS_GRADE_SHEETS.md
+index b5fe2e5..319d83b 100644
+--- a/planning/prompts/PROMPT_21_RESULTS_GRADE_SHEETS.md
++++ b/planning/prompts/PROMPT_21_RESULTS_GRADE_SHEETS.md
+@@ -34,7 +34,7 @@ ## 4. Detailed tasks
+    - Policies combine permission AND assignment (subject teacher, primary sponsor, assistant grants, admin role).
+    - Checked for view, compile, print and download, **including inside the queued PDF job** (re-authorize the requesting user when the job runs).
+    - Assistant permissions are honoured per report type and action.
+-   - Audit every view, compile, print and download by sponsors and assistants (user, class, report type, year/period, time).
++   - Audit every view, compile, print and download by sponsors and assistants (user, class, report type, year/period, time), and every export and download by any user (§18.5).
+ 7. **Ranking (§10.4.5).** Config: enabled/disabled, scope (class by default), tie method (shared rank with gap, or shared rank without gap). Calculated from finalized overall results only. The periodic sheet shows the current rank; the final sheet shows the yearly rank. When disabled, rank never appears.
+ 8. **Grade change alerts (§10.4.9).**
+    - Listen to `GradeChanged` for non-Draft changes. Record all the required fields, including dependent recalculations (semester, yearly, rank, promotion).
+diff --git a/planning/prompts/PROMPT_22_PROMOTION_GRADUATION.md b/planning/prompts/PROMPT_22_PROMOTION_GRADUATION.md
+index 1cf4e4d..c0d3d30 100644
+--- a/planning/prompts/PROMPT_22_PROMOTION_GRADUATION.md
++++ b/planning/prompts/PROMPT_22_PROMOTION_GRADUATION.md
+@@ -28,7 +28,7 @@ ## 4. Detailed tasks
+    - Configurable steps (e.g. Class Sponsor review → Principal approval), each audited.
+    - Bulk approval of the class list.
+    - Individual overrides need a mandatory reason, and the calculated outcome is retained alongside the override.
+-   - Approved outcomes lock and change only through the controlled correction workflow (a D-60 item).
++   - Approved outcomes lock and change only through the controlled correction workflow of §9.11.5 (request, authorization, audit of before/after; §10.4.8).
+    - Rule changes create a new version going forward and never alter approved outcomes.
+ 6. **Vacation school.**
+    - Required → the failed subjects are listed → vacation school grade entry per listed subject (separate result type linked to the yearly result) → re-evaluation using the school's vacation-school pass mark and rule → Promoted after Vacation School, or Repeat Class.
+@@ -36,7 +36,7 @@ ## 4. Detailed tasks
+ 7. **Descriptive levels.** Promotion by approved teacher/Principal decision through the same approval workflow, with no numeric rules.
+ 8. **Next-year effects.** Approved outcomes drive next-year enrollment proposals (promote to next class level, repeat, etc.). Approved outcomes appear on Final Yearly sheets (Prompt 21 placeholder replaced).
+ 9. **Over-age, re-entry and alternative pathways.** Placement by the school's approved placement decision with a recorded reason. Never blocked by age. Over-age is a reporting attribute only. Alternative education follows its own level rules.
+-10. **History and reports.** Promotion history per learner, including repetition across schools via the Learner ID. Only the outcome history fields are shared, through the Learner Identity registry's registration history; never grades. If cross-school repetition history needs more than the registry holds, record an open question instead of centralizing data. Reports: by class, level and outcome; repetition; vacation school.
++10. **History and reports.** Promotion history per learner within the school. Cross-school repetition history via the Learner ID (§10.4.13) is not built by adding outcome fields to the Learner Identity Registry, whose fields are fixed by §10.2.2.A. Its data source is an open question for AfroLandTech; until it is answered, the report shows this school's history only and says so. Reports: by class, level and outcome; repetition; vacation school.
+ 11. **Graduation (§10.4.10).**
+     - Graduating classes come from the `is_graduating` flag.
+     - Requirements per graduating class: the Graduated (or equivalent) outcome, no outstanding failed core subjects or completed vacation school if required, optional manual clearance items, and optional minimum attendance.
+diff --git a/planning/prompts/PROMPT_23_SCHOOL_FINANCE.md b/planning/prompts/PROMPT_23_SCHOOL_FINANCE.md
+index 84924f3..1263907 100644
+--- a/planning/prompts/PROMPT_23_SCHOOL_FINANCE.md
++++ b/planning/prompts/PROMPT_23_SCHOOL_FINANCE.md
+@@ -9,7 +9,7 @@ ## 2. Architecture sections to review
+ ## 3. Implementation objectives
+ - Accurate, auditable school billing in two currencies.
+ - Category treatments are applied at invoicing, never by editing totals.
+-- Every monetary record keeps the original amount, currency and the rate applied.
++- Every monetary record keeps the original amount, currency, the rate applied (reference and value) where a conversion occurred, and the converted amount in the operating currency on that date (§10.6.2).
+ - Rates are never edited once used.
+ - Category is never an academic input.
+ 
+@@ -29,7 +29,7 @@ ## 4. Detailed tasks
+    - Assignment: one category per student per year, changeable at a period boundary with permission, effective date, reason and optional approval. Audited. Never retroactive unless an authorized adjustment is made.
+    - Ward links to a staff record and relationship. If that staff member leaves, the student is flagged for review and not changed automatically.
+    - Renewal and end dates are recorded but not evaluated automatically.
+-   - **Visibility:** finance roles and authorized administrators only. Never on grade sheets, report cards, transcripts, ID cards or portals. Never an input to any academic module. Enforce with an arch test and a UI test.
++   - **Visibility:** finance roles and authorized administrators only. Never on grade sheets, report cards, transcripts, ID cards or portals. Never an input to grading, ranking, promotion, attendance, timetabling, document eligibility or portal access (§10.6.1), and never an input to any academic module. A category never creates a balance or a hold by itself. Enforce with an arch test and a UI test.
+ 4. **Billing.**
+    - Invoice generation per student per billing run (period or year), as a queued `billing` job.
+    - Each invoice line stores gross amount, category adjustment and net amount, plus currency.
+@@ -40,9 +40,9 @@ ## 4. Detailed tasks
+    - Recorded by the school (cash, bank, mobile money as a **method label**; the school receives the money itself; AfroLandTech doesn't collect school fees, §10.6.7).
+    - Cross-currency: for a USD invoice paid in LRD, store the LRD tendered and the USD credited at the rate in effect, and show both plus the rate on the receipt.
+    - Split payment: two payment lines on one receipt.
+-   - Partial payments and allocation to invoices (oldest first unless the bursar chooses otherwise; record the choice).
++   - Partial payments and allocation to invoices. The document does not fix a default allocation order: record the bursar's choice on every payment; any default (e.g. oldest first) is an implementation recommendation in an ADR, not a product rule (open question raised in Prompt 01).
+    - Receipts are numbered server-side (pattern) and never reused.
+-   - Payment reversal by an authorized role with a reason (maker-checker above the threshold set in Prompt 24).
++   - Payment reversal by an authorized role with a reason. Maker-checker above a school threshold is an implementation recommendation (ADR): D-60/§18.5 names "school payments above a threshold", which §10.6.4 applies to expenditure payments (open question raised in Prompt 01).
+ 6. **Income and expenditure (basic records).** Non-tuition income (donations, other fees) and expenditure entries with categories, supporting documents (FileStore), currency and rate fields. Prompt 24 extends these with funds, budgets and accounting postings; design the posting hook interface now.
+ 7. **Statements and reports.** Student financial statement; outstanding balances and aging; income and expenditure; scholarship, waiver and ward value (gross vs net); currency and exchange-rate reports with totals in the operating currency **and by original currency** for daily cash reconciliation (cashiers hold LRD and USD separately).
+ 8. **Parent view hook.** A read-only balance and statement API for the Parent Portal (Prompt 29).
+diff --git a/planning/prompts/PROMPT_24_FUNDS_BUDGETS_ACCOUNTING.md b/planning/prompts/PROMPT_24_FUNDS_BUDGETS_ACCOUNTING.md
+index a666c62..f1016d1 100644
+--- a/planning/prompts/PROMPT_24_FUNDS_BUDGETS_ACCOUNTING.md
++++ b/planning/prompts/PROMPT_24_FUNDS_BUDGETS_ACCOUNTING.md
+@@ -69,6 +69,7 @@ ## 9. Database changes
+ 
+ ## 10. Security requirements
+ - Maker-checker for restricted fund transfers and payments above the threshold (D-60).
++- Every budget, approval, commitment and payment action is audited (§10.6.4).
+ - Supplier payment details restricted.
+ - Postings append-only.
+ - The D-71 separation is enforced by an arch test.
+diff --git a/planning/prompts/PROMPT_25_HR_PAYROLL.md b/planning/prompts/PROMPT_25_HR_PAYROLL.md
+index be322e6..15cc38c 100644
+--- a/planning/prompts/PROMPT_25_HR_PAYROLL.md
++++ b/planning/prompts/PROMPT_25_HR_PAYROLL.md
+@@ -19,7 +19,7 @@ ## 4. Detailed tasks
+    - Teaching assignments (links to Prompt 17).
+    - Workload: periods per week from the timetable, number of classes, subjects and students, sponsor duties. Workload report by teacher, department and school, with school-set threshold warnings.
+    - Leave types, requests, approval, balances (where entitlements are used) and a leave calendar.
+-   - Internal transfers. Leaving to another school is a separation reason.
++   - Transfers: internal moves between departments or positions, and leaving to another school (§10.10 Transfers row).
+    - Training and professional development.
+    - Performance appraisals (school-chosen rating scale).
+    - **Disciplinary records:** restricted permission; designated HR or Principal roles only; **every read audited**.
+@@ -30,6 +30,7 @@ ## 4. Detailed tasks
+    - Allowance types (transport, housing, responsibility, e.g. a Class Sponsor allowance).
+    - Salary currency per staff member: LRD, USD or split.
+    - Payslip template and approval roles.
++   - Optional: pay per period or per hour taught for part-time teachers, with quantities entered manually (§11.8 optional features).
+ 3. **Deduction rules (§11.8 table).**
+    - Name and description; calculation (fixed amount in a stated currency, or a percentage of a defined base such as basic or gross); applies to individuals and/or staff categories; effective date, optional end date, frequency (every period, specific months, N installments); mandatory or optional (optional only for enrolled staff).
+    - Every change to a rule or an individual's deduction is audited with previous and new values, user, time and reason, and applies from its effective date. It never alters locked periods.
+@@ -44,12 +45,12 @@ ## 4. Detailed tasks
+    - Payslips issued → Period Locked.
+    - A locked period is immutable. Corrections are adjustments in a later period referencing the original.
+    - Approved payroll posts as expenditure with balanced postings (Prompt 24 hook).
+-6. **Payslips.** PDFs with a gross-to-net breakdown (gross, each allowance, each deduction by name, net) in the salary currency or currencies. Staff see only their own payslips in the Teacher Portal where enabled (Prompt 29 surfaces them; the API comes now). Notification "payslip available" through the engine (in-app/email; SMS only if the school opts in).
++6. **Payslips.** PDFs with a gross-to-net breakdown (gross, each allowance, each deduction by name, net) in the salary currency or currencies. Staff see only their own payslips in the Teacher Portal where enabled (Prompt 29 surfaces them; the API comes now). Notification "payslip available" through the engine (in-app/email; SMS only if the school opts in), and an approval-pending notice to approvers (§11.8).
+ 7. **Reports.** Monthly payroll register; allowances and deductions summary by rule; outstanding advances; payment list by method and currency; staff payroll history; HR reports (workload, leave, qualifications).
+ 8. **Permissions.**
+    - Separate permission sets: payroll processing, payroll configuration, and payroll reports.
+    - The general Finance and School Administrator roles **don't** include payroll unless explicitly granted.
+-   - Payroll data is excluded from cross-tenant analytics (flag the tables for Prompt 34/37).
++   - Payroll data and HR data (especially disciplinary and performance records) are excluded from cross-tenant analytics; governance reporting uses only aggregate staff indicators (§10.10 Rules). Flag the tables for Prompt 34/37.
+    - AfroLandTech support access to payroll is audited.
+ 9. **Feature keys:** hr.extended, payroll (with dependencies HR + Expenditure + Currency).
+ 
+diff --git a/planning/prompts/PROMPT_26_SUBSCRIPTION_BILLING.md b/planning/prompts/PROMPT_26_SUBSCRIPTION_BILLING.md
+index 24dc54e..55796db 100644
+--- a/planning/prompts/PROMPT_26_SUBSCRIPTION_BILLING.md
++++ b/planning/prompts/PROMPT_26_SUBSCRIPTION_BILLING.md
+@@ -22,7 +22,7 @@ ## 3. Implementation objectives
+ 
+ ## 4. Detailed tasks
+ 1. **Configuration (central, AfroLandTech management only).**
+-   - Plans and per-school or tier rates; billing currency (default USD; another currency only by a recorded decision); frequency; billing period dates; eligibility rules (default D-67); optional pro-rating flag (default off).
++   - Plans and per-school or tier rates; billing currency (default USD; another currency only by a recorded decision); frequency; billing period dates; eligibility rules (default D-67); discounts and penalties (§13.5; configuration only, never invented); optional pro-rating flag (default off).
+    - A billing run is refused while no rate is configured, with a clear message.
+    - AfroLandTech exchange rates are a separate insert-only table (LRD↔USD) entered by an authorized finance user.
+ 2. **Billing run.**
+@@ -32,6 +32,7 @@ ## 4. Detailed tasks
+    - Students admitted after the snapshot are charged from the next period (unless pro-rating is configured). Students who leave after the snapshot keep that period's charge.
+    - Graduates are excluded from later runs (Prompt 22 status).
+ 3. **Payments.**
++   - Payment requests: AfroLandTech requests payment for outstanding charges (§13.2).
+    - Individual: a student, parent or guardian, or an authorized school representative initiates a payment for one charge.
+    - Bulk: an authorized school user selects students. The screen shows each student's charge and the total. **The selection order is stored** with the payment request.
+    - Payment record: total, currency, rate where LRD (LRD received, rate reference and value, USD credited), payment reference, provider transaction ID, channel, date, payer, initiator, verification status and method. Statuses: Pending, Successful, Failed, Reversed, Refunded, Partially Allocated.
+@@ -49,7 +50,7 @@ ## 4. Detailed tasks
+    - Investigation queues.
+    - Authorized allocation or refund of unallocated funds.
+    - Provider statement import (CSV) and matching against central records and allocations.
+-   - Settlement records (to the AfroLandTech account).
++   - Settlement records (to the AfroLandTech account). Subscription money is never deposited into a school's ordinary fee account unless an explicitly approved collection arrangement exists, which keeps ownership, settlement and reconciliation records (§13.10).
+    - Refunds and reversals are maker-checker.
+    - Downloadable and printable receipts. AfroLandTech issues its official receipt only after verification.
+ 7. **Mobile Money adapter (D-33).**
+@@ -69,7 +70,7 @@ ## 4. Detailed tasks
+     - Restore on payment.
+ 12. **Notifications (§12.6):** charges generated, payment received and verified, payment failed, allocation completed, unallocated funds, suspension warnings.
+ 13. **Reports.** Platform: by school, student, period, channel, outstanding, unallocated, reconciliation status. School view: its own.
+-14. **Retention.** Subscription records are Category 2 and are never deleted (EV-17).
++14. **Retention.** Subscription records are Category 2, kept for at least the accounting retention period AfroLandTech's accountant confirms; interim: never deleted (§9.10.6 row 4, EV-17).
+ 15. **Phase 3 exit.** E2E: billing run → bulk payment with excess → manual verification by two users → allocation → school copy synced → D-71 entry linked without duplication → reports reconcile. Plus the Prompt 23–25 scenarios. Write `docs/evidence/PHASE_3_EXIT.md`.
+ 
+ ## 5. Required Claude Code agents
+@@ -127,7 +128,7 @@ ## 14. Acceptance criteria
+ - AC6: **Phase 3 exit** evidence signed off.
+ 
+ ## 15. Dependencies on previous prompts
+-16, 18, 22, 23, 24 Passed.
++16, 18, 22, 23, 24, 25 Passed (the Phase 3 exit includes the Prompt 23–25 scenarios).
+ 
+ ## 16. Conditions before proceeding
+ None. EV-09 and EV-11 are open with safe interim behaviour.
+diff --git a/planning/prompts/PROMPT_27_ACADEMIC_DOCUMENTS.md b/planning/prompts/PROMPT_27_ACADEMIC_DOCUMENTS.md
+index ad58c71..088ac6a 100644
+--- a/planning/prompts/PROMPT_27_ACADEMIC_DOCUMENTS.md
++++ b/planning/prompts/PROMPT_27_ACADEMIC_DOCUMENTS.md
+@@ -27,7 +27,7 @@ ## 4. Detailed tasks
+    - Signatories have titles and signature images with effective dates. **Signature and seal images are usable only inside rendering, never downloadable**, and are managed with a segregated permission.
+ 2. **Numbering.** A per-type school pattern (prefix, type code, academic year, running sequence, e.g. `SCH-TR-2026-00045`), assigned by the server at issuance under a row lock. Never reused; voided numbers stay in the registry with a reason. Never offline.
+ 3. **Expanded document set (§10.4.10 Version 1.3 table).** Report cards (Periodic, Final Yearly; from Prompt 21), academic transcript (finalized yearly results, vacation results per school config), letter of recommendation (authored; can be marked confidential), character/reference letter, transfer certificate (Prompt 28 calls it), enrollment certificate, attendance certificate (summary for a stated period), leaving certificate, examination statement, admission letter (Prompt 16 offers), graduation certificate/diploma (Prompt 22 graduates; batch generation as a tenant-aware job), clearance document, and other school-defined records. The school activates the types it issues.
+-4. **Approvals.** Defaults per the table, e.g. transcript, diploma and transfer certificate = Registrar + Principal maker-checker. Configurable second approval. Corrections and reissues of transcripts, diplomas, certificates and transfer certificates require maker-checker (D-60).
++4. **Approvals.** Defaults per the §10.4.10 Version 1.3 table, e.g. transcript and transfer certificate = Registrar + Principal; diploma/graduation certificate = Principal + configured signatories (maker-checker). Approvers are school-configurable (§22.1), but issuance and reissue of transcripts, diplomas and transfer certificates are always maker-checker (D-60, §18.5) and cannot be configured down to one person. Corrections and reissues of transcripts, diplomas, certificates and transfer certificates require maker-checker (D-60). A configurable second approval applies to the other types.
+ 5. **Issued Document Registry (school DB).**
+    - Number, type, student, issue date, issuer, approver, template version, stored PDF (FileStore) and SHA-256, verification code (≥ 16 characters, unambiguous alphabet, random; **stored hashed**, with plaintext printed only on the document and QR), and status (Issued, Superseded, Revoked with reason, Expired for types with a validity period).
+    - A reissue creates a new entry and supersedes the old one.
+@@ -39,7 +39,7 @@ ## 4. Detailed tasks
+ 7. **Public verification.**
+    - School site `/verify` (resolves the tenant from the host; registry only) and central `/verify` (index only).
+    - Input: QR scan or document number + verification code.
+-   - Result: status, type, number, issue date, school, masked name. For superseded documents, a statement that a newer version exists. For offboarded schools, "issuing school is no longer active on the platform".
++   - Result: status, type, number, issue date and school; on the school site the student's name, optionally partially masked per school setting (§15.4.1); on the central page the masked name as configured (§15.8). For superseded documents, a statement that a newer version exists. For offboarded schools, "issuing school is no longer active on the platform".
+    - Never offers a download.
+    - Protections (§15.4.3, §18.6): rate limits per IP and per code, increasing delays, temporary lockout, a bot challenge after repeated failures (presented to the person), identical error messages, enumeration monitoring alerts, HTTPS only, no personal data in URLs (use POST), short single-purpose sessions, and a verification history of time, outcome and coarse source only.
+ 8. **Document portal (§15.4.2).**
+@@ -104,7 +104,7 @@ ## 12. Automated tests
+ - Isolation.
+ 
+ ## 13. Manual verification
+-Issue a transcript with two approvers, verify it via QR on the central page, retrieve it through the portal as a graduate, then reissue and confirm the old one shows Superseded.
++Issue a transcript with two approvers, verify it via its QR code (which links to the school's verification page, §10.4.10) and by number + code on the central page, retrieve it through the portal as a graduate, then reissue and confirm the old one shows Superseded.
+ 
+ ## 14. Acceptance criteria
+ - AC1: Templates, signatories, numbering and the full document set with the approvals in §10.4.10.
+diff --git a/planning/prompts/PROMPT_28_STUDENT_TRANSFERS.md b/planning/prompts/PROMPT_28_STUDENT_TRANSFERS.md
+index d7a866a..1627dda 100644
+--- a/planning/prompts/PROMPT_28_STUDENT_TRANSFERS.md
++++ b/planning/prompts/PROMPT_28_STUDENT_TRANSFERS.md
+@@ -54,7 +54,7 @@ ## 4. Detailed tasks
+    - Read **only** the packet row from the sending tenant via the resolver (audited). Return a preview.
+    - The receiving school accepts → a new student record is pre-filled in the receiving DB (identity flow from Prompt 16 with the same Learner ID and a new Student ID; the sending Student ID and certificate number are stored as previous-school references).
+    - Code status becomes Completed. The sending school is notified.
+-   - The verified transfer certificate copy can be downloaded once by the receiving school.
++   - The receiving school can download the sending school's issued transfer certificate as a verified copy and generate its own transfer-in acceptance record (§10.9.5).
+    - Every attempt (success or failure) is logged in both schools' audit trails and the platform audit.
+    - Rate limits per receiving school and user, with lockout after repeated failures.
+    - It never searches across schools and never returns any other record.
+diff --git a/planning/prompts/PROMPT_29_COMMUNICATION_PORTALS.md b/planning/prompts/PROMPT_29_COMMUNICATION_PORTALS.md
+index 6c90ff1..dd17a62 100644
+--- a/planning/prompts/PROMPT_29_COMMUNICATION_PORTALS.md
++++ b/planning/prompts/PROMPT_29_COMMUNICATION_PORTALS.md
+@@ -36,7 +36,7 @@ ## 4. Detailed tasks
+    - Permissions: who may issue, who may address all staff, and who may issue on behalf.
+ 6. **Homework register (§10.8).** For schools without Online Learning: assignments with due dates, a submission tracking checklist and optional marks. When Online Learning is active, the Homework menu points to Online Learning assignments (Prompt 31).
+ 7. **Teacher Portal.** My classes and subjects, today's registers, grade entry tasks, homework, memos and acknowledgements, and own payslips where Payroll is enabled.
+-8. **Student Portal.** Timetable, finalized results and released report cards (subject to holds), homework, attendance, notices, and Online Learning items when activated.
++8. **Student Portal.** Timetable, finalized results and released report cards (subject to holds), homework, attendance, notices, Online Learning items when activated, and the student's own AfroLandTech subscription status where activated (§10.8 Version 1.3 note; a student may pay their own charge, §13.7 A).
+ 9. **Parent Portal.**
+    - Linked children only: academic standing (finalized results, released report cards), attendance, notices, finalized grade change notices, document hold status ("on hold — contact …"), school fee balance and statement (Prompt 23 API), and the AfroLandTech subscription charge for **own child only**, with payment initiation (Prompt 26 API).
+    - Optional staff-parent chat.
+diff --git a/planning/prompts/PROMPT_30_PWA_OFFLINE.md b/planning/prompts/PROMPT_30_PWA_OFFLINE.md
+index 4e6b4d0..35e91e7 100644
+--- a/planning/prompts/PROMPT_30_PWA_OFFLINE.md
++++ b/planning/prompts/PROMPT_30_PWA_OFFLINE.md
+@@ -19,7 +19,7 @@ ## 3. Implementation objectives
+ - The offline queue is encrypted, idempotent and visible.
+ - Sync uses the normal authenticated, tenant-resolved APIs with the same validation.
+ - Grades: the server wins on conflicts. Attendance: conflicts go to review.
+-- Never offline: money, documents, identity and Learner IDs, finalization, report submission, admin config.
++- Never offline: money, documents, identity and Learner IDs, finalization, report submission, admin config, plus the other §14.2 "No" rows (grade approval and review, examination result publishing, bulk SMS sending, graduation approval, transfer verification, payroll processing).
+ - Device block or revoke works at the next contact and clears local data.
+ 
+ ## 4. Detailed tasks
+@@ -50,17 +50,17 @@ ## 4. Detailed tasks
+    - A provisional reference (device code + sequence) is issued as a receipt.
+    - On sync, the server repeats duplicate matching. Probable matches are held for review (create new, link, reject; audited).
+    - The form-definition-changed path → Requires user attention.
+-   - Learner IDs and Student IDs are assigned **only** on acceptance.
++   - Learner IDs and Student IDs are assigned **only** on acceptance. School configuration decides whether accepted registrations go directly into Student Management or into an approval queue (§14.4.4).
+    - Personal data is removed from the device after acceptance.
+    - Revoked or blocked devices: refused and logged, told to clear data.
+ 8. **Other offline additions (§14.7) available now.** Homework drafts and quiz answers in an open activity (the server marks lateness by server time), governance dashboard last-viewed aggregates cached read-only with "data as of" (wired when Prompt 34 lands), and school location capture offline → Pending (Prompt 14 API). Transport marks and learning materials are wired in Prompts 35 and 31 using this framework.
+-9. **Online-only enforcement.** The service worker never caches or queues POSTs to finance, subscription, documents, identity and Learner ID, promotion finalization, report submission or feature admin endpoints. Add a test that enumerates the routes and asserts they are network-only.
++9. **Online-only enforcement.** The service worker never caches or queues POSTs to finance, subscription, documents, identity and Learner ID, promotion finalization, report submission or feature admin endpoints, nor to the other §14.2 online-only functions: grade approval, review and finalization, examination result publishing, bulk SMS and Mobile Money sending, administrative configuration, graduation approval, transfer verification and payroll processing. Add a test that enumerates the routes and asserts they are network-only.
+ 10. **Device console (§14.6).**
+     - Platform: installations and active devices (7 and 30 days) by school, county and district; distribution by device type, OS, browser and app version; activity over time; inactive detection (configurable period; uninstalls are not reliably reported).
+-    - Block or revoke with a mandatory reason. It takes effect at the next contact, which clears local data and refuses pending records.
++    - Block or revoke with a mandatory reason. It takes effect at the next contact, which clears local data and refuses pending records. Blocked is reversible (an authorized administrator can unblock); Revoked is permanent and the device re-registers as a new installation (§14.6.3).
+     - School admins manage their own users' devices.
+     - Notifications (D-42): school admin always, with the reason category; the user at next contact unless the action is flagged as a security investigation (then only the school admin and Principal).
+-    - Retention (D-41): device records kept for 12 months after the last contact or the user's departure, then anonymized by a scheduled job, keeping only aggregates.
++    - Retention (D-41): device records kept for 12 months after the last server contact or the user's departure, whichever is later, then anonymized by a scheduled job, keeping only aggregates.
+     - The name lookup from the opaque user reference is audited.
+ 11. **Phase 4 exit.** Documents verify centrally, transfers complete across tenants, portals are live, offline flows pass on the mobile profile, and holds are gated. Write `docs/evidence/PHASE_4_EXIT.md`.
+ 
+diff --git a/planning/prompts/PROMPT_31_ONLINE_LEARNING.md b/planning/prompts/PROMPT_31_ONLINE_LEARNING.md
+index a94e018..3eda2d7 100644
+--- a/planning/prompts/PROMPT_31_ONLINE_LEARNING.md
++++ b/planning/prompts/PROMPT_31_ONLINE_LEARNING.md
+@@ -60,6 +60,7 @@ ## 9. Database changes
+ ## 10. Security requirements
+ - Signed expiring URLs.
+ - Upload validation, malware scanning and quarantine.
++- Rate limiting and session expiry; audit logging of downloads and deletions (§10.11.12).
+ - Moderation.
+ - Server-time deadlines.
+ - Minors' data protections.
+diff --git a/planning/prompts/PROMPT_33_PUBLIC_WEBSITES.md b/planning/prompts/PROMPT_33_PUBLIC_WEBSITES.md
+index de38969..3a59af5 100644
+--- a/planning/prompts/PROMPT_33_PUBLIC_WEBSITES.md
++++ b/planning/prompts/PROMPT_33_PUBLIC_WEBSITES.md
+@@ -27,7 +27,7 @@ ## 4. Detailed tasks
+    - Website content is a school responsibility; AfroLandTech can unpublish content that breaches the rules.
+ 2. **Publication store pipeline.** School-side drafts go through publication (the school's own approval for its own site), and approved snapshots are written to the publication store. Public controllers read **only** through `PublicationReader` (arch test from Prompt 04).
+ 3. **Central public website (§15.5).**
+-   - Pages: home, directory and search, school profiles, county and district listings, categories and levels, onboarding information and application status, announcements and notices, news, calendars and events, approved statistics (placeholder until Prompt 34 publishes; labelled with period, source, coverage and completeness), resources and downloads, the verification page (Prompt 27), and the transfer status page (Prompt 28).
++   - Pages: home, directory and search, school profiles, county and district listings, categories and levels, onboarding information and application status, announcements and notices, news, calendars and events, approved statistics (published only after Ministry-level approval of the underlying aggregated figures, §15.5 and §8.6.1; empty until Prompt 34 publishes; labelled with period, source, coverage and completeness), resources and downloads, the verification page (Prompt 27), and the transfer status page (Prompt 28).
+    - Content is managed by users with `public.content_edit`.
+    - Pages are server-rendered with compressed images and no heavy scripts, within page-weight budgets.
+ 4. **Directory and profiles (§15.6).**
+diff --git a/planning/prompts/PROMPT_34_EDUCATION_GOVERNANCE.md b/planning/prompts/PROMPT_34_EDUCATION_GOVERNANCE.md
+index f9c684d..c45fc93 100644
+--- a/planning/prompts/PROMPT_34_EDUCATION_GOVERNANCE.md
++++ b/planning/prompts/PROMPT_34_EDUCATION_GOVERNANCE.md
+@@ -31,7 +31,7 @@ ## 4. Detailed tasks
+ 2. **Aggregation (cross-tenant service #3, §17.3).**
+    - Tenant-scoped jobs (`aggregation` queue) run on a schedule and on report preparation.
+    - They compute **only defined indicators** from the school's own DB (counts and rates by level, class, sex and age band) and write **snapshots** to the central DB. Snapshots never contain names or identifiers.
+-   - Payroll, HR disciplinary, welfare, clinic and student-level financial-category data are excluded.
++   - Payroll, HR disciplinary and performance records (§10.10 Rules), welfare, clinic and student-level financial-category data are excluded.
+    - School finance appears above the school only if a definition explicitly asks for an aggregate and the school submits it (§17.1).
+ 3. **Suppression layer (D-59), implemented once.**
+    - A `SuppressionService` plugged into the Prompt 04 `ReportOutput` `OutputFilter` **and** into dashboard and table query results **and** into public statistics.
+diff --git a/planning/prompts/PROMPT_35_EXTENDED_OPERATIONS_A.md b/planning/prompts/PROMPT_35_EXTENDED_OPERATIONS_A.md
+index b331182..627702a 100644
+--- a/planning/prompts/PROMPT_35_EXTENDED_OPERATIONS_A.md
++++ b/planning/prompts/PROMPT_35_EXTENDED_OPERATIONS_A.md
+@@ -31,7 +31,7 @@ ## 4. Detailed tasks
+    - Roles: drivers see only their own trips and rosters. Rosters are visible only to transport staff and the affected families.
+    - **No GPS tracking** (§28).
+ 2. **Library (§11.1).** Catalogue; members (enrolled students and active staff); borrow, return and renew; overdue tracking; optional digital resource catalogue and reservation queue; loan periods and fine rules (if any) as configuration; overdue reminders through the engine (SMS if enabled); circulation, overdue and most-borrowed reports. No cross-tenant catalogue sharing.
+-3. **Hostel (§11.2).** Hostels, rooms and beds; allocation to students; occupancy; incident and log notes; optional visitor log and check-in/out; hostel fees billed through Finance or tracked separately (config); allocation confirmation to the parent; occupancy and fee status reports. Only relevant staff and the student's own guardians can view a student's hostel record.
++3. **Hostel (§11.2).** Hostels, rooms and beds; allocation to students; occupancy; incident and log notes; optional visitor log and check-in/out; hostel fees billed through Finance or tracked separately (config); allocation confirmation to the parent; incident notices where configured (§11.2); occupancy and fee status reports. Only relevant staff and the student's own guardians can view a student's hostel record.
+ 4. **Inventory (§11.4).** Item catalogue, stock in and out, a basic asset register, low-stock indication and alerts; optional depreciation tracking (informational only, not accounting) and supplier link; stock and asset reports. Restricted to store and admin roles.
+ 5. **Procurement module (§11.10).** Expose the Prompt 24 procurement workflow as its own catalog entry with dependencies (Finance, Budgets, Inventory). Goods received update inventory stock when Inventory is active.
+ 6. **Student ID Cards (§11.7).**
+diff --git a/planning/prompts/PROMPT_36_EXTENDED_OPERATIONS_B.md b/planning/prompts/PROMPT_36_EXTENDED_OPERATIONS_B.md
+index 0c716dd..d01d05c 100644
+--- a/planning/prompts/PROMPT_36_EXTENDED_OPERATIONS_B.md
++++ b/planning/prompts/PROMPT_36_EXTENDED_OPERATIONS_B.md
+@@ -22,7 +22,7 @@ ## 4. Detailed tasks
+    - Reports by student, class and category, and a repeat-incident report.
+    - Access: discipline and guidance and authorized admins only.
+    - **Transfer packet:** only records the school's policy marks as transferable, reviewed by an authorized staff member before release (Prompt 28 consumes this through a dedicated provider).
+-2. **Clinic / Health (§11.6).** Student health profile (allergies, conditions, emergency contact), visit and incident log, optional medication administration log, urgent incident notice to guardians, visit and recurring-condition reports (aggregate, restricted). **Highest sensitivity:** clinic and admin roles only, with stricter audit (every read logged with purpose). Never in portals, packets or analytics.
++2. **Clinic / Health (§11.6).** Student health profile (allergies, conditions, emergency contact), visit and incident log, optional medication administration log, urgent incident notice to guardians, visit and recurring-condition reports (aggregate, restricted). **Highest sensitivity:** clinic and admin roles only, with stricter audit logging than other modules (every read logged; asking the user for a purpose is an implementation recommendation in an ADR, not a §11.6 requirement). Never in portals, packets or analytics.
+ 3. **Welfare & Safeguarding (§11.12).** Welfare cases and referrals, counselling notes, safeguarding concerns, case status and follow-up, and a designated safeguarding lead. **Strictest:** named designated roles only (assignment to named users, not just a role); every read audited. Never in portals, packets or analytics.
+ 4. **Infrastructure & Facilities (§11.9).** Buildings, classrooms (capacity, condition), labs and equipment, water, sanitation, electricity source, furniture counts, condition assessments and repair requests (linked to expenditure). Defined aggregate indicators feed governance infrastructure returns (register indicators for Prompt 34; aggregates only leave the school).
+ 5. **School Feeding (§11.11).** Feeding days, meals served, enrolled beneficiaries (restricted list), food stock received and used (inventory link), feeding fund tracking (restricted funds rules), and donor or programme reporting.
+@@ -79,7 +79,7 @@ ## 14. Acceptance criteria
+ - AC4: **Phase 6 exit** signed off.
+ 
+ ## 15. Dependencies on previous prompts
+-24, 28, 34 Passed (may run in parallel with 35).
++24, 28, 34 Passed (may run in parallel with 35, except Infrastructure & Facilities and School Feeding, which depend on Inventory (§11.9–§11.17 table) and wait for its Prompt 35 delivery).
+ 
+ ## 16. Conditions before proceeding
+ AfroLandTech's answer on inspection data placement before the Inspection submodule is built. The other submodules can proceed.
+diff --git a/planning/prompts/PROMPT_37_REPORTING_ANALYTICS.md b/planning/prompts/PROMPT_37_REPORTING_ANALYTICS.md
+index 074a161..d8d3bfe 100644
+--- a/planning/prompts/PROMPT_37_REPORTING_ANALYTICS.md
++++ b/planning/prompts/PROMPT_37_REPORTING_ANALYTICS.md
+@@ -22,7 +22,8 @@ ## 4. Detailed tasks
+    - Large reports run as queued jobs on `reports` with a "ready" notification.
+ 3. **Platform analytics.**
+    - Aggregated across tenants through the central registry and snapshots or aggregation jobs, never by merging school DBs.
+-   - Includes: schools by county and district (estimated vs actual active students), feature adoption and usage, SMS allocation and consumption (by county, district, module and date), PWA adoption and devices (§14.6.2), payment volume (subscription), tenant export history, onboarding pipeline.
++   - Includes: school search and filtering by county, district, category, level, tenant status and subscription status, with school counts, estimated enrollment and actual active-student counts by county and district (§8.5), feature adoption and usage, SMS allocation and consumption (by county, district, module and date), PWA adoption and devices (§14.6.2), payment volume (subscription), tenant export history, onboarding pipeline.
++   - SMS platform console (§12.5), if not completed in Prompt 18: low-balance and unusual-consumption alerts and reconciliation of credits allocated against capacity purchased from the provider.
+    - Exclusions enforced: payroll, student-level financial categories, HR disciplinary, welfare, clinic.
+    - Suppression applies wherever a figure is shown above school level to governance or public audiences. Platform-internal operational figures (e.g. SMS credits per school) are not student counts; document which views are platform-internal and restricted to platform roles.
+ 4. **Report performance.** Index review for the heaviest report queries (EXPLAIN). Caching for dashboards from snapshots. Time budgets recorded.
+diff --git a/planning/prompts/PROMPT_41_SYSTEM_WIDE_TESTING.md b/planning/prompts/PROMPT_41_SYSTEM_WIDE_TESTING.md
+index a1eaf23..7b5a92a 100644
+--- a/planning/prompts/PROMPT_41_SYSTEM_WIDE_TESTING.md
++++ b/planning/prompts/PROMPT_41_SYSTEM_WIDE_TESTING.md
+@@ -20,7 +20,7 @@ ## 4. Detailed tasks
+    4. concurrency for school codes, Learner IDs and Student IDs
+    5. duplicate detection never auto-merges
+    6. backup and single-school restore within the RTO (scripted drill)
+-   7. MFA enforcement, enrolment and recovery for every D-61 role
++   7. MFA enforcement, enrolment and recovery for every D-61 role (platform, governance, school administrator, finance, payroll, HR): login refused server-side without a verified second factor
+    8. offboarding schedule: deletion = Cancelled + 120 days, warning at day 106, website offline and directory Inactive at Cancelled
+    9. Student ID derivation with leading zeros; 100th district refused
+    10. map failure: onboarding works with tiles stopped
+diff --git a/planning/prompts/PROMPT_43_PRODUCTION_DEPLOYMENT.md b/planning/prompts/PROMPT_43_PRODUCTION_DEPLOYMENT.md
+index 7c3ffa9..af1342b 100644
+--- a/planning/prompts/PROMPT_43_PRODUCTION_DEPLOYMENT.md
++++ b/planning/prompts/PROMPT_43_PRODUCTION_DEPLOYMENT.md
+@@ -44,7 +44,7 @@ ## 4. Detailed tasks
+    - The tile service is reachable only via Nginx.
+    - No media services present.
+ 7. **Rollback.** A rehearsed procedure (code rollback plus DB restore point). Rehearse on staging, or on production before any school data exists.
+-8. **Production feature gates.** Confirm the production config for every EV gate: holds unavailable, recordings disabled, live classroom pilot-only, public map off unless EV-12 is closed, Ministry demo-only, no subscription billing without a rate, manual MoMo verification, Orange or Fake per EV-10, no Category 2 deletion.
++8. **Production feature gates.** Confirm the production config for every EV gate in the risk register: holds unavailable, recordings disabled, live classroom pilot-only, public map off unless EV-12 is closed, Ministry demo-only, no subscription billing without a rate, manual MoMo verification, Orange or Fake per EV-10, no Category 2 deletion, district-level public statistics unpublished (EV-05), "statutory" payroll wording blocked (EV-08), boundary checks limited to format/range plus human verification (EV-13), raw exports disabled (EV-16), subscription history never deleted (EV-17), verification index rows never purged (EV-18).
+ 9. **Operations handover.** Register the on-call contacts, the maintenance window outside school hours, and the availability reporting (D-37).
+ 
+ ## 5. Required Claude Code agents
+@@ -73,7 +73,7 @@ ## 10. Security requirements
+ - No phpMyAdmin exposed.
+ 
+ ## 11. Tenant isolation requirements
+-Run the isolation suite against the production-like configuration in staging. In production, provision a disposable test tenant, run isolation smoke tests, then offboard and delete it through the governed process (two-person approval).
++Run the isolation suite against the production-like configuration in staging. In production, provision a disposable test tenant, run isolation smoke tests, then offboard and delete it through the governed process (two-person approval; the §9.10 D-20 timings apply, and shorter per-tenant periods need D-25 written agreement approved by a Platform Super Administrator).
+ 
+ ## 12. Automated tests
+ Smoke suite against production (read-only and test-tenant only), the post-deploy alert drill, and backup and restore verification.
+diff --git a/planning/prompts/PROMPT_44_PILOT_ROLLOUT.md b/planning/prompts/PROMPT_44_PILOT_ROLLOUT.md
+index 92b9aaf..ed8e308 100644
+--- a/planning/prompts/PROMPT_44_PILOT_ROLLOUT.md
++++ b/planning/prompts/PROMPT_44_PILOT_ROLLOUT.md
+@@ -59,7 +59,7 @@ ## 15. Dependencies on previous prompts
+ 43 Passed.
+ 
+ ## 16. Conditions before proceeding
+-EV-22 (pilot selection and agreements).
++EV-22 (pilot selection and agreements) and EV-23 (the school service agreement states the §9.10 lifecycle, export rights and deletion; §9.10.6 row 2 blocks signing pilot agreements until it does).
+ 
+ ## 17. Documentation updates
+ Pilot runbook, guides updated from feedback, CHANGELOG and the register.
+diff --git a/planning/prompts/PROMPT_45_PHASE7_EXPANSION.md b/planning/prompts/PROMPT_45_PHASE7_EXPANSION.md
+index 2c36bea..e515e61 100644
+--- a/planning/prompts/PROMPT_45_PHASE7_EXPANSION.md
++++ b/planning/prompts/PROMPT_45_PHASE7_EXPANSION.md
+@@ -30,7 +30,7 @@ ## 4. Detailed tasks
+ 4. **Advanced analytics (if approved).** Built only on aggregated snapshots with D-59 suppression. Predictive features need a written governance approval and a data quality assessment, and must never expose individuals above school level.
+ 5. **Advanced learning (by demand).** Richer quizzes, recorded live sessions (only after EV-03 and EV-14), and richer offline sync, within the Online Learning module boundary.
+ 6. **Infrastructure separation (on trigger).** Execute the Prompt 39 playbooks (queue server, object storage, DB server moves, tile server) when the alerts fire, with a capacity review.
+-7. **Items still out of scope** stay deferred unless AfroLandTech issues a new decision: a complete General Ledger, GPS tracking, automatic exchange-rate feeds, direct card printer integration, digital PDF signatures, Ministry interoperability. A new decision needs an updated architecture document version from AfroLandTech.
++7. **Items still out of scope** stay deferred unless AfroLandTech issues a new decision: a complete General Ledger, GPS tracking, automatic exchange-rate feeds, direct card printer integration, digital PDF signatures, Ministry interoperability. A new decision needs a written architecture decision approved by AfroLandTech and an updated decision record (§32, §33.2).
+ 
+ ## 5. Required Claude Code agents
+ chief-architect (lead), reporting-governance-specialist, integrations-notification-engineer, infrastructure-dr-engineer, project-orchestrator.
+@@ -65,7 +65,7 @@ ## 14. Acceptance criteria
+ - AC3: Non-triggered items are documented as deferred (§33.5).
+ 
+ ## 15. Dependencies on previous prompts
+-44 Passed (pilot complete). Triggers arise during operation.
++44 Passed (pilot complete). Triggers arise during operation. Exception: the D-28 second SMS provider may start earlier when its trigger fires (delivery success below 95% over a month or an outage above 24 h, §26.0 Issue 3).
+ 
+ ## 16. Conditions before proceeding
+ A trigger or approval per item.
+diff --git a/planning/prompts/PROMPT_46_DOCUMENTATION_HANDOVER.md b/planning/prompts/PROMPT_46_DOCUMENTATION_HANDOVER.md
+index 99e388b..5b66dc7 100644
+--- a/planning/prompts/PROMPT_46_DOCUMENTATION_HANDOVER.md
++++ b/planning/prompts/PROMPT_46_DOCUMENTATION_HANDOVER.md
+@@ -13,7 +13,7 @@ ## 3. Implementation objectives
+ ## 4. Detailed tasks
+ 1. **Structure.**
+    - `docs/README.md` index
+-   - `docs/architecture/` (the authoritative doc plus the digest)
++   - `docs/architecture/` (the authoritative document only; read-only and hook-protected, governance rule 1), with the index linking to the digest at `planning/architecture-review/ARCHITECTURE_REFERENCE.md`
+    - `docs/adr/` (index)
+    - `docs/modules/`, `docs/api/`, `docs/database/` (data ownership, ERD per module generated from migrations)
+    - `docs/security/`, `docs/privacy/`
+diff --git a/planning/prompts/PROMPT_47_FINAL_SYSTEM_ACCEPTANCE.md b/planning/prompts/PROMPT_47_FINAL_SYSTEM_ACCEPTANCE.md
+index f85a410..b52e9de 100644
+--- a/planning/prompts/PROMPT_47_FINAL_SYSTEM_ACCEPTANCE.md
++++ b/planning/prompts/PROMPT_47_FINAL_SYSTEM_ACCEPTANCE.md
+@@ -20,12 +20,14 @@ ## 4. Detailed tasks
+    Any Partial or Not started row → NO-GO.
+ 3. **Decisions.** For each D-01–D-71 (excluding the unused IDs), verify the implementation and a test (`DECISION_TRACE.md` → evidence). Spot-check the confirmed v1.4 values in code and config:
+    - 120-day offboarding with a day-106 warning
++   - website offline and directory Inactive at Cancelled status (D-22)
+    - 99-district limit
+    - the index contains only hashes and minimal metadata
+    - Jitsi only on a separate server
+    - credits never expire
+    - 500-credit emergency allowance per term with recovery
+    - USD default with USD/LRD payments
++   - Active-on-snapshot-date billing eligibility (D-67)
+    - selection-order allocation
+    - RPO 1 h, RTO 4 h/8 h targets met in drills
+    - 99.5% internal target measured
+@@ -39,7 +41,7 @@ ## 4. Detailed tasks
+ 5. **Must-pass (§33.6).** Re-run the pre-pilot suite against production-like staging, plus production smoke tests. All green.
+ 6. **Security.** No open Critical or High findings. Medium findings accepted in writing. Isolation coverage 100%.
+ 7. **Operations.** Restore drills within targets in the last 30 days. Monitoring and alert drill done. Runbooks verified. On-call established.
+-8. **External validations.** Current status of every EV item, and confirmation that each gated capability is in its safe interim behaviour in production configuration.
++8. **External validations.** Current status of every EV item, and confirmation that each gated capability is in its safe interim behaviour in production configuration. Also the status of every entry in `docs/decisions/open-questions.md` (answered, or carried as a condition in the acceptance record).
+ 9. **Usability.** Pilot exit report findings are addressed or scheduled.
+ 10. **Acceptance record.** `docs/acceptance/FINAL_ACCEPTANCE.md` contains:
+     - verdict (ACCEPT, ACCEPT WITH CONDITIONS, or REJECT)

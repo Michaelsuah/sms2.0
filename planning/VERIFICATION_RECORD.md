@@ -1,6 +1,6 @@
 # Verification Record
 
-Generated 2026-11-25 by `python3 -I planning/verify_programme.py` (re-run any time; CI should run it from Prompt 03 onward).
+Regenerated 2026-11-26 (Prompt 01) on a copy of the repository, because the script writes and deletes scratch files in the docker reference folder. First generated 2026-11-25 by `python3 -I planning/verify_programme.py` (re-run any time; CI should run it from Prompt 03 onward).
 
 ```
 1. Authoritative document
@@ -13,7 +13,7 @@ Generated 2026-11-25 by `python3 -I planning/verify_programme.py` (re-run any ti
   PASS Prompt 01 performs the complete architecture review
   PASS Final prompt covers system-wide acceptance and production readiness
 3. Requirements and decisions coverage
-  PASS all 179 requirements assigned to existing prompts 
+  PASS all 248 requirements assigned to existing prompts 
   PASS every requirement cites a source section
   PASS all 63 confirmed decisions (D-01..D-71 minus unused) traced to prompts
   PASS every numbered architecture section mapped to at least one prompt
