@@ -19,7 +19,9 @@ checks="$(sed -n '/<!-- required-checks:start -->/,/<!-- required-checks:end -->
 body="$(jq -n --argjson checks "$checks" '{
     required_status_checks: {strict: true, checks: $checks},
     enforce_admins: true,
-    required_pull_request_reviews: {required_approving_review_count: 1, dismiss_stale_reviews: true, require_last_push_approval: true},
+    # Q-095 (26 Nov 2026): 0 required reviews while there is one maintainer; raise to 1 with
+    # require_last_push_approval when a second reviewer exists (docs/engineering/branch-protection.md).
+    required_pull_request_reviews: {required_approving_review_count: 0, dismiss_stale_reviews: true},
     restrictions: null,
     required_conversation_resolution: true,
     allow_force_pushes: false,

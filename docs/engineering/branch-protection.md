@@ -8,13 +8,13 @@ Prompt 03 task 7 (AC5). Requirements: SEC-07, OPS-02 (§18.5, §27 "Ongoing / Cr
 |---|---|
 | Branch | `main` |
 | Require a pull request before merging | Yes |
-| Required approving reviews | **1** (dismiss stale approvals when new commits are pushed; the most recent push must be approved by someone other than its author) |
+| Required approving reviews | **0 for now** (Q-095, AfroLandTech decision of 26 Nov 2026: one maintainer, so a required review would block every merge). Target once a second reviewer exists: **1**, dismiss stale approvals, last push approved by someone other than its author |
 | Require status checks to pass | Yes, and require branches to be up to date before merging (strict) |
 | Required checks | The CI job names listed below, each bound to the **GitHub Actions** app (app id 15368), so a status posted by anything else with the same name does not count |
 | Require conversation resolution | Yes |
 | Allow force pushes | **No** |
 | Allow deletions | **No** |
-| Apply to administrators | Yes |
+| Apply to administrators | **Yes**: the CI checks bind the maintainer too. No bypass |
 
 ### Required checks
 

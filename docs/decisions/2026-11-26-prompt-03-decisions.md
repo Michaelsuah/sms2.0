@@ -39,8 +39,10 @@ overwrite documented.
 | P03-F7 | Code N-10/N-11 | The pre-commit hook does not support git worktrees; the Dockerfile does not handle a host UID that collides with a system user | When needed |
 | P03-F8 | Security N | The deps cache (vendor, node_modules) is saved after the job's tests run. Caches are branch-scoped, so a PR cannot poison `main`'s; revisit if CI ever gains secrets | 43 |
 
-## Open question for AfroLandTech
+## Answered in the session
 
-| ID | Question | Safe default until answered |
-|---|---|---|
-| Q-095 | Branch protection requires 1 approving review, applies to administrators, and requires the last push to be approved by someone else. With a single maintainer, nobody can merge their own pull request. Is there a second reviewer account, or should administrators be allowed to bypass? | Protection is documented but not applied until AfroLandTech answers |
+| ID | Question | Answer (AfroLandTech) | Effect |
+|---|---|---|---|
+| Q-095 | With a single maintainer, a required approving review makes every pull request unmergeable. Which protection applies to `main`? | **Checks binding, 0 reviews** (recommended option) | PR required; all 9 CI checks required (GitHub Actions app only), branch up to date; no force-push or deletion; applies to administrators. Required reviews 0 until a second reviewer exists, then 1 with last-push approval. Deviation from Prompt 03 task 7 ("one review required"), dated 26 Nov 2026 |
+| D3-3 | How does this machine get push access? | **gh CLI** (`gh auth login`, `gh auth setup-git`), run by AfroLandTech | Claude Code pushes, opens the PR and applies protection with `scripts/apply-branch-protection.sh` after a typed confirmation |
+| D3-4 | Approve the review fixes, follow-ups and this record | **"Approve as recommended"** (26 Nov 2026) | Record confirmed |
