@@ -1,24 +1,31 @@
 <?php
 
 declare(strict_types=1);
+use Illuminate\Filesystem\Filesystem;
 
 // Prompt 03 task 2: scripts/coverage-gate.php enforces the minimums in tests/coverage-thresholds.json.
 
-/** @param  array<string, array{int, int}>  $files  path => [statements, covered] */
-function runCoverageGate(array $files): array
+/**
+ * @param  array<string, array{int, int}>  $files  report entries: path => [statements, covered]
+ * @param  list<string>  $sourceFiles  PHP files that exist in the (temporary) source tree
+ */
+function runCoverageGate(array $files, array $sourceFiles = []): array
 {
     $dir = sys_get_temp_dir().'/coverage-gate-'.bin2hex(random_bytes(4));
     mkdir($dir);
+    foreach ($sourceFiles as $sourceFile) {
+        @mkdir(dirname("{$dir}/src/{$sourceFile}"), 0777, true);
+        file_put_contents("{$dir}/src/{$sourceFile}", "<?php\n");
+    }
     $xml = '<?xml version="1.0"?><coverage><project>';
     foreach ($files as $path => [$statements, $covered]) {
         $xml .= "<file name=\"/var/www/html/{$path}\"><metrics statements=\"{$statements}\" coveredstatements=\"{$covered}\"/></file>";
     }
     file_put_contents("{$dir}/clover.xml", $xml.'</project></coverage>');
 
-    exec(PHP_BINARY.' '.escapeshellarg(dirname(__DIR__, 3).'/scripts/coverage-gate.php').' '.escapeshellarg("{$dir}/clover.xml").' 2>&1', $output, $status);
+    exec('COVERAGE_GATE_SOURCE_ROOT='.escapeshellarg("{$dir}/src").' '.PHP_BINARY.' '.escapeshellarg(dirname(__DIR__, 3).'/scripts/coverage-gate.php').' '.escapeshellarg("{$dir}/clover.xml").' 2>&1', $output, $status);
     $summary = (string) @file_get_contents("{$dir}/summary.txt");
-    array_map('unlink', glob("{$dir}/*") ?: []);
-    rmdir($dir);
+    (new Filesystem)->deleteDirectory($dir);
 
     return [$status, implode("\n", $output), $summary];
 }
@@ -52,3 +59,9 @@ test('the thresholds never drop below the Prompt 03 starting point of 60 percent
 
     expect($config['paths'][$path] ?? null)->toBeInt()->toBeGreaterThanOrEqual(60);
 })->with(['app/Support', 'app/Modules']);
+
+test('the gate fails when PHP files exist but the report does not map them (no vacuous n/a)', function () {
+    [$status, $output] = runCoverageGate(['/somewhere/else/app/Support/Money.php' => [10, 10]], ['app/Support/Money.php']);
+
+    expect($status)->toBe(1)->and($output)->toContain('app/Support    FAIL (PHP files exist but none is in the report');
+});

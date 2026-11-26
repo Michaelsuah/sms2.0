@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Applies the branch protection in docs/engineering/branch-protection.md to main with the gh CLI (Prompt 03 task 7).
 # Run only with AfroLandTech approval:   scripts/apply-branch-protection.sh OWNER/REPO
-# It prints the request and asks for confirmation before sending anything.
+# It prints the request and asks for confirmation before sending anything. Note: the PUT replaces the whole
+# protection of main, so settings made by hand that are not in this request are removed.
+# app_id 15368 is GitHub Actions: only statuses posted by the Actions app satisfy a required check (security S-6).
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -11,13 +13,13 @@ command -v gh >/dev/null || { echo "gh is not installed. Use option A in docs/en
 command -v jq >/dev/null || { echo "jq is required." >&2; exit 1; }
 
 checks="$(sed -n '/<!-- required-checks:start -->/,/<!-- required-checks:end -->/p' docs/engineering/branch-protection.md \
-    | sed -n 's/^| `\([^`]*\)` |.*/\1/p' | jq -R . | jq -s 'map({context: .})')"
+    | sed -n 's/^| `\([^`]*\)` |.*/\1/p' | jq -R . | jq -s 'map({context: ., app_id: 15368})')"
 [ "$(jq length <<<"$checks")" -gt 0 ] || { echo "No required checks found in the document." >&2; exit 1; }
 
 body="$(jq -n --argjson checks "$checks" '{
     required_status_checks: {strict: true, checks: $checks},
     enforce_admins: true,
-    required_pull_request_reviews: {required_approving_review_count: 1, dismiss_stale_reviews: true},
+    required_pull_request_reviews: {required_approving_review_count: 1, dismiss_stale_reviews: true, require_last_push_approval: true},
     restrictions: null,
     required_conversation_resolution: true,
     allow_force_pushes: false,

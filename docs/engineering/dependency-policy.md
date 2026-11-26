@@ -37,11 +37,22 @@ committed straight to `main`.
 - Gitleaks scans the whole git history in CI and in `make test-fast`, and staged changes in the pre-commit hook
   (`make git-hooks`).
 
+## Scope of the scanners (recorded 26 November 2026)
+
+| Scanned and gating | Scanned, informational only (`scripts/scan.sh images`) | Not scanned yet |
+|---|---|---|
+| Git history and staged changes (Gitleaks); `composer.lock` and `package-lock.json` including dev packages, Dockerfiles, `sms20-app:dev` (Trivy); composer and npm advisories | The upstream images in `compose*.yaml` (nginx, MySQL, Redis, Node, Mailpit, phpMyAdmin, TileServer, Playwright). On 26 Nov 2026: nginx 0, MySQL 35 (gosu and bundled Python), Node 10, Redis 2 HIGH/CRITICAL. All are on their newest patch tags, so only upstream rebuilds fix them | The `prod` build target (Prompt 43 decides the production runtime); GitHub workflow misconfiguration (no linter such as actionlint or zizmor yet); the host OS (Prompt 39) |
+
+Gitleaks covers secrets. Trivy runs only its vulnerability and misconfiguration scanners, not its secret scanner,
+so the two do not overlap. Making the upstream images a blocking gate, and adding a workflow linter, are open for
+Prompts 38/39 (security hardening and infrastructure).
+
 ## Forbidden frontend packages (D-06)
 
 The stack is Blade, Livewire, Tailwind and the Alpine.js bundled with Livewire. These packages may not appear in
-any dependency section of `package.json` (or at the root of `package-lock.json`): `alpinejs`, `bootstrap`,
-`jquery`, `react`, `vue`, `@inertiajs/*`. Enforced by `tests/Unit/Engineering/ForbiddenFrontendDependenciesTest.php`
+any dependency section of `package.json` (or at the root of `package-lock.json`), including under an npm alias
+(`"x": "npm:jquery@…"`): `alpinejs`, `bootstrap`, `jquery`, `react`, `vue`, `@inertiajs/*`. Only direct
+dependencies are checked; a transitive copy would show up when `package-lock.json` is reviewed. Enforced by `tests/Unit/Engineering/ForbiddenFrontendDependenciesTest.php`
 (`make deps-policy`, and part of every Pest run).
 
 ## Adding a dependency

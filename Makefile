@@ -19,7 +19,8 @@ PEST_ISO   := php artisan test --group=isolation --log-junit $(LATEST)/pest/isol
 DOCS_CHECK := vendor/bin/pest tests/Unit/Planning/ArchitectureDocumentIntegrityTest.php
 DEPS_CHECK := vendor/bin/pest tests/Unit/Engineering/ForbiddenFrontendDependenciesTest.php
 # CI builds the image once and loads it in every job: NO_BUILD=1 skips the build step here.
-IMAGE      := $(if $(NO_BUILD),true,$(TEST) build -q app)
+# The single-gate targets below (lint, stan, pest, …) expect vendor/ and node_modules/: run make deps first on a fresh clone.
+IMAGE      := $(if $(filter 1 true yes,$(NO_BUILD)),true,$(TEST) build -q app)
 IN_STACK   := trap '$(TEST) down >/dev/null 2>&1' EXIT; $(TEST) run --rm
 OFFLINE    := $(TEST) run --rm --no-deps
 
@@ -79,7 +80,7 @@ npm-build: ## Build production assets
 migrate: ## Run central migrations on alt_central
 	$(APP) php artisan migrate
 
-test: test-fast e2e ## All quality gates: test-fast, then the browser tests (make scan runs the scanners)
+test: test-fast e2e ## All quality gates except Trivy and the audits (make scan): test-fast, then the browser tests
 
 test-fast: check-init ## Hook tests, Gitleaks, Pint, PHPStan, Pest (all groups, coverage gate); no browser
 	@# Hooks run on the host in Claude Code, so their tests run on the host too (bash + jq), not in Docker.
@@ -88,7 +89,7 @@ test-fast: check-init ## Hook tests, Gitleaks, Pint, PHPStan, Pest (all groups, 
 	@$(IMAGE)
 	@$(MAKE) --no-print-directory deps
 	@mkdir -p $(LATEST)/pest $(LATEST)/coverage
-	@$(IN_STACK) -e XDEBUG_MODE=coverage app sh -c '$(PINT) && $(PHPSTAN) && $(PEST_MAIN) && $(PEST_ISO)'
+	@$(IN_STACK) app sh -c '$(PINT) && $(PHPSTAN) && XDEBUG_MODE=coverage $(PEST_MAIN) && $(PEST_ISO)'
 
 lint: check-init ## Pint check only
 	@$(IMAGE)
@@ -101,7 +102,7 @@ stan: check-init ## PHPStan only
 pest: check-init ## Pest without the isolation group, with coverage, JUnit and the coverage gate
 	@$(IMAGE)
 	@mkdir -p $(LATEST)/pest $(LATEST)/coverage
-	@$(IN_STACK) -e XDEBUG_MODE=coverage app sh -c '$(PEST_MAIN)'
+	@$(IN_STACK) app sh -c 'XDEBUG_MODE=coverage $(PEST_MAIN)'
 
 isolation: check-init ## Tenant isolation group only (--group=isolation)
 	@$(IMAGE)

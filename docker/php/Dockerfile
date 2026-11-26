@@ -1,20 +1,20 @@
 # syntax=docker/dockerfile:1.7
 # AfroLandTech SMS 2.0 — one image, three roles: php-fpm (app), queue worker, scheduler.
 # Versions are recorded in docs/adr/0001-runtime-versions.md. Alpine base: docs/adr/0003-quality-gates-and-ci.md
-# (Trivy HIGH/CRITICAL gate; the Debian bookworm base had 231 unfixed findings, Alpine none after apk upgrade).
-ARG PHP_VERSION=8.4.28
-ARG COMPOSER_VERSION=2.11.3
-FROM composer:${COMPOSER_VERSION} AS composer
+# (Trivy HIGH/CRITICAL gate: our image on Debian bookworm had 249 unfixed findings; on Alpine, 0 after apk upgrade).
+# Base images are pinned by tag and digest (security review S-5); refresh both monthly (dependency policy).
+FROM composer:2.11.3@sha256:4e5f671c4a5784b422c20fcb993a38da96529438889dbce40be27c452d18dd6d AS composer
 
-FROM php:${PHP_VERSION}-fpm-alpine AS base
+FROM php:8.4.28-fpm-alpine@sha256:c0e41e0c856bf97b2e749f40a804031ce938d0d496c4c7d91ad416d993172826 AS base
 ARG UID=1000
 ARG GID=1000
 ARG PHPREDIS_VERSION=6.3.0
 # apk upgrade applies Alpine security fixes released after the base image was published (Trivy image gate).
-# bash: make shell; procps: pgrep for the queue/scheduler health checks.
+# bash: make shell; procps: pgrep for the queue/scheduler health checks; icu-data-full: ICU data for every locale
+# (Alpine ships English-only ICU data by default; code review S-7).
 RUN set -eux; \
     apk upgrade --no-cache; \
-    apk add --no-cache bash git unzip procps libzip icu-libs libpng libjpeg-turbo freetype; \
+    apk add --no-cache bash git unzip procps libzip icu-libs icu-data-full libpng libjpeg-turbo freetype; \
     apk add --no-cache --virtual .build-deps $PHPIZE_DEPS libzip-dev icu-dev libpng-dev libjpeg-turbo-dev freetype-dev linux-headers; \
     docker-php-ext-configure gd --with-freetype --with-jpeg; \
     docker-php-ext-install -j"$(nproc)" pdo_mysql intl zip gd bcmath opcache pcntl exif; \

@@ -4,6 +4,9 @@
 name: Set up the Docker test stack
 description: Load the app image, create CI-only local secrets, install dependencies.
 inputs:
+  image-key:
+    description: Cache key of the app image, from the "Build app image" job output
+    required: true
   install-deps:
     description: Run make deps (composer install, npm ci, asset build)
     default: "true"
@@ -14,7 +17,7 @@ runs:
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .cache/ci/sms20-app.tar.gz
-        key: app-image-${{ runner.os }}-${{ hashFiles('docker/php/**', 'compose.yaml') }}
+        key: ${{ inputs.image-key }}
         fail-on-cache-miss: true
     - name: Load the app image and create CI-only secrets
       shell: bash

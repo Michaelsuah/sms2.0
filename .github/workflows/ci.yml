@@ -10,6 +10,10 @@ on:
     branches: [main]
   push:
     branches: [main]
+  # Weekly run on main (security review S-5): new CVEs in unchanged dependencies are found even in quiet weeks, and
+  # the weekly image cache key forces a rebuild, so `apk upgrade` keeps applying Alpine fixes.
+  schedule:
+    - cron: "17 5 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -25,19 +29,29 @@ env:
   NO_BUILD: "1"
   FORCE_COLOR: "1"
 
+defaults:
+  run:
+    # Explicit bash runs steps with -eo pipefail, so a failing command inside a pipe fails the step.
+    shell: bash
+
 jobs:
   image:
     name: Build app image
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      key: ${{ steps.key.outputs.key }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
+      - id: key
+        name: Image cache key (Dockerfile, compose, runner UID/GID, ISO week)
+        run: echo "key=app-image-${{ runner.os }}-$(id -u)-$(id -g)-$(date -u +%G-W%V)-${{ hashFiles('docker/php/**', 'compose.yaml') }}" >> "$GITHUB_OUTPUT"
       - id: cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/ci/sms20-app.tar.gz
-          key: app-image-${{ runner.os }}-${{ hashFiles('docker/php/**', 'compose.yaml') }}
+          key: ${{ steps.key.outputs.key }}
       - name: Build and save the app image
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
@@ -45,6 +59,10 @@ jobs:
           make build
           mkdir -p .cache/ci
           docker save sms20-app:dev | gzip -1 > .cache/ci/sms20-app.tar.gz
+          # Never cache a broken archive: it must decompress and load.
+          gzip -t .cache/ci/sms20-app.tar.gz
+          docker image rm sms20-app:dev
+          docker load -i .cache/ci/sms20-app.tar.gz
 
   lint:
     name: Lint (Pint)
@@ -55,6 +73,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/setup-stack
+        with: { image-key: "${{ needs.image.outputs.key }}" }
       - run: make lint
 
   static-analysis:
@@ -66,6 +85,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/setup-stack
+        with: { image-key: "${{ needs.image.outputs.key }}" }
       - run: make stan
 
   tests:
@@ -77,6 +97,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/setup-stack
+        with: { image-key: "${{ needs.image.outputs.key }}" }
       - name: Pest unit, feature, arch and acceptance groups, with the coverage gate
         run: make pest
       - name: Pest isolation group (tenant isolation, TEN-06)
@@ -111,6 +132,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/setup-stack
+        with: { image-key: "${{ needs.image.outputs.key }}" }
       - name: Production asset build
         run: make npm-build
       - name: Forbidden frontend dependencies (D-06)
@@ -125,6 +147,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/setup-stack
+        with: { image-key: "${{ needs.image.outputs.key }}" }
       - run: make e2e
       - name: Upload the Playwright report
         if: always()
@@ -146,11 +169,14 @@ jobs:
           persist-credentials: false
           fetch-depth: 0 # Gitleaks scans the whole history
       - uses: ./.github/actions/setup-stack
+        with: { image-key: "${{ needs.image.outputs.key }}" }
+      - id: today
+        run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - name: Restore the Trivy database
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/trivy
-          key: trivy-db-${{ github.run_id }}
+          key: trivy-db-${{ steps.today.outputs.date }}
           restore-keys: trivy-db-
       - name: Gitleaks
         run: scripts/scan.sh gitleaks
@@ -177,5 +203,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/setup-stack
+        with: { image-key: "${{ needs.image.outputs.key }}" }
       - name: Architecture document checksum (governance rule 1)
         run: make docs-integrity

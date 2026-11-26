@@ -24,7 +24,7 @@ test('AC1: make test-fast runs the hook tests, Gitleaks, Pint, PHPStan, Pest wit
     expect(makefileRecipe('test-fast'))
         ->toContain('tests/hooks/run.sh && tests/hooks/self-test.sh')
         ->toContain('scripts/scan.sh gitleaks')
-        ->toContain("XDEBUG_MODE=coverage app sh -c '$(PINT) && $(PHPSTAN) && $(PEST_MAIN) && $(PEST_ISO)'")
+        ->toContain("app sh -c '$(PINT) && $(PHPSTAN) && XDEBUG_MODE=coverage $(PEST_MAIN) && $(PEST_ISO)'")
         ->and($makefile)
         ->toContain('PINT       := vendor/bin/pint --test')
         ->toContain('PHPSTAN    := vendor/bin/phpstan analyse')

@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+use Symfony\Component\Finder\Finder;
 
 // Prompt 03: guards that keep the quality gates themselves from drifting or being weakened quietly
 // (SEC-07, OPS-02, §18.5; protocol rule "never skip or weaken a test").
@@ -19,17 +20,59 @@ function requiredCheckNames(): array
     return $names[1];
 }
 
-test('the Playwright container matches @playwright/test exactly', function () {
+test('the Playwright container matches @playwright/test exactly and is pinned by digest', function () {
     $version = json_decode(repoFile('package.json'), true)['devDependencies']['@playwright/test'];
 
     expect($version)->toMatch('/^\d+\.\d+\.\d+$/')
-        ->and(repoFile('compose.test.yaml'))->toContain("image: mcr.microsoft.com/playwright:v{$version}-noble");
+        ->and(repoFile('compose.test.yaml'))
+        ->toMatch('/image: mcr\.microsoft\.com\/playwright:v'.preg_quote($version, '/').'-noble@sha256:[0-9a-f]{64}\n/');
 });
 
-test('scanner images are pinned to exact versions', function () {
+test('scanner images are pinned to exact versions and digests', function () {
     expect(repoFile('scripts/scanner-versions.env'))
-        ->toMatch('/^GITLEAKS_IMAGE=zricethezav\/gitleaks:v\d+\.\d+\.\d+$/m')
-        ->toMatch('/^TRIVY_IMAGE=aquasec\/trivy:\d+\.\d+\.\d+$/m');
+        ->toMatch('/^GITLEAKS_IMAGE=zricethezav\/gitleaks:v\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$/m')
+        ->toMatch('/^TRIVY_IMAGE=aquasec\/trivy:\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$/m');
+});
+
+test('the app image base images are pinned by version and digest', function () {
+    preg_match_all('/^FROM (\S+)/m', repoFile('docker/php/Dockerfile'), $from);
+    $external = array_values(array_filter($from[1], fn (string $image) => $image !== 'base'));
+
+    expect($external)->toHaveCount(2)
+        ->each->toMatch('/^[a-z0-9.\/-]+:\d+\.\d+\.\d+[a-z0-9.-]*@sha256:[0-9a-f]{64}$/');
+});
+
+test('findings cannot be silenced outside .trivyignore (no inline or side-channel suppressions)', function () {
+    $root = dirname(__DIR__, 3);
+    // Assembled so that this file does not contain the markers it looks for.
+    $markers = ['trivy'.':ignore', 'gitleaks'.':allow'];
+    $found = [];
+
+    $files = Finder::create()->files()->ignoreDotFiles(false)->in($root)
+        ->exclude(['vendor', 'node_modules', '.git', 'storage', 'public', '.cache', 'docs/evidence', 'docs/reviews', 'planning/tool-assessment'])
+        ->notPath('#^docker/secrets/#')->notName(['.e'.'nv', '*.docx'])->size('< 2M');
+
+    foreach ($files as $file) {
+        foreach ($markers as $marker) {
+            if (str_contains($file->getContents(), $marker)) {
+                $found[] = "{$file->getRelativePathname()}: {$marker}";
+            }
+        }
+    }
+
+    expect($found)->toBe([])
+        ->and("{$root}/.gitleaksignore")->not->toBeFile()
+        ->and("{$root}/.trivyignore.yaml")->not->toBeFile()
+        ->and("{$root}/trivy.yaml")->not->toBeFile()
+        ->and(json_decode(repoFile('composer.json'), true)['config'])->not->toHaveKey('audit')
+        ->and(repoFile('.npmrc'))->toBe("ignore-scripts=true\naudit=true\n");
+});
+
+test('the Gitleaks configuration uses every default rule and has no allowlist', function () {
+    expect(repoFile('.gitleaks.toml'))
+        ->toContain("[extend]\nuseDefault = true")
+        ->not->toMatch('/^\s*\[\[?allowlists?\]?\]/m')
+        ->not->toMatch('/^\s*disabledRules/m');
 });
 
 test('every Trivy exception has a reason, an acceptance and an expiry at most 90 days ahead', function () {

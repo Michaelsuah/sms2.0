@@ -9,7 +9,7 @@ All of these run in Docker. You need only Docker, Make, bash and `jq` (for the h
 
 | Command | What it runs | Needs internet |
 |---|---|---|
-| `make test` | `make test-fast`, then `make e2e` | First run only (images) |
+| `make test` | `make test-fast`, then `make e2e` (every gate except Trivy and the audits) | First run only (images) |
 | `make test-fast` | Hook tests, Gitleaks (history), Pint, PHPStan, Pest (all groups, parallel, coverage gate), isolation group. No browser | First run only |
 | `make e2e` | Playwright + axe, projects `desktop-chromium` and `mobile` (360×640, Fast 3G) | First run only |
 | `make isolation` | Pest `--group=isolation` only | No |
@@ -34,8 +34,11 @@ test databases `alt_tenant_testing_a` and `alt_tenant_testing_b`.
 | `acceptance` | `tests/Acceptance/PromptNN/` (one file per acceptance criterion) | `Tests\TestCase` |
 | `isolation` | `tests/Isolation` | `Tests\TestCase` |
 
-The group comes from the directory (`tests/Pest.php`), so do not add `->group()` by hand. Run a single group with
-`make artisan cmd="test --group=arch"` inside the test stack, or use the targets above.
+The group comes from the directory (`tests/Pest.php`), so do not add `->group()` by hand. Run a single group in
+the test stack with `docker compose -f compose.yaml -f compose.test.yaml run --rm app php artisan test --group=arch`
+(not `make artisan`, which uses the development stack and is refused by the testing-database guard), or use the
+targets above. The single-gate targets (`lint`, `stan`, `pest`, …) expect `vendor/` and `node_modules/`, so run
+`make deps` first on a fresh clone.
 
 ## Architecture rules (tests/Arch)
 

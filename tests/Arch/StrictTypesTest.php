@@ -73,3 +73,44 @@ test('the baseline only lists existing files that still lack strict types', func
 
     expect(array_values($stale))->toBe([]);
 });
+
+// The 32 files that lacked strict types when Prompt 03 started. The baseline may drop entries but never add one
+// (code review S-1): a new file must declare strict types instead of joining the baseline.
+const STRICT_TYPES_FROZEN_BASELINE = [
+    'app/Http/Controllers/Controller.php',
+    'app/Models/User.php',
+    'app/Providers/AppServiceProvider.php',
+    'bootstrap/app.php',
+    'bootstrap/providers.php',
+    'config/app.php',
+    'config/auth.php',
+    'config/cache.php',
+    'config/database.php',
+    'config/filesystems.php',
+    'config/logging.php',
+    'config/mail.php',
+    'config/queue.php',
+    'config/services.php',
+    'config/session.php',
+    'database/factories/UserFactory.php',
+    'database/migrations/0001_01_01_000000_create_users_table.php',
+    'database/migrations/0001_01_01_000001_create_cache_table.php',
+    'database/migrations/0001_01_01_000002_create_jobs_table.php',
+    'database/seeders/DatabaseSeeder.php',
+    'routes/console.php',
+    'routes/web.php',
+    'tests/Acceptance/Prompt00/Ac2HealthAndWelcomeTest.php',
+    'tests/Acceptance/Prompt00/Ac4FrontendStackTest.php',
+    'tests/Acceptance/Prompt00/Ac5DatabasesTest.php',
+    'tests/Acceptance/Prompt00/Ac6ProtectedFilesTest.php',
+    'tests/Arch/DebugFunctionsTest.php',
+    'tests/Feature/Smoke/EnvironmentTest.php',
+    'tests/Fixtures/RecordsThatItRan.php',
+    'tests/TestCase.php',
+    'tests/Unit/Planning/ArchitectureDocumentIntegrityTest.php',
+    'tests/Unit/RuntimeVersionTest.php',
+];
+
+test('the baseline never gains an entry', function () {
+    expect(array_values(array_diff(strictTypesBaseline(), STRICT_TYPES_FROZEN_BASELINE)))->toBe([]);
+});

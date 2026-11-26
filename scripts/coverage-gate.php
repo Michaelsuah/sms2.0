@@ -5,7 +5,9 @@ declare(strict_types=1);
 /*
  * Coverage gate (Prompt 03 task 2). Reads a Clover report and tests/coverage-thresholds.json, and fails when the
  * statement coverage of any listed path is below its minimum. A path that has no executable code yet is reported
- * as "not applicable" (never as a percentage, never as passed coverage). Writes a summary next to the report.
+ * as "not applicable" (never as a percentage, never as passed coverage). A path that HAS PHP files on disk but none
+ * of them in the report fails: the report paths do not map, so the gate would otherwise pass vacuously (code
+ * review S-2). Writes a summary next to the report. COVERAGE_GATE_SOURCE_ROOT overrides the source tree (tests).
  *
  *   php scripts/coverage-gate.php docs/evidence/latest/coverage/clover.xml
  */
@@ -25,7 +27,9 @@ if ($clover === false) {
     exit(1);
 }
 
+$sourceRoot = getenv('COVERAGE_GATE_SOURCE_ROOT') ?: $root;
 $totals = [];
+$mapped = [];
 $overall = ['statements' => 0, 'covered' => 0];
 
 foreach ($clover->xpath('//file') ?: [] as $file) {
@@ -40,6 +44,7 @@ foreach ($clover->xpath('//file') ?: [] as $file) {
         if (str_starts_with($relative, rtrim($prefix, '/').'/')) {
             $totals[$prefix]['statements'] = ($totals[$prefix]['statements'] ?? 0) + $statements;
             $totals[$prefix]['covered'] = ($totals[$prefix]['covered'] ?? 0) + $covered;
+            $mapped[$prefix] = true;
         }
     }
 }
@@ -51,6 +56,16 @@ $failed = false;
 foreach ($config['paths'] as $prefix => $minimum) {
     $statements = $totals[$prefix]['statements'] ?? 0;
     $covered = $totals[$prefix]['covered'] ?? 0;
+
+    $phpFilesOnDisk = is_dir("{$sourceRoot}/{$prefix}")
+        && iterator_count(new RegexIterator(new RecursiveIteratorIterator(new RecursiveDirectoryIterator("{$sourceRoot}/{$prefix}", FilesystemIterator::SKIP_DOTS)), '/\.php$/')) > 0;
+
+    if ($phpFilesOnDisk && ! isset($mapped[$prefix])) {
+        $failed = true;
+        $lines[] = sprintf('  %-14s FAIL (PHP files exist but none is in the report: report paths do not map to this folder)', $prefix);
+
+        continue;
+    }
 
     if ($statements === 0) {
         $lines[] = sprintf('  %-14s n/a  (no executable code yet; minimum %d%% applies once code exists)', $prefix, $minimum);

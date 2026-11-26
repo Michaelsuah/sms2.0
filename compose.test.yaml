@@ -28,13 +28,18 @@ services:
     tmpfs: ["/data:uid=999,gid=1000"]
   playwright:
     # Must match @playwright/test in package.json exactly (tests/Unit/Engineering/QualityGateConfigurationTest.php).
-    image: mcr.microsoft.com/playwright:v1.65.1-noble
+    image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
     profiles: [browser]
     init: true
     # Chromium needs more shared memory than Docker's 64 MB default.
     shm_size: 512m
     working_dir: /work
-    volumes: [".:/work"]
+    # Read-only repository with one writable report folder, and the local dotenv file masked (security review S-7):
+    # the browser container can neither read local secrets nor rewrite files that run on the host.
+    volumes:
+      - ".:/work:ro"
+      - "./docs/evidence/latest/playwright:/work/docs/evidence/latest/playwright"
+      - "/dev/null:/work/.env:ro"
     tmpfs: ["/work/docker/secrets:size=64k,mode=0555"]
     user: "${UID:-1000}:${GID:-1000}"
     environment: { BASE_URL: "http://web:8080", HOME: /tmp, CI: "${CI:-}" }

@@ -8,9 +8,9 @@ Prompt 03 task 7 (AC5). Requirements: SEC-07, OPS-02 (§18.5, §27 "Ongoing / Cr
 |---|---|
 | Branch | `main` |
 | Require a pull request before merging | Yes |
-| Required approving reviews | **1** (dismiss stale approvals when new commits are pushed) |
+| Required approving reviews | **1** (dismiss stale approvals when new commits are pushed; the most recent push must be approved by someone other than its author) |
 | Require status checks to pass | Yes, and require branches to be up to date before merging (strict) |
-| Required checks | The CI job names listed below |
+| Required checks | The CI job names listed below, each bound to the **GitHub Actions** app (app id 15368), so a status posted by anything else with the same name does not count |
 | Require conversation resolution | Yes |
 | Allow force pushes | **No** |
 | Allow deletions | **No** |
@@ -36,6 +36,17 @@ workflow, so this list and the workflow cannot drift apart.
 | `Docs integrity` | `make docs-integrity`: the v1.4 architecture document checksum |
 <!-- required-checks:end -->
 
+## Repository Actions settings
+
+Set these under **Settings → Actions → General**:
+
+| Setting | Value | Why |
+|---|---|---|
+| Workflow permissions | **Read repository contents** (the default `GITHUB_TOKEN` is read-only) | The workflow also declares `permissions: contents: read` |
+| Allow GitHub Actions to create and approve pull requests | **Off** | A workflow must never approve its own change |
+| Fork pull request workflows | **Require approval for all outside collaborators** | Fork code runs only after a maintainer looks at it. CI never uses `pull_request_target` |
+| Actions permissions | Allow actions by GitHub and verified creators, plus the SHA-pinned ones in the workflow | Supply chain (§18.5) |
+
 ## Applying the rules
 
 Branch protection is a repository setting that only an owner can change, and changing it affects everyone, so it
@@ -55,6 +66,8 @@ is applied only with AfroLandTech's approval.
 
 After `gh auth login` with an account that administers the repository, run `scripts/apply-branch-protection.sh
 OWNER/REPO`. The script reads the check names from this file, shows the request, and asks before sending it.
+The request replaces the whole protection of `main`, so re-run it after any change to this document instead of
+editing protection by hand.
 
 ## Deployment
 
