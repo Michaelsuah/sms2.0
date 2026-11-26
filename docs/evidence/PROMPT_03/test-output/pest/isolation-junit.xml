@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="/var/www/html/phpunit.xml" tests="1" assertions="0" errors="0" failures="0" skipped="1" time="0.309645">
+    <testsuite name="Isolation" tests="1" assertions="0" errors="0" failures="0" skipped="1" time="0.309645">
+      <testsuite name="Tests\Isolation\TenantIsolationSuiteTest" file="tests/Isolation/TenantIsolationSuiteTest.php" tests="1" assertions="0" errors="0" failures="0" skipped="1" time="0.309645">
+        <testcase name="tenant isolation suite (populated in Prompt 05: requests, queues, cache, files, exports, map endpoints)" file="tests/Isolation/TenantIsolationSuiteTest.php::tenant isolation suite (populated in Prompt 05: requests, queues, cache, files, exports, map endpoints)" class="Tests\Isolation\TenantIsolationSuiteTest" classname="Tests.Isolation.TenantIsolationSuiteTest" assertions="0" time="0.309645">
+          <skipped/>
+        </testcase>
+      </testsuite>
+    </testsuite>
+  </testsuite>
+</testsuites>

@@ -25,6 +25,7 @@ files=(
     security/trivy-image.txt
     security/composer-audit.txt
     security/npm-audit.txt
+    security/trivy-other-images.txt
 )
 
 found=()

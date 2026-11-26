@@ -12,6 +12,8 @@
 - Scanners in containers pinned by tag and digest, with a positive control for Gitleaks: Gitleaks 8.30.1 (history, and staged changes via the pre-commit hook), Trivy 0.76.2 (fs, config, image at HIGH/CRITICAL; exceptions only in `.trivyignore`, time-boxed), `composer audit`, `npm audit --omit=dev --audit-level=high`.
 - D-06 forbidden frontend dependency check (`alpinejs`, `bootstrap`, `jquery`, `react`, `vue`, `@inertiajs/*`).
 - GitHub Actions `ci.yml`: 9 jobs, actions pinned to commit SHAs, read-only permissions, no secrets, no deployment job.
+- GitHub repository `Michaelsuah/sms2.0` (public): CI green on PR #1; PR #2 adding `jquery` fails CI and is blocked; branch protection on `main` applied (9 required checks bound to GitHub Actions, strict, admins included, 0 reviews per Q-095, no force-push or deletion).
+- Review fixes: digest pins, suppression and allowlist guards, Gitleaks positive control, weekly scheduled run, read-only Playwright container, coverage-gate mapping check, npm alias check, full ICU data.
 - Docs: `docs/engineering/{quality-gates,dependency-policy,branch-protection}.md`, ADR 0003. `scripts/evidence.sh` copies the latest output summaries into the evidence folders.
 
 ### Prompt 02 — Claude Code development framework
