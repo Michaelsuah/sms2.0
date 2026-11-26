@@ -1,6 +1,6 @@
 # Prompt 02 — Claude Code development framework: agents, skills, commands, rules, hooks, MCP — Final Report
 
-Status: **Passed.** All five acceptance criteria are evidenced and every reviewer approves. AfroLandTech's manual verification (§13) is still to be done, and the branch is not merged until then. No EV-gated item is involved. Eleven tracked follow-ups (P02-F1 to P02-F11) are carried to Prompt 03 and later prompts. None of them is an acceptance criterion of this prompt.
+Status: **Passed.** All five acceptance criteria are evidenced and every reviewer approves. The §13 refusal check was done live on 2026-11-26. AfroLandTech confirmed the decision records and asked to finalize, and the branch is merged into `main`. One item remains for AfroLandTech: approve `laravel-boost` at the next session start. No EV-gated item is involved. Eleven tracked follow-ups (P02-F1 to P02-F11) are carried to Prompt 03 and later prompts. None of them is an acceptance criterion of this prompt.
 
 Branch/PR/commit: `prompt/02-claude-code-framework`; commits `e8e9d38`, `e8d2e98`, `5a1e102` and the final fix/evidence commit. There is no PR because the repository has no remote (CI arrives in Prompt 03, Q-087).
 

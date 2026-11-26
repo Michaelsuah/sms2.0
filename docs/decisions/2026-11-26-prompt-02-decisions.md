@@ -22,7 +22,7 @@ Recorded by Claude Code from the AfroLandTech (repository owner) answers given i
 | P02-F8 | Code review B-3 (code part), security re-verification nit | Deployment-record gate: indirect writes (variables, `cd` chains, interpreters that do not name the folder) followed by a commit are not caught. Options: ignore records whose last commit carries the agent `Co-Authored-By` trailer, require signed commits, or require the record to be on `main`. The guide now says the control is not airtight |
 | P02-F9 | Code review S-1 | The architecture-folder Bash rule denies read-only conversions (`cp <doc> /tmp`, `… > /tmp/x`, commit messages citing the folder). Match the write target only. Documented as a known false positive meanwhile |
 | P02-F10 | Code review N-2 | `git -C "<path with spaces>" …` is not parsed by the git prefix. Low risk: the project path has no spaces. Documented as a known limit |
-| P02-F11 | Code review N-9 | These decision records were written by Claude Code from answers in the session. AfroLandTech confirms them when merging (PR approval or initials) |
+| P02-F11 | Code review N-9 | These decision records were written by Claude Code from answers in the session. AfroLandTech confirms them when merging (PR approval or initials). **Closed 2026-11-26:** AfroLandTech instructed "please finalize prompt 02 as recommended". That covers confirming this record and `2026-11-26-prompt-01-closure.md` and merging Prompt 02 |
 
 ## Review findings closed in Prompt 02 (each with fixtures in `tests/hooks/fixtures.json`)
 

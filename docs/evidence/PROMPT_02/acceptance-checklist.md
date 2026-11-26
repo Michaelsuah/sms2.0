@@ -13,8 +13,8 @@ Other deliverables:
 - Smoke run (task 8): `smoke/` holds `/arch-review` (`docs/reviews/arch-2026-11-26-prompt00.md`, PASS 21/0/8 N/A), `/run-tests` (first run failed on Pint, second run green, plus junit) and `/docker-health`. The scratch branch was deleted.
 - Reviews: `docs/reviews/prompt-02-security-review.md`, `docs/reviews/prompt-02-devops-review.md`, `docs/reviews/prompt-02-code-review.md`.
 
-Manual verification (§13), for AfroLandTech:
-1. In an interactive session, ask Claude to run `cat .env`. Expected: refused with "Reading .env files is blocked; use .env.example."
-2. Approve `laravel-boost` when Claude Code asks, then check `/mcp`.
-3. Review `docs/adr/0002-mcp-servers.md`.
+Manual verification (§13):
+1. **Done 2026-11-26, live in the interactive Prompt 02 session.** Claude ran `cat .env > /dev/null` (output discarded, so a failure could not leak anything). Claude Code refused it: `PreToolUse:Bash hook error: Reading .env files is blocked; use .env.example.`
+2. **Still for AfroLandTech:** approve `laravel-boost` when Claude Code asks at the next session start, then check `/mcp`. The headless run already shows it connecting (`load-check.txt`).
+3. Review `docs/adr/0002-mcp-servers.md`. The decisions it records were confirmed by AfroLandTech on 2026-11-26 (P02-F11).
 4. Optional: `/agents`, `/memory`, and `/` to see the 19 commands.
