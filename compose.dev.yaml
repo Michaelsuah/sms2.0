@@ -3,6 +3,8 @@
 services:
   app:
     networks: [backend, frontend]
+    # Laravel Boost MCP server (dev only, ADR 0002). config/boost.php defaults to off everywhere else.
+    environment: { BOOST_ENABLED: "true" }
   web:
     ports: ["127.0.0.1:8080:8080"]
   vite:

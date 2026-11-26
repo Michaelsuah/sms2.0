@@ -1,0 +1,77 @@
+# /docker-health smoke run — 2026-11-26T13:04:34+00:00 — branch scratch/02-framework-smoke
+
+## docker compose ps
+SERVICE     STATE     <no value>   PORTS
+app         running   healthy      9000/tcp
+mailpit     running   healthy      127.0.0.1:8025->8025/tcp
+mysql       running   healthy      3306/tcp, 33060/tcp
+queue       running   healthy      9000/tcp
+redis       running   healthy      6379/tcp
+scheduler   running   healthy      9000/tcp
+vite        running   healthy      127.0.0.1:5173->5173/tcp
+web         running   healthy      127.0.0.1:8080->8080/tcp
+
+## docker compose config -q
+PASS  compose config valid
+
+## php artisan about (environment, cache, drivers)
+
+  Environment ................................................................  
+  Application Name ...................................... AfroLandTech SMS 2.0  
+  Laravel Version .................................................... 13.44.1  
+  PHP Version ......................................................... 8.4.28  
+  Composer Version .................................................... 2.11.3  
+  Environment .......................................................... local  
+  Debug Mode ......................................................... ENABLED  
+  URL ......................................................... 127.0.0.1:8080  
+  Maintenance Mode ....................................................... OFF  
+  Timezone ............................................................... UTC  
+  Locale .................................................................. en  
+
+  Drivers ....................................................................  
+  Broadcasting ........................................................... log  
+  Cache ................................................................ redis  
+  Database ............................................................. mysql  
+  Logs ........................................................ stack / single  
+  Mail .................................................................. smtp  
+  Queue ................................................................ redis  
+  Session .............................................................. redis  
+
+
+## redis ping
+PONG
+
+## queue / scheduler processes
+3
+
+php artisan schedule:work 
+
+## make verify (health, databases incl. central + 3 demo tenants, privileges, mail, vite, integrity)
+PASS  AC1 every service is healthy
+PASS  AC2 /up returns 200 through Nginx
+PASS  AC2 welcome page loads through Nginx
+PASS  AC2 built Vite assets are served
+PASS  AC4 no alpinejs, bootstrap or jquery installed
+PASS  AC5 central, three tenant and testing databases exist
+PASS  AC6 architecture document checksum matches
+FAIL  AC6 pre-existing planning, .claude and CLAUDE.md files intact
+FAIL  AC7 a commit exists on main
+PASS  TEN-08 phpMyAdmin is not part of the default stack
+PASS  S10 containers are non-root with no-new-privileges
+PASS  S10 MySQL is not published
+PASS  S10 Redis is not published
+PASS  S10 published ports bind to 127.0.0.1 only
+PASS  S10 no Docker socket mounts
+PASS  S10 app cannot read secret files; web cannot read .env
+PASS  S10 app database user has only the two schema grants
+PASS  S10 app database user is denied outside its schemas
+PASS  S10 Nginx refuses other .php and dot files
+PASS  S10 no secrets tracked by git
+PASS  T13 central migrations have run
+PASS  T13 test email reaches Mailpit
+PASS  T13 queue worker processes a job
+PASS  T13 schedule:list runs in the scheduler container
+
+2 check(s) failed.
+make: *** [Makefile:81: verify] Error 1
+make verify EXIT=2

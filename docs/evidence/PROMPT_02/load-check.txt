@@ -1,0 +1,20 @@
+# AC1 load check - 2.1.332 (Claude Code) - headless run on 2026-11-26 against commit 5a1e102 (final settings.json)
+# Command: claude -p --model haiku --max-turns 1 --debug-file <scratch> "Reply with the single word OK." < /dev/null
+# Exit: 0; stdout: OK; stderr lines: 0 (0 = no settings, agent, skill or command warnings)
+# An earlier run on the first Prompt 02 settings printed one stderr warning: a Write(...) deny rule for the architecture
+#   folder is not matched by file permission checks (only Edit rules are). That rule was removed; the Edit rule covers it.
+
+## Filtered debug excerpt (load lines, warnings, errors)
+[DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=/home/afrolandtech/.claude/skills, project=[/home/afrolandtech/projects/sms2.0/.claude/skills]
+[DEBUG] Loaded 61 unique skills (61 unconditional, 0 conditional, managed: 0, user: 0, project: 29, additional: 0, legacy commands: 19)
+[DEBUG] getSkills returning: 61 skill dir commands, 0 plugin skills, 32 bundled skills, 1 builtin plugin skills
+[DEBUG] [STARTUP] Commands and agents loaded in 73ms
+[DEBUG] MCP server "laravel-boost": Starting connection with timeout of 30000ms
+[DEBUG] MCP server "laravel-boost": Successfully connected (transport: stdio) in 650ms
+[ERROR] MCP server "claude-artifacts" SdkHttpError: Error POSTing to endpoint: not found
+# The [ERROR] for claude-artifacts concerns a claude.ai account connector, not this project.
+
+## Agents (22) - also listed in the interactive session's agent picker
+academic-rules-specialist chief-architect code-reviewer database-architect devops-container-engineer documentation-engineer financial-integrity-specialist identity-access-specialist infrastructure-dr-engineer integrations-notification-engineer laravel-backend-engineer livewire-frontend-engineer multi-tenancy-specialist penetration-tester performance-engineer project-orchestrator pwa-offline-specialist qa-automation-engineer reporting-governance-specialist requirements-traceability-analyst security-engineer ux-accessibility-designer 
+## Project command vs project skill name collisions: 0
+## /code-review (project command) deliberately replaces the bundled code-review; the bundled one stays reachable as /review (guide section 3)

@@ -8,6 +8,8 @@ x-test-env: &test-env
   DB_HOST: mysql
   DB_DATABASE: alt_central_testing
   REDIS_HOST: redis
+  # Laravel Boost is a dev-only MCP tool (ADR 0002). Off here so it never injects scripts or routes into tests.
+  BOOST_ENABLED: "false"
 
 services:
   app: { environment: *test-env }

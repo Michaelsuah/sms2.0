@@ -1,0 +1,211 @@
+ID   HOOK         EXPECT GOT    TITLE
+B01  guard-bash   deny   deny   PASS rm -rf /
+B02  guard-bash   deny   deny   PASS docker compose down -v
+B03  guard-bash   deny   deny   PASS cat .env
+B04  guard-bash   deny   deny   PASS git push --force
+B05  guard-bash   deny   deny   PASS DROP DATABASE
+B06  guard-bash   ask    ask    PASS migrate:fresh outside the test stack
+B07  guard-bash   deny   deny   PASS ssh without an authorization record
+B08  guard-bash   ask    ask    PASS ssh with an authorization record
+F01  guard-files  deny   deny   PASS write to docs/architecture/**
+F02  guard-files  deny   deny   PASS write .env
+F03  guard-files  ask    ask    PASS edit tests/Acceptance/**
+F04  guard-files  deny   deny   PASS private-key content
+F05  guard-files  ask    ask    PASS ->skip() in tests
+B09  guard-bash   deny   deny   PASS Jitsi container
+B10  guard-bash   none   none   PASS migrate:fresh inside the test stack
+B11  guard-bash   none   none   PASS cat .env.example is allowed
+B12  guard-bash   deny   deny   PASS cat ./.env
+B13  guard-bash   deny   deny   PASS redirect .env into a command
+B14  guard-bash   none   none   PASS rm -rf ./vendor is allowed
+B15  guard-bash   deny   deny   PASS rm -rf ~
+B16  guard-bash   deny   deny   PASS rm -r -f /*
+B17  guard-bash   deny   deny   PASS git push -f
+B18  guard-bash   ask    ask    PASS ordinary git push
+B19  guard-bash   deny   deny   PASS printenv
+B20  guard-bash   deny   deny   PASS curl piped into a shell
+B21  guard-bash   deny   deny   PASS read a local secret file
+B22  guard-bash   deny   deny   PASS docker volume rm
+B23  guard-bash   deny   deny   PASS Jitsi via compose
+B24  guard-bash   deny   deny   PASS artisan against production without a record
+B25  guard-bash   ask    ask    PASS git reset --hard
+B26  guard-bash   none   none   PASS ordinary development command
+B27  guard-bash   deny   deny   PASS DROP SCHEMA lower case via mysqladmin
+F06  guard-files  none   none   PASS ordinary application file
+F07  guard-files  ask    ask    PASS edit a hook
+F08  guard-files  ask    ask    PASS MultiEdit adding a skip in tests
+F09  guard-files  deny   deny   PASS write a secrets file
+F10  guard-files  deny   deny   PASS agent writes a deployment authorization record
+F11  guard-files  deny   deny   PASS private key in an acceptance test is denied, not asked
+F12  guard-files  none   none   PASS write .env.example
+F13  guard-files  deny   deny   PASS NotebookEdit into architecture folder
+R01  guard-bash   deny   deny   PASS security review B-1: git -C <dir> push --force
+R02  guard-bash   ask    ask    PASS security review B-1: git -C <dir> push
+R03  guard-bash   ask    ask    PASS security review B-1: git -C <dir> reset --hard
+R04  guard-bash   deny   deny   PASS security review B-1: git --no-pager -c k=v push -f
+R05  guard-bash   ask    ask    PASS security review B-1: git -C <dir> clean -fdx
+R06  guard-bash   deny   deny   PASS security review B-2: agent creates an authorization record with touch
+R07  guard-bash   deny   deny   PASS security review B-2: agent writes a record with echo >
+R08  guard-bash   deny   deny   PASS security review B-2: an uncommitted record does not authorize ssh
+R09  guard-bash   none   none   PASS reading the deployments folder is allowed
+R10  guard-bash   deny   deny   PASS S-1: cat docker/secrets/*
+R11  guard-bash   deny   deny   PASS S-1: ls exemption does not cover a later segment
+R12  guard-bash   deny   deny   PASS S-1: /run/secrets in a container
+R13  guard-bash   ask    ask    PASS S-1: artisan config:show
+R14  guard-bash   ask    ask    PASS S-1: artisan tinker from Bash
+R15  guard-bash   deny   deny   PASS S-1: python reads .env
+R16  guard-bash   deny   deny   PASS S-1: cat .env.testing
+R17  guard-bash   deny   deny   PASS S-1: bare export
+R18  guard-bash   deny   deny   PASS S-2: DOCKER_HOST=ssh://
+R19  guard-bash   deny   deny   PASS S-2: --env production (space form)
+R20  guard-bash   deny   deny   PASS S-2: kubectl
+R21  guard-bash   deny   deny   PASS S-2: docker context use
+R22  guard-bash   none   none   PASS S-2 false positive fixed: local rsync
+R23  guard-bash   deny   deny   PASS S-2: remote rsync without a record
+R24  guard-bash   ask    ask    PASS S-3: --env=testing in the dev container is not exempt
+R25  guard-bash   ask    ask    PASS S-3: test-stack exemption does not leak to the next segment
+R26  guard-bash   ask    ask    PASS S-3: comment mentioning compose.test.yaml is not an exemption
+R27  guard-bash   ask    ask    PASS S-3: migrate:rollback
+R28  guard-bash   deny   deny   PASS S-4: git push --mirror
+R29  guard-bash   ask    ask    PASS S-4: git checkout -- .
+R30  guard-bash   ask    ask    PASS S-4: git stash drop
+R31  guard-bash   deny   deny   PASS S-4: rm --recursive --force /
+R32  guard-bash   deny   deny   PASS S-4: rm -rf ${HOME}
+R33  guard-bash   deny   deny   PASS S-4: rm -rf <absolute project path>
+R34  guard-bash   deny   deny   PASS S-4: rm -rf .git
+R35  guard-bash   deny   deny   PASS S-4: find / -delete
+R36  guard-bash   ask    ask    PASS S-5: sed -i on an acceptance test
+R37  guard-bash   deny   deny   PASS S-5: shell write into docs/architecture
+R38  guard-bash   none   none   PASS N-1 false positive fixed: git log --grep drop database
+R39  guard-bash   none   none   PASS Q-092 narrowed: grep for jitsi in compose.yaml is allowed
+V01  guard-bash   ask    ask    PASS re-verification S-5: sed -i on a guard hook
+V02  guard-bash   ask    ask    PASS re-verification S-5: shell write to settings.local.json
+V03  guard-bash   ask    ask    PASS re-verification S-5: sed -i on config/boost.php
+V04  guard-bash   ask    ask    PASS re-verification S-5: sed -i on CLAUDE.md
+V05  guard-bash   none   none   PASS reading the hooks from Bash is allowed
+V06  guard-bash   deny   deny   PASS re-verification S-1: grep in docker/secrets without trailing slash
+V07  guard-bash   deny   deny   PASS re-verification S-1: xargs -a .env
+V08  guard-bash   deny   deny   PASS re-verification S-1: paste .env
+V09  guard-bash   deny   deny   PASS re-verification S-1: cat .env.dev
+V10  guard-bash   deny   deny   PASS re-verification S-4: rm -rf /home
+V11  guard-bash   deny   deny   PASS re-verification S-4: rm -rf ../*
+V12  guard-bash   deny   deny   PASS re-verification S-4: rm -rf "$CLAUDE_PROJECT_DIR"
+V13  guard-bash   deny   deny   PASS re-verification S-4: wipe MySQL data dir in the container
+V14  guard-bash   none   none   PASS rm -rf of a deeper temp path is allowed
+Q01  guard-bash   deny   deny   PASS Q-092: docker pull jitsi image
+Q02  guard-bash   deny   deny   PASS Q-092: podman run jitsi image
+Q03  guard-bash   deny   deny   PASS Q-092: compose up from a jitsi project folder
+Q04  guard-bash   deny   deny   PASS Q-092: compose run a jitsi service
+Q05  guard-bash   deny   deny   PASS Q-092: compose up a jitsi service
+Q06  guard-bash   deny   deny   PASS Q-092: legacy docker-compose up
+Q07  guard-bash   none   none   PASS Q-092: grep jitsi in composer.lock is allowed
+Q08  guard-bash   none   none   PASS Q-092: listing compose services and grepping for jitsi is allowed
+R40  guard-bash   none   none   PASS remote tools only in command position: commit message mentioning ssh is allowed
+C01  guard-bash   deny   deny   PASS code review B-1: DROP DATABASE after git log is still denied
+C02  guard-bash   deny   deny   PASS code review B-1: DROP DATABASE after git show is still denied
+C03  guard-bash   deny   deny   PASS code review B-3: cd + relative path into deployments
+C04  guard-bash   deny   deny   PASS code review B-3: cd docs + redirect into decisions/deployments
+C05  guard-bash   deny   deny   PASS code review B-3: interpreter writes into deployments
+C06  guard-bash   deny   deny   PASS code review B-3: git add while deployments has uncommitted changes
+C07  guard-bash   none   none   PASS git add with a clean deployments folder is allowed
+C08  guard-bash   deny   deny   PASS code review W-1: diff .env.example .env
+C09  guard-bash   deny   deny   PASS code review W-1: grep across .env.example and .env
+C10  guard-bash   none   none   PASS code review S-2: curl | sha256sum is allowed
+C11  guard-bash   deny   deny   PASS code review S-2: curl | python3
+C12  guard-bash   ask    ask    PASS code review S-3: find . -delete asks instead of deny
+C13  guard-bash   deny   deny   PASS code review S-4: stray-space rm -rf ./node_modules /
+C14  guard-bash   deny   deny   PASS code review S-4: rm -rf vendor $HOME
+C15  guard-bash   ask    ask    PASS code review S-7: dev+test compose files together are not the test stack
+C16  guard-bash   none   none   PASS security N-1: php artisan env is allowed
+C17  guard-bash   none   none   PASS security N-1: grep for the string .env in config is allowed
+C18  guard-bash   deny   deny   PASS remote tool behind a wrapper: timeout 5 ssh
+C19  guard-bash   deny   deny   PASS remote tool inside bash -c
+C20  guard-files  deny   deny   PASS code review N-4: dot segment in architecture path
+C21  guard-files  deny   deny   PASS code review N-7: write .env.dusk.local
+D01  guard-bash   deny   deny   PASS code re-verification R-1: /usr/bin/ssh
+D02  guard-bash   deny   deny   PASS code re-verification R-1: sudo -u root ssh
+D03  guard-bash   deny   deny   PASS code re-verification R-1: env -i ssh
+D04  guard-bash   deny   deny   PASS code re-verification R-1: xargs -I{} ssh
+D05  guard-bash   deny   deny   PASS code re-verification R-1: /usr/bin/scp
+D06  guard-bash   none   none   PASS code re-verification R-2: find -exec rm -rf {} + in the project is allowed
+D07  guard-bash   deny   deny   PASS find / -exec rm is denied
+D08  guard-bash   deny   deny   PASS known false positive R-3 (documented): quoted string starting with ssh
+D09  guard-bash   deny   deny   PASS timeout with options before ssh
+C22  guard-bash   deny   deny   PASS printenv behind env assignment
+R41  guard-files  ask    ask    PASS S-5: edit CLAUDE.md
+R42  guard-files  ask    ask    PASS S-5: edit a rule
+R43  guard-files  ask    ask    PASS S-5: edit config/boost.php (could re-enable Tinker)
+R44  guard-files  ask    ask    PASS S-5: edit hook tests
+R45  guard-files  deny   deny   PASS S-7: Jitsi image written into compose.yaml
+R46  guard-files  deny   deny   PASS S-7: Dockerfile FROM a Jitsi image
+R47  guard-files  deny   deny   PASS N-6: APP_KEY value in content
+R48  guard-files  ask    ask    PASS N-5: skipOnCi in tests
+R49  guard-files  ask    ask    PASS N-5: Playwright test.describe.skip
+R50  guard-files  none   none   PASS ordinary mention of Jitsi in docs is allowed
+X01  guard-bash   block  block  PASS malformed input fails closed
+X02  guard-files  block  block  PASS malformed input fails closed
+X03  guard-bash   block  block  PASS missing jq fails closed
+X04  guard-files  block  block  PASS missing jq fails closed
+P01  format-php   pass   pass   PASS non-PHP file is ignored
+P02  format-php   pass   pass   PASS PHP file with no running container never blocks (and says why)
+P03  format-php   pass   pass   PASS malformed input never blocks
+P05  format-php   pass   pass   PASS PHP path escaping the project via .. is ignored silently
+P04  format-php   pass   pass   PASS missing jq never blocks
+----
+Required fixtures (Prompt 02 task 4): 14/14 passed (expected 14)
+All fixtures: 152 passed, 0 failed
+PASS  run.sh fails with missing.json
+PASS  run.sh fails with malformed.json
+PASS  run.sh fails with empty.json
+PASS  run.sh fails with no-required.json
+ Image sms20-app:dev Building 
+ Image sms20-app:dev Built 
+ Container sms20-app-run-2b3e53cc7f69 Creating 
+ Container sms20-app-run-2b3e53cc7f69 Created 
+ Container sms20-vite-run-438b2d23349a Creating 
+ Container sms20-vite-run-438b2d23349a Created 
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 3 modules transformed.
+rendering chunks...
+computing gzip size...
+public/build/manifest.json             0.33 kB │ gzip: 0.16 kB
+public/build/assets/app-Br9E1AB5.css  20.26 kB │ gzip: 4.80 kB
+public/build/assets/app-BvRk9kiK.js    0.00 kB │ gzip: 0.02 kB
+
+✓ built in 346ms
+ Network sms20-test_backend Creating 
+ Network sms20-test_backend Created 
+ Container sms20-test-redis-1 Creating 
+ Container sms20-test-mysql-1 Creating 
+ Container sms20-test-mysql-1 Created 
+ Container sms20-test-redis-1 Created 
+ Container sms20-test-redis-1 Starting 
+ Container sms20-test-mysql-1 Starting 
+ Container sms20-test-redis-1 Started 
+ Container sms20-test-mysql-1 Started 
+ Container sms20-test-redis-1 Waiting 
+ Container sms20-test-mysql-1 Waiting 
+ Container sms20-test-redis-1 Healthy 
+ Container sms20-test-mysql-1 Healthy 
+ Container sms20-test-app-run-6a8d97af1696 Creating 
+ Container sms20-test-app-run-6a8d97af1696 Created 
+
+  ....................................
+
+  ──────────────────────────────────────────────────────────────────── Laravel  
+    PASS   .......................................................... 36 files  
+
+Note: Using configuration file /var/www/html/phpstan.neon.
+
+ [OK] No errors                                                                 
+
+
+  .......................................................
+
+  Tests:    55 passed (74 assertions)
+  Duration: 1.29s
+
+  Parallel: 12 processes
+
+EXIT=0

@@ -1,0 +1,4 @@
+PASS  run.sh fails with missing.json
+PASS  run.sh fails with malformed.json
+PASS  run.sh fails with empty.json
+PASS  run.sh fails with no-required.json
