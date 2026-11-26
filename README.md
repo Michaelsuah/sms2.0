@@ -35,13 +35,25 @@ make verify    # checks the running stack
 | `make composer cmd="show"` / `make npm cmd="run build"` | Run Composer / npm |
 | `make npm-build` | Build production assets |
 | `make migrate` | Run central migrations |
-| `make test` | Pint, PHPStan and Pest in the isolated test stack |
-| `make e2e` | Added in Prompt 03 |
+| `make test` | All quality gates: `test-fast` then `e2e` |
+| `make test-fast` | Hook tests, Gitleaks, Pint, PHPStan, Pest (all groups, coverage gate); no browser |
+| `make e2e` | Playwright + axe, desktop and throttled 360×640 mobile |
+| `make isolation` | Tenant isolation test group only |
+| `make scan` | Gitleaks, Trivy (fs, config, image), `composer audit`, `npm audit` |
+| `make git-hooks` | Install the Gitleaks pre-commit hook |
+| `make evidence n=NN` | Copy the latest test output summaries into `docs/evidence/PROMPT_NN/` |
 | `make verify` | Check the running stack |
 | `make fresh-dev` | Rebuild the local central database (asks first) |
 
 Run tests with `make test`, not inside the development stack: tests abort unless they use a testing database, and the
 development database user has no access to one.
+
+## Tests and CI
+
+`make test` runs every gate that CI runs except the scanners (`make scan`). CI (`.github/workflows/ci.yml`) runs
+each gate as its own job on every pull request to `main`, using the same Makefile targets and Docker images.
+Details: `docs/engineering/quality-gates.md`. Dependency rules: `docs/engineering/dependency-policy.md`. Required
+checks and branch protection: `docs/engineering/branch-protection.md`.
 
 ## Databases
 
@@ -52,4 +64,5 @@ Tenant resolution arrives in Prompt 05.
 
 - Architecture (read-only): `docs/architecture/`
 - Versions and environment design: `docs/adr/0001-runtime-versions.md`
+- Quality gates and CI: `docs/adr/0003-quality-gates-and-ci.md`, `docs/engineering/`
 - Project rules: `CLAUDE.md`, `.claude/rules/`

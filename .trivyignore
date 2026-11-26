@@ -1,0 +1,11 @@
+# Trivy exceptions (Prompt 03 task 4; SEC-07, §18.5). The ONLY place an exception may be recorded.
+# Every entry needs: the ID, an expiry (exp:YYYY-MM-DD, at most 90 days ahead), and a comment line above it
+# with the reason, the scanned target, who accepted it and when. An expired entry stops applying automatically,
+# so the scan fails again until it is fixed or re-approved. tests/Unit/Engineering/QualityGateConfigurationTest.php
+# rejects entries without a reason or an expiry.
+#
+# Format:
+#   # <target>: <reason>. Accepted by <name>, <YYYY-MM-DD>.
+#   CVE-YYYY-NNNNN exp:YYYY-MM-DD
+#
+# No exceptions are recorded.

@@ -1,0 +1,8 @@
+{
+    "_comment": "Minimum line coverage per path (Prompt 03 task 2). Ratchet upwards per phase; never lower a value without a recorded AfroLandTech decision. Checked by scripts/coverage-gate.php.",
+    "phase": 0,
+    "paths": {
+        "app/Support": 60,
+        "app/Modules": 60
+    }
+}

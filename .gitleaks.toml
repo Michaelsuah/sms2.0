@@ -1,0 +1,14 @@
+# Gitleaks configuration (Prompt 03 task 4; SEC-02, §18.5 key management). Used by scripts/scan.sh, the
+# pre-commit hook (scripts/git-hooks/pre-commit) and CI. Starts from the full default rule set.
+# Allowlist entries need a reason; never allowlist a real secret: remove it and rotate it instead.
+title = "AfroLandTech SMS 2.0"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Example and placeholder files that by design contain no real secret"
+paths = [
+    '''^\.env\.example$''',
+    '''^docker/secrets/[^/]+\.example$''',
+]

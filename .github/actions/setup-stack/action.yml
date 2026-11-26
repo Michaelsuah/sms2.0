@@ -1,0 +1,35 @@
+# Prepares a CI job to run Makefile targets exactly as developers do: loads the app image built once by the
+# "Build app image" job, creates throwaway local secrets and .env (make init: random values, never production
+# secrets), and restores vendor/ and node_modules/ before installing PHP and npm packages and building assets.
+name: Set up the Docker test stack
+description: Load the app image, create CI-only local secrets, install dependencies.
+inputs:
+  install-deps:
+    description: Run make deps (composer install, npm ci, asset build)
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - name: Restore the app image
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .cache/ci/sms20-app.tar.gz
+        key: app-image-${{ runner.os }}-${{ hashFiles('docker/php/**', 'compose.yaml') }}
+        fail-on-cache-miss: true
+    - name: Load the app image and create CI-only secrets
+      shell: bash
+      run: |
+        docker load -i .cache/ci/sms20-app.tar.gz
+        make init
+    - name: Restore PHP and npm packages
+      if: inputs.install-deps == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          vendor
+          node_modules
+        key: deps-${{ runner.os }}-${{ hashFiles('composer.lock', 'package-lock.json') }}
+    - name: Install packages and build assets
+      if: inputs.install-deps == 'true'
+      shell: bash
+      run: make deps

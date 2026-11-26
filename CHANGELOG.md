@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Prompt 03 — Quality gates, test environment and CI pipeline
+- `make test` now runs every gate except the scanners: `make test-fast` (hook tests, Gitleaks, Pint, PHPStan, Pest with coverage, isolation group), then `make e2e`. New targets: `test-fast`, `e2e`, `isolation`, `scan`, `lint`, `stan`, `pest`, `docs-integrity`, `deps-policy`, `git-hooks`, `evidence`.
+- Pest groups by directory (`unit`, `feature`, `arch`, `acceptance`, `isolation`), run in parallel. Coverage gate over Clover: 60% minimum for `app/Support` and `app/Modules`, reported n/a while they hold no code.
+- New arch rules: no dynamic `DB::connection` names in `app/Modules`; strict types in every new PHP file (baseline of 33 older files, which may only shrink).
+- Playwright 1.65.1 with @axe-core/playwright 4.14.1: projects `desktop-chromium` and `mobile` (360×640, Fast 3G over CDP). The axe gate fails on serious and critical violations and has negative controls. Smoke test on the welcome page.
+- Test stack: tenant test databases `alt_tenant_testing_a`/`_b` on tmpfs, pinned Playwright image, health-gated start.
+- App image rebased on `php:8.4.28-fpm-alpine`: Trivy found 249 unfixed HIGH/CRITICAL findings in the Debian bookworm image and 0 in Alpine (ADR 0003). Run `make up` once to recreate the dev containers.
+- Scanners in pinned containers: Gitleaks 8.30.1 (history, and staged changes via the pre-commit hook), Trivy 0.76.2 (fs, config, image at HIGH/CRITICAL; exceptions only in `.trivyignore`, time-boxed), `composer audit`, `npm audit --omit=dev --audit-level=high`.
+- D-06 forbidden frontend dependency check (`alpinejs`, `bootstrap`, `jquery`, `react`, `vue`, `@inertiajs/*`).
+- GitHub Actions `ci.yml`: 9 jobs, actions pinned to commit SHAs, read-only permissions, no secrets, no deployment job.
+- Docs: `docs/engineering/{quality-gates,dependency-policy,branch-protection}.md`, ADR 0003. `scripts/evidence.sh` copies the latest output summaries into the evidence folders.
+
 ### Prompt 02 — Claude Code development framework
 - Validated against Claude Code 2.1.332: 22 agents, 29 skills, 19 commands and 6 rules load. One invalid settings rule removed (`Write(./docs/architecture/**)`; Edit rules cover all editing tools).
 - Guard hooks hardened. They now fail closed (exit 2 plus `onFailure: block`) where they used to fail open. A pipefail/SIGPIPE matching bug is fixed. Git rules also match `git -C …`. Deployment authorization records count only when committed; editor and recognised shell writes to that folder are blocked (not airtight: the human confirms every remote command). Coverage is wider for secrets, remote access, destructive commands, governance files and D-54.

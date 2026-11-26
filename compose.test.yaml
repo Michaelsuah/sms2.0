@@ -21,23 +21,28 @@ services:
       - ./docker/mysql/01-init-tenants.sql:/docker-entrypoint-initdb.d/01-init-tenants.sql:ro
       - ./docker/mysql/02-app-user.sh:/docker-entrypoint-initdb.d/02-app-user.sh:ro
       - ./docker/mysql/03-test-grants.sql:/docker-entrypoint-initdb.d/03-test-grants.sql:ro
+      - ./docker/mysql/04-test-tenant-dbs.sql:/docker-entrypoint-initdb.d/04-test-tenant-dbs.sql:ro
   redis:
     command: ["redis-server", "--save", "", "--appendonly", "no"]
     volumes: !reset []
     tmpfs: ["/data:uid=999,gid=1000"]
   playwright:
-    # Prompt 03 pins this to the version in package.json and adds the browser tests.
-    image: mcr.microsoft.com/playwright:v1.49.0-noble
+    # Must match @playwright/test in package.json exactly (tests/Unit/Engineering/QualityGateConfigurationTest.php).
+    image: mcr.microsoft.com/playwright:v1.65.1-noble
     profiles: [browser]
+    init: true
+    # Chromium needs more shared memory than Docker's 64 MB default.
+    shm_size: 512m
     working_dir: /work
     volumes: [".:/work"]
     tmpfs: ["/work/docker/secrets:size=64k,mode=0555"]
     user: "${UID:-1000}:${GID:-1000}"
-    environment: { BASE_URL: "http://web:8080", HOME: /tmp }
+    environment: { BASE_URL: "http://web:8080", HOME: /tmp, CI: "${CI:-}" }
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     networks: [frontend]
-    depends_on: [web]
+    depends_on:
+      web: { condition: service_healthy }
     command: ["npx", "playwright", "test"]
 volumes:
   mysql-data: !reset null

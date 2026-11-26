@@ -20,7 +20,7 @@
 
 ## Commands (run in Docker)
 - `make up` / `make down`: start or stop the development stack.
-- `make test`: Pint check, PHPStan and Pest in the test stack. `make e2e`: Playwright.
+- `make test`: every gate except the scanners (`make test-fast`: hooks, Gitleaks, Pint, PHPStan, Pest with coverage and the isolation group; then `make e2e`: Playwright + axe). `make scan`: Gitleaks, Trivy, composer/npm audit. `make isolation`: isolation group only.
 - `make shell`: shell in the app container. `make artisan cmd="…"`.
 - Slash commands: `/implement-module`, `/run-tests`, `/tenant-isolation-test`, `/code-review`, `/security-audit`, `/verify-requirements`, `/arch-review`, `/deploy-readiness`.
 

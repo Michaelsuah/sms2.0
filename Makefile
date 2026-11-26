@@ -7,9 +7,24 @@ DEV  := docker compose -f compose.yaml -f compose.dev.yaml
 TEST := docker compose -f compose.yaml -f compose.test.yaml
 APP  := $(DEV) exec app
 NPM  := $(DEV) run --rm --no-deps vite npm
+# Test and scanner output (git-ignored); scripts/evidence.sh copies the summaries into docs/evidence/PROMPT_NN/.
+LATEST := docs/evidence/latest
+# Quality gates (Prompt 03). Each is also a target of its own, so CI runs them as separate jobs and steps.
+PINT       := vendor/bin/pint --test
+PHPSTAN    := vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+PEST_MAIN  := php artisan test --parallel --exclude-group=isolation --coverage-clover $(LATEST)/coverage/clover.xml --log-junit $(LATEST)/pest/junit.xml \
+	&& php scripts/coverage-gate.php $(LATEST)/coverage/clover.xml
+# The isolation group runs on its own so its result is visible separately (TEN-06; populated from Prompt 05).
+PEST_ISO   := php artisan test --group=isolation --log-junit $(LATEST)/pest/isolation-junit.xml
+DOCS_CHECK := vendor/bin/pest tests/Unit/Planning/ArchitectureDocumentIntegrityTest.php
+DEPS_CHECK := vendor/bin/pest tests/Unit/Engineering/ForbiddenFrontendDependenciesTest.php
+# CI builds the image once and loads it in every job: NO_BUILD=1 skips the build step here.
+IMAGE      := $(if $(NO_BUILD),true,$(TEST) build -q app)
+IN_STACK   := trap '$(TEST) down >/dev/null 2>&1' EXIT; $(TEST) run --rm
+OFFLINE    := $(TEST) run --rm --no-deps
 
 .DEFAULT_GOAL := help
-.PHONY: help init check-init deps up down build ps logs shell artisan composer npm npm-build migrate test test-hooks test-hooks-live e2e verify tools fresh-dev
+.PHONY: help init check-init deps up down build ps logs shell artisan composer npm npm-build migrate test test-fast lint stan pest isolation docs-integrity deps-policy test-hooks test-hooks-live e2e scan git-hooks evidence verify tools fresh-dev
 
 help: ## List targets
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-11s %s\n", $$1, $$2}'
@@ -64,13 +79,42 @@ npm-build: ## Build production assets
 migrate: ## Run central migrations on alt_central
 	$(APP) php artisan migrate
 
-test: check-init ## Hook tests, then Pint check, PHPStan and Pest in the isolated test stack
+test: test-fast e2e ## All quality gates: test-fast, then the browser tests (make scan runs the scanners)
+
+test-fast: check-init ## Hook tests, Gitleaks, Pint, PHPStan, Pest (all groups, coverage gate); no browser
 	@# Hooks run on the host in Claude Code, so their tests run on the host too (bash + jq), not in Docker.
 	@tests/hooks/run.sh && tests/hooks/self-test.sh
-	@$(TEST) build -q app
+	@scripts/scan.sh gitleaks
+	@$(IMAGE)
 	@$(MAKE) --no-print-directory deps
-	@trap '$(TEST) down >/dev/null 2>&1' EXIT; \
-		$(TEST) run --rm app sh -c 'vendor/bin/pint --test && vendor/bin/phpstan analyse --memory-limit=1G --no-progress && php artisan test --parallel'
+	@mkdir -p $(LATEST)/pest $(LATEST)/coverage
+	@$(IN_STACK) -e XDEBUG_MODE=coverage app sh -c '$(PINT) && $(PHPSTAN) && $(PEST_MAIN) && $(PEST_ISO)'
+
+lint: check-init ## Pint check only
+	@$(IMAGE)
+	@$(OFFLINE) app $(PINT)
+
+stan: check-init ## PHPStan only
+	@$(IMAGE)
+	@$(OFFLINE) app $(PHPSTAN)
+
+pest: check-init ## Pest without the isolation group, with coverage, JUnit and the coverage gate
+	@$(IMAGE)
+	@mkdir -p $(LATEST)/pest $(LATEST)/coverage
+	@$(IN_STACK) -e XDEBUG_MODE=coverage app sh -c '$(PEST_MAIN)'
+
+isolation: check-init ## Tenant isolation group only (--group=isolation)
+	@$(IMAGE)
+	@mkdir -p $(LATEST)/pest
+	@$(IN_STACK) app $(PEST_ISO)
+
+docs-integrity: check-init ## Architecture document checksum test (governance rule 1)
+	@$(IMAGE)
+	@$(OFFLINE) app $(DOCS_CHECK)
+
+deps-policy: check-init ## Forbidden frontend dependency check (D-06)
+	@$(IMAGE)
+	@$(OFFLINE) app $(DEPS_CHECK)
 
 test-hooks: ## Claude Code hook tests only (needs jq on the host)
 	@tests/hooks/run.sh && tests/hooks/self-test.sh
@@ -78,8 +122,24 @@ test-hooks: ## Claude Code hook tests only (needs jq on the host)
 test-hooks-live: ## Hook tests plus a live Pint run through the dev app container (needs make up)
 	@tests/hooks/run.sh --live
 
-e2e: ## Browser tests
-	@echo "added in Prompt 03"
+e2e: check-init ## Browser tests: Playwright + axe, desktop and throttled mobile, in the test stack
+	@$(IMAGE)
+	@$(MAKE) --no-print-directory deps
+	@rm -rf $(LATEST)/playwright && mkdir -p $(LATEST)/playwright
+	@trap '$(TEST) --profile browser down >/dev/null 2>&1' EXIT; \
+		$(TEST) --profile browser run --rm --quiet-pull playwright
+
+scan: check-init ## Security scanners: Gitleaks, Trivy fs/config/image, composer and npm audit (needs internet)
+	@$(IMAGE)
+	@$(MAKE) --no-print-directory deps
+	@scripts/scan.sh all
+
+git-hooks: ## Install the Gitleaks pre-commit hook for this clone
+	git config core.hooksPath scripts/git-hooks
+	@echo "Pre-commit hook installed: staged changes are scanned by Gitleaks (Docker must be running)."
+
+evidence: ## Copy the latest test output summaries into the evidence folder: make evidence n=03
+	@scripts/evidence.sh $(n)
 
 verify: ## Check the running development stack (health, databases, privileges, repository integrity)
 	@bin/verify-stack.sh

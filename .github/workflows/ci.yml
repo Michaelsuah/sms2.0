@@ -1,0 +1,181 @@
+# AfroLandTech SMS 2.0 — continuous integration (Prompt 03; SEC-07, OPS-02, UI-03, TEN-06; §18.5, §24.1, §27, §33.6).
+# Every job runs the same Makefile target a developer runs locally, in the same Docker images.
+# Required checks for main are listed in docs/engineering/branch-protection.md (by job name).
+# No deployment job exists. Deployment arrives in Prompt 43 behind a protected `production` environment with
+# manual approval and an AfroLandTech authorization record. This workflow uses no repository secrets.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: "true"
+  # The image is built once (job "image") and loaded in every other job.
+  NO_BUILD: "1"
+  FORCE_COLOR: "1"
+
+jobs:
+  image:
+    name: Build app image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/ci/sms20-app.tar.gz
+          key: app-image-${{ runner.os }}-${{ hashFiles('docker/php/**', 'compose.yaml') }}
+      - name: Build and save the app image
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          make init
+          make build
+          mkdir -p .cache/ci
+          docker save sms20-app:dev | gzip -1 > .cache/ci/sms20-app.tar.gz
+
+  lint:
+    name: Lint (Pint)
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/setup-stack
+      - run: make lint
+
+  static-analysis:
+    name: Static analysis (PHPStan)
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/setup-stack
+      - run: make stan
+
+  tests:
+    name: Tests (Pest)
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/setup-stack
+      - name: Pest unit, feature, arch and acceptance groups, with the coverage gate
+        run: make pest
+      - name: Pest isolation group (tenant isolation, TEN-06)
+        if: success() || failure()
+        run: make isolation
+      - name: Upload JUnit and coverage
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pest-results
+          path: |
+            docs/evidence/latest/pest/
+            docs/evidence/latest/coverage/
+          retention-days: 30
+          if-no-files-found: error
+
+  hooks:
+    name: Claude Code hook tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: make test-hooks
+
+  frontend:
+    name: Frontend build and dependency policy
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/setup-stack
+      - name: Production asset build
+        run: make npm-build
+      - name: Forbidden frontend dependencies (D-06)
+        run: make deps-policy
+
+  e2e:
+    name: E2E (Playwright + axe)
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/setup-stack
+      - run: make e2e
+      - name: Upload the Playwright report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: docs/evidence/latest/playwright/
+          retention-days: 30
+          if-no-files-found: error
+
+  security:
+    name: Security scanners
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # Gitleaks scans the whole history
+      - uses: ./.github/actions/setup-stack
+      - name: Restore the Trivy database
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/trivy
+          key: trivy-db-${{ github.run_id }}
+          restore-keys: trivy-db-
+      - name: Gitleaks
+        run: scripts/scan.sh gitleaks
+      - name: Trivy fs, config and image (HIGH, CRITICAL)
+        if: success() || failure()
+        run: scripts/scan.sh trivy
+      - name: composer audit and npm audit
+        if: success() || failure()
+        run: scripts/scan.sh audit
+      - name: Upload scanner reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-reports
+          path: docs/evidence/latest/security/
+          retention-days: 30
+
+  docs-integrity:
+    name: Docs integrity
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/setup-stack
+      - name: Architecture document checksum (governance rule 1)
+        run: make docs-integrity

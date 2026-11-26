@@ -17,6 +17,9 @@
         <testsuite name="Acceptance">
             <directory>tests/Acceptance</directory>
         </testsuite>
+        <testsuite name="Isolation">
+            <directory>tests/Isolation</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>
