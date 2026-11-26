@@ -1,0 +1,9 @@
+# Gitleaks configuration (Prompt 03 task 4; SEC-02, §18.5 key management). Used by scripts/scan.sh, the
+# pre-commit hook (scripts/git-hooks/pre-commit) and CI. The full default rule set, with NO allowlist: example and
+# template files are scanned too, because that is where real keys are most often pasted by mistake.
+# If a false positive ever needs an allowlist, it must match the exact placeholder value (never a whole file),
+# carry a description, and be added to the frozen expectation in tests/Unit/Engineering/QualityGateConfigurationTest.php.
+title = "AfroLandTech SMS 2.0"
+
+[extend]
+useDefault = true

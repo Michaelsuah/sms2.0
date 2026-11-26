@@ -36,3 +36,8 @@ __pycache__/
 
 # Prompt 02 hook test probe (deleted after each run)
 /tests/hooks/.format-probe.php
+
+# Prompt 03: latest test/scanner output (summaries are copied into docs/evidence/PROMPT_NN/ by scripts/evidence.sh),
+# Trivy vulnerability database cache and the temporary image archive it scans.
+/docs/evidence/latest/
+/.cache/

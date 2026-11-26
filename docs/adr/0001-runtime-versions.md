@@ -9,7 +9,7 @@
 
 | Component | Version | Reason |
 |---|---|---|
-| PHP | 8.4.28 (fpm, Debian bookworm) | Prompt 00 prefers 8.4; Pest 5 requires 8.4. `composer.json` requires `^8.4` and pins the platform to 8.4.28 |
+| PHP | 8.4.28 (fpm, Alpine since Prompt 03, see ADR 0003 #1; was Debian bookworm) | Prompt 00 prefers 8.4; Pest 5 requires 8.4. `composer.json` requires `^8.4` and pins the platform to 8.4.28 |
 | Laravel | 13.44.1 | Current stable 13.x |
 | Livewire | 4.4.10 | Current 4.x; supports Laravel 13. Bundles the only Alpine copy |
 | Pest / arch / laravel plugins | 5.3.7 / 5.0.0 / 5.0.1 | Current |
@@ -36,7 +36,7 @@
 7. **Health checks use exec form.** `pgrep -f` inside `sh -c` matches its own shell and always reports healthy. PHP-FPM is checked by connecting to port 9000 rather than by a config test.
 8. **`backend` stays internal in development.** The app container also joins `frontend` so Composer has outbound access.
 9. **Tile proxy** lives in `docker/nginx/locations/tiles.conf.disabled`, so Nginx starts without the tiles host.
-10. **MySQL client removed from the app image.** Debian ships the MariaDB client; Prompt 11 chooses the backup tooling.
+10. **No MySQL client in the app image.** (Originally: Debian ships the MariaDB client.) The Alpine image (ADR 0003) installs none either; Prompt 11 chooses the backup tooling.
 11. **Vite hot file is used only when `APP_ENV=local`**; every other environment uses built assets.
 
 ## Recorded for later prompts
