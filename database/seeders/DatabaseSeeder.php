@@ -21,5 +21,10 @@ class DatabaseSeeder extends Seeder
             'name' => 'Test User',
             'email' => 'test@example.com',
         ]);
+
+        // Prompt 05 (TEN-07): three demo schools in the local multi-database environment.
+        if (app()->isLocal()) {
+            $this->call(DemoTenantSeeder::class);
+        }
     }
 }

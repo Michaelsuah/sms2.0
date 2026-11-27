@@ -255,7 +255,13 @@ Abbreviations: AO = append-only; IM = immutable once in the stated state; H = hi
 | `idempotency_keys` | CDB + SDB (tenant migration) | A7 | Prompt 04 (ADR 0005) | Unique `(scope, idempotency_key)`; response encrypted; expires after 24 h and is pruned |
 | `file_objects` | CDB (platform files) + SDB (school files, tenant migration) | §6.2 FS metadata | Prompt 04 (ADR 0006) | Metadata only; bytes on the private disk under `{tenant|central}/{module}/{yyyy}/{mm}/{ulid}.{ext}` |
 | `publications` | CDB | N2 | Prompt 04 (ADR 0007) | Approved payloads only; approver and time; unpublish keeps the row |
-| `users`, `password_reset_tokens`, `sessions`, `cache*`, `jobs`, `job_batches`, `failed_jobs` | CDB | Laravel defaults | Prompt 00, moved to `database/migrations/central/` in Prompt 04 | `users` is redesigned in Prompt 06 |
+| `users`, `password_reset_tokens`, `sessions`, `cache*`, `jobs`, `job_batches`, `failed_jobs` | CDB | Laravel defaults | Prompt 00, moved to `database/migrations/central/` in Prompt 04 | `users` is redesigned in Prompt 06. Failed jobs pruned after 7 days (Prompt 05, ADR 0008) |
+| `tenants` | CDB | Tenant registry | Prompt 05 (ADR 0008) | Internal `id` (tenant_id, never shown), permanent `key`, `school_code` reference (FK from Prompt 10/12), `status` (§9.10.7), `plan_ref`. Further §9.10.7 lifecycle fields come in Prompt 13 |
+| `tenant_databases` | CDB | Tenant registry (connection/assignment) | Prompt 05 (ADR 0008) | Host, port, database, own username, password encrypted with the app key, status, schema version, provisioning step, sanitized last error. Never serialized, logged or audited |
+| `tenant_status_history` | CDB | A5-like (append-only) | Prompt 05 (ADR 0008) | Every status change with reason and actor (OFF-01). Model + triggers |
+| `migrations` | SDB | Laravel | Prompt 05 | Each school records its own applied tenant migrations; the latest is copied to `tenant_databases.schema_version` |
+
+Since Prompt 05 the school tables above (`audit_events`, `idempotency_keys`, `file_objects`) are created in every school database by `TenantProvisioner` / `tenants:migrate`, as that school's own MySQL user (IR-01). The central runtime user has no rights on any school schema.
 
 ## 3. Cross-tenant access
 
@@ -267,6 +273,8 @@ Abbreviations: AO = append-only; IM = immutable once in the stated state; H = hi
 - A code-level allow-list of tables and columns per service (Prompt 05 `CrossTenantService` [REC]).
 - A platform audit entry for every cross-tenant connection.
 - Any other cross-tenant connection throws and raises a security event (§18.1 monitoring).
+
+**Built in Prompt 05 (ADR 0008):** `CrossTenantService` (exactly these four), `CrossTenantGateway::read()` (one school per call, audited in the platform and the school log) and `CrossTenantReader` (declared table and columns only; filters only). Each service's readable list is **empty** until its owning prompt declares it (16, 26, 28, 34/37), so every service currently reads nothing.
 
 | | 1. Transfer Verification Service (TVS) | 2. Learner Identity Service (LIS) | 3. Reporting aggregation jobs | 4. Subscription synchronization |
 |---|---|---|---|---|

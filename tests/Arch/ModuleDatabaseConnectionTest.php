@@ -74,3 +74,37 @@ test('app/Modules never names a database connection dynamically', function () {
 
     expect($violations)->toBe([]);
 });
+
+// Prompt 05 refinement (ADR 0008, IR-01): module code names only the "central" and "tenant" connections. The
+// provisioning account ("provisioner") is used by the Tenancy provisioner alone, never to read school data.
+test('app/Modules uses only the central and tenant connections; the provisioner only in TenantProvisioner', function () {
+    $violations = [];
+    foreach (Finder::create()->files()->name('*.php')->in(dirname(__DIR__, 2).'/app/Modules') as $file) {
+        preg_match_all("/connection\\(\\s*'([a-z_]+)'/", $file->getContents(), $matches);
+        foreach ($matches[1] as $name) {
+            $allowed = $name === 'central' || $name === 'tenant'
+                || ($name === 'provisioner' && $file->getRelativePathname() === 'Tenancy/Actions/TenantProvisioner.php');
+            if (! $allowed) {
+                $violations[] = "{$file->getRelativePathname()}: {$name}";
+            }
+        }
+    }
+
+    expect($violations)->toBe([]);
+});
+
+// Security review S-4: only the resolver sets the tenant context. Anything else could re-scope cache keys and file
+// paths to another school.
+test('only TenantDatabaseResolver calls TenantContext::set()', function () {
+    $callers = [];
+    foreach (Finder::create()->files()->name('*.php')->in(dirname(__DIR__, 2).'/app') as $file) {
+        if (preg_match('/->set\(\s*(null|\$active|\$previous)/', $file->getContents()) === 1 && ! str_ends_with($file->getRelativePathname(), 'Support/TenantDatabaseResolver.php')) {
+            $callers[] = $file->getRelativePathname();
+        }
+        if (preg_match('/TenantContext::class\)->set\(/', $file->getContents()) === 1) {
+            $callers[] = $file->getRelativePathname();
+        }
+    }
+
+    expect($callers)->toBe([]);
+});

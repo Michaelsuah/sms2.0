@@ -1,0 +1,30 @@
+<testsuites id="" name="" tests="10" failures="0" skipped="0" errors="0" time="7.663569">
+<testsuite name="axe-gate.spec.ts" timestamp="2026-11-27T09:02:03.389Z" hostname="desktop-chromium" tests="3" failures="0" skipped="0" time="6.882" errors="0">
+<testcase name="the gate fails on a critical violation (image without alternative text)" classname="axe-gate.spec.ts" time="2.397">
+</testcase>
+<testcase name="the gate fails on a serious violation (insufficient colour contrast)" classname="axe-gate.spec.ts" time="2.169">
+</testcase>
+<testcase name="the gate passes accessible markup" classname="axe-gate.spec.ts" time="2.316">
+</testcase>
+</testsuite>
+<testsuite name="smoke.spec.ts" timestamp="2026-11-27T09:02:03.389Z" hostname="desktop-chromium" tests="1" failures="0" skipped="0" time="2.572" errors="0">
+<testcase name="the welcome page loads and passes the accessibility gate" classname="smoke.spec.ts" time="2.572">
+</testcase>
+</testsuite>
+<testsuite name="axe-gate.spec.ts" timestamp="2026-11-27T09:02:03.389Z" hostname="mobile" tests="3" failures="0" skipped="0" time="5.679" errors="0">
+<testcase name="the gate fails on a critical violation (image without alternative text)" classname="axe-gate.spec.ts" time="2.317">
+</testcase>
+<testcase name="the gate fails on a serious violation (insufficient colour contrast)" classname="axe-gate.spec.ts" time="2.182">
+</testcase>
+<testcase name="the gate passes accessible markup" classname="axe-gate.spec.ts" time="1.18">
+</testcase>
+</testsuite>
+<testsuite name="smoke.spec.ts" timestamp="2026-11-27T09:02:03.389Z" hostname="mobile" tests="3" failures="0" skipped="0" time="6.258" errors="0">
+<testcase name="the welcome page loads and passes the accessibility gate" classname="smoke.spec.ts" time="2.761">
+</testcase>
+<testcase name="the welcome page fits a 360 px screen without horizontal scrolling" classname="smoke.spec.ts" time="1.753">
+</testcase>
+<testcase name="the mobile project really is throttled" classname="smoke.spec.ts" time="1.744">
+</testcase>
+</testsuite>
+</testsuites>

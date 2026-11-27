@@ -1,0 +1,5 @@
+Coverage gate (phase 0 thresholds, statement coverage)
+  app/Support    90.8% of 867 statements (minimum 60%) PASS
+  app/Modules    71.3% of 529 statements (minimum 60%) PASS
+  all of app/    83.7% of 1424 statements (informational)
+Coverage gate: passed

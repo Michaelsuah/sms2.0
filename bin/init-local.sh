@@ -9,7 +9,7 @@ random_hex() { od -An -N24 -tx1 /dev/urandom | tr -d ' \n'; }
 secrets=docker/secrets
 new_password=0
 chmod 700 "$secrets"
-for name in mysql_root_password mysql_app_password; do
+for name in mysql_root_password mysql_app_password mysql_provisioner_password; do
     file="$secrets/$name.txt"
     if [ -s "$file" ]; then
         echo "kept     $file"
@@ -18,7 +18,8 @@ for name in mysql_root_password mysql_app_password; do
         # other host users cannot reach the file.
         rm -f "$file"
         random_hex > "$file"
-        new_password=1
+        # The provisioner password is appended to .env below, so only the other two can leave .env out of step.
+        [ "$name" = mysql_provisioner_password ] || new_password=1
         chmod 444 "$file"
         echo "created  $file"
     fi
@@ -37,6 +38,7 @@ else
             ALT_FIELD_ENCRYPTION_KEY=*) printf 'ALT_FIELD_ENCRYPTION_KEY=base64:%s\n' "$(head -c 32 /dev/urandom | base64)" ;;
             APP_DEBUG=*) printf 'APP_DEBUG=true\n' ;;
             DB_PASSWORD=*) printf 'DB_PASSWORD=%s\n' "$db_password" ;;
+            DB_PROVISIONER_PASSWORD=*) printf 'DB_PROVISIONER_PASSWORD=%s\n' "$(< "$secrets/mysql_provisioner_password.txt")" ;;
             *) printf '%s\n' "$line" ;;
         esac
     done < .env.example > .env
@@ -49,4 +51,13 @@ if ! grep -qE '^ALT_FIELD_ENCRYPTION_KEY=.+' .env; then
     sed -i '/^ALT_FIELD_ENCRYPTION_KEY=$/d' .env
     printf 'ALT_FIELD_ENCRYPTION_KEY=base64:%s\n' "$(head -c 32 /dev/urandom | base64)" >> .env
     echo "added    ALT_FIELD_ENCRYPTION_KEY to .env"
+fi
+
+# Prompt 05 (ADR 0008): the provisioning account is separate from the runtime account. An existing .env made before
+# it existed gets it appended from the secret file. A value that is already set is never replaced.
+if ! grep -qE '^DB_PROVISIONER_PASSWORD=.+' .env; then
+    sed -i '/^DB_PROVISIONER_PASSWORD=$/d' .env
+    grep -qE '^DB_PROVISIONER_USERNAME=' .env || printf 'DB_PROVISIONER_USERNAME=alt_provisioner\n' >> .env
+    printf 'DB_PROVISIONER_PASSWORD=%s\n' "$(< "$secrets/mysql_provisioner_password.txt")" >> .env
+    echo "added    DB_PROVISIONER_PASSWORD to .env"
 fi

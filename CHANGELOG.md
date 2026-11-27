@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Prompt 05 — Database-per-school multi-tenancy
+- Tenancy module `app/Modules/Tenancy` (ADR 0008, in-house resolver): central registry `tenants`, `tenant_databases` (encrypted per-school password), append-only `tenant_status_history`.
+- Tenant Database Resolver: the `tenant` connection has no host, database or credentials until a school is resolved; each school is reached with its own MySQL user from the registry; status gate per §9.10.1; never switches school inside a context; every statement re-checks the context. Moving a school to another host is a registry change.
+- `tenant` route middleware (`tenant`, `tenant:subscription`, `tenant:optional`): school from the user's membership only; sessions bound to one school. The file download route now resolves the user's school.
+- Tenant-aware jobs (`TenantAware`, `WithTenantContext`): fail without a school. `TenantCache` (`t:{tenant_id}:`). `ForEachTenant` for scheduled per-school work. School idempotency keys pruned per school; failed jobs pruned after 7 days.
+- Provisioning (`TenantProvisioner`, `ProvisionTenantDatabase` job, `tenants:provision`): idempotent, resumable, audited. `tenants:migrate [--tenant=] [--batch=]` with schema version per school and a production authorization guard. `tenants:list`.
+- Cross-tenant allow-list of exactly four services with `CrossTenantGateway` (audited in platform and school logs); other attempts refused and logged. Support access groundwork (`PlatformContext`), refused until Prompt 07 defines the permission.
+- **Database accounts changed:** `alt_app` no longer has rights on `alt_tenant_*`; new `alt_provisioner` account. Existing dev volume: run `make init`, `make tenancy-accounts`, `make up`, `make migrate`, then `make artisan cmd="db:seed --class=DemoTenantSeeder"`.
+- Isolation suite (`tests/Isolation`, 34 tests) replaces the Prompt 03 placeholder. Prompt 00 AC5 checks school schemas through the provisioning account (decision D5-1).
+- Docs: ADR 0008, `docs/modules/tenancy.md`, `docs/runbooks/tenancy-database-accounts.md`, data-ownership §2.4/§3.1, `docs/decisions/2026-11-27-prompt-05-decisions.md`.
+
 ### Prompt 04 — Application foundation
 - Modular structure (ADR 0004): `app/Modules/<Module>/`, module providers from `config('alt.modules')`, `CentralModel`/`TenantModel`. The default connection is now `central` (fixed, no longer read from `DB_CONNECTION`); a `tenant` connection exists without a database until Prompt 05. Migrations split into `database/migrations/central/` and `database/migrations/tenant/`.
 - Append-only audit log (`audit_events`, central and tenant) with `AuditLogger::record()`/`recordRead()`, redaction and keyed IP/user-agent hashes; refused by the model, the query builder and MySQL triggers (ADR 0005). MySQL now runs with `--log-bin-trust-function-creators=ON` so the triggers can be created: run `make up` once to recreate the MySQL container.

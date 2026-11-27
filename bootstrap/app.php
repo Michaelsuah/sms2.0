@@ -1,11 +1,13 @@
 <?php
 
+use App\Modules\Tenancy\Http\Middleware\ResolveTenant;
 use App\Support\Errors\FriendlyErrors;
 use App\Support\Http\AssignRequestId;
 use App\Support\Idempotency\RequireIdempotencyKey;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -16,7 +18,14 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Prompt 04: every request gets a server-generated ID first, so all later log lines carry it.
         $middleware->prepend(AssignRequestId::class);
-        $middleware->alias(['idempotent' => RequireIdempotencyKey::class]);
+        $middleware->alias([
+            'idempotent' => RequireIdempotencyKey::class,
+            // Prompt 05 (TEN-03): resolves the user's school; "tenant", "tenant:subscription", "tenant:optional".
+            'tenant' => ResolveTenant::class,
+        ]);
+        // The school must be resolved before route model binding queries a school model, and after the session and
+        // authentication (which run earlier in the priority list).
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ResolveTenant::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Friendly errors with a reference number; problem+json for APIs (SEC-08, SEC-09).

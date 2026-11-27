@@ -66,19 +66,42 @@ return [
             ]) : [],
         ],
 
-        // ADR 0004: the school (tenant) connection. It has no database until the Tenant Database Resolver (Prompt 05)
-        // sets one for the current school; using it before then fails instead of reaching the central database.
+        // ADR 0004, ADR 0008: the school (tenant) connection. It has no host, database or credentials of its own: the
+        // Tenant Database Resolver fills them in from the tenant registry for one school at a time (TEN-03, IR-01) and
+        // clears them again afterwards. Using it with no school resolved fails instead of reaching any database.
         'tenant' => [
+            'driver' => 'mysql',
+            'url' => null,
+            'host' => null,
+            'port' => null,
+            'database' => null,
+            'username' => null,
+            'password' => null,
+            'unix_socket' => '',
+            'charset' => env('DB_CHARSET', 'utf8mb4'),
+            'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
+            'options' => extension_loaded('pdo_mysql') ? array_filter([
+                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+            ]) : [],
+        ],
+
+        // ADR 0008 (TEN-04, IR-01): the provisioning account. It creates school databases and their own users, and
+        // nothing else: it has no rights on alt_central and is never used to read school data.
+        'provisioner' => [
             'driver' => 'mysql',
             'url' => null,
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '3306'),
             'database' => null,
-            'username' => env('DB_USERNAME', 'alt_app'),
-            'password' => env('DB_PASSWORD', ''),
-            'unix_socket' => env('DB_SOCKET', ''),
-            'charset' => env('DB_CHARSET', 'utf8mb4'),
-            'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
+            'username' => env('DB_PROVISIONER_USERNAME', 'alt_provisioner'),
+            'password' => env('DB_PROVISIONER_PASSWORD', ''),
+            'unix_socket' => '',
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,

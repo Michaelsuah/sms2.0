@@ -21,6 +21,10 @@ services:
       - ./docker/mysql/02-app-user.sh:/docker-entrypoint-initdb.d/02-app-user.sh:ro
       - ./docker/mysql/03-test-grants.sql:/docker-entrypoint-initdb.d/03-test-grants.sql:ro
       - ./docker/mysql/04-test-tenant-dbs.sql:/docker-entrypoint-initdb.d/04-test-tenant-dbs.sql:ro
+      - ./docker/mysql/05-provisioner-user.sh:/docker-entrypoint-initdb.d/05-provisioner-user.sh:ro
+    # Prompt 05 TEN-10: a second host name for the same server, so a test can move a school's database to another
+    # host in the registry and prove the resolver follows the registry, not a fixed host.
+    networks: { backend: { aliases: [mysql-alt] } }
   redis:
     command: ["redis-server", "--save", "", "--appendonly", "no"]
     volumes: !reset []
