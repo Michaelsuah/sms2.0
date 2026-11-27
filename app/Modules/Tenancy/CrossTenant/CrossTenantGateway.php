@@ -13,6 +13,7 @@ use App\Support\Audit\AuditDomain;
 use App\Support\Audit\AuditLogger;
 use App\Support\Audit\AuditSubject;
 use Closure;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The only way to read a school database other than the current one (TEN-11, §9.2.1, §18.1).
@@ -55,10 +56,15 @@ final class CrossTenantGateway
 
         $this->audit->record('cross_tenant.read', $subject, after: ['service' => $service->value], reason: $reason, domain: AuditDomain::Platform, tenant: $target->tenantKey(), actor: $actor);
 
-        return $this->resolver->runForCrossTenantService($service, $target, function () use ($service, $target, $reason, $work, $subject, $actor) {
-            $this->audit->record('cross_tenant.read', $subject, after: ['service' => $service->value], reason: $reason, domain: AuditDomain::School, actor: $actor);
+        return $this->resolver->runForCrossTenantService($service, $target, function (Closure $mediate) use ($service, $target, $reason, $work, $subject, $actor) {
+            // The gateway's own two statements: the school's audit entry, then the session is made read-only. After
+            // this, the service's code reaches the school only through the reader (see TenantDatabaseResolver).
+            $mediate(function () use ($service, $reason, $subject, $actor) {
+                $this->audit->record('cross_tenant.read', $subject, after: ['service' => $service->value], reason: $reason, domain: AuditDomain::School, actor: $actor);
+                DB::connection('tenant')->statement('SET SESSION TRANSACTION READ ONLY');
+            });
 
-            $reader = new CrossTenantReader($service, $target->key, $this->security);
+            $reader = new CrossTenantReader($service, $target->key, $this->security, $mediate);
 
             try {
                 return $work($reader);

@@ -38,6 +38,9 @@ final class TenantDatabaseResolver
     /** @var array<string, mixed> The connection as configured, with no school in it. */
     private array $blank;
 
+    /** True only while CrossTenantReader or the gateway runs its own statement (see mediated()). */
+    private bool $crossStatementAllowed = false;
+
     public function __construct(
         private readonly Container $container,
         private readonly DatabaseManager $db,
@@ -48,7 +51,8 @@ final class TenantDatabaseResolver
     }
 
     /**
-     * Resolves $tenant for $purpose. Refuses if another school is already active.
+     * Resolves $tenant for $purpose. Refuses if another school is already active, and refuses to overwrite an
+     * active context for the same school (use run(), which nests safely).
      */
     public function activate(Tenant $tenant, ResolutionPurpose $purpose, ?CarbonImmutable $expiresAt = null): ActiveTenant
     {
@@ -58,6 +62,10 @@ final class TenantDatabaseResolver
             $this->security->crossTenantDenied('switch', ['from' => $current->key->value, 'to' => $tenant->key, 'purpose' => $purpose->value]);
 
             throw new CrossTenantAccessDenied('Another school is already resolved in this context.');
+        }
+
+        if ($current !== null) {
+            throw new LogicException('This school is already resolved in this context; use run() to nest work.');
         }
 
         return $this->open($tenant, $purpose, $expiresAt, $purpose->allowsTenant(...));
@@ -85,6 +93,15 @@ final class TenantDatabaseResolver
         $current = $this->context()->raw();
 
         if ($current !== null && $current->tenantId === $tenant->id) {
+            // Same school: keep the context, but the new purpose's status gate still applies (a job dispatched
+            // synchronously from a subscription-only request is refused exactly as it would be on a worker).
+            $status = Tenant::query()->whereKey($tenant->id)->value('status');
+            $status = $status instanceof TenantStatus ? $status : TenantStatus::tryFrom((string) $status);
+
+            if ($status === null || ! $purpose->allowsTenant($status)) {
+                throw new TenantAccessDenied;
+            }
+
             return $work();
         }
 
@@ -98,14 +115,20 @@ final class TenantDatabaseResolver
     }
 
     /**
-     * @internal Only CrossTenantGateway may call this (enforced by tests/Arch/CrossTenantGatewayTest.php).
+     * @internal Only CrossTenantGateway may call this (enforced by tests/Acceptance/Prompt05/Ac5CrossTenantAllowListTest.php).
      *
      * Opens $tenant for one allow-listed service, even when another school is active, and restores the previous
-     * school afterwards. One school at a time; the gateway audits every call.
+     * school afterwards. One school at a time; the gateway audits every call. While it is open, every statement on
+     * the connection is refused unless the gateway or CrossTenantReader runs it (the $mediate capability), so the
+     * service's own code cannot query the school directly. It refuses while the current school has an open
+     * transaction, because switching the connection would break that transaction.
+     *
+     * $work receives a capability, $mediate, that runs one statement past that guard. It exists only inside this
+     * call; there is no public way to obtain it (security review S-2).
      *
      * @template T
      *
-     * @param  Closure(): T  $work
+     * @param  Closure(Closure(Closure): mixed): T  $work
      * @return T
      */
     public function runForCrossTenantService(CrossTenantService $service, Tenant $tenant, Closure $work): mixed
@@ -116,16 +139,38 @@ final class TenantDatabaseResolver
             throw new LogicException('Cross-tenant services open one school at a time; they cannot be nested.');
         }
 
+        if ($previous !== null && $this->db->connection(self::CONNECTION)->transactionLevel() > 0) {
+            throw new LogicException('A cross-tenant read cannot run inside an open transaction of the current school.');
+        }
+
         $this->open($tenant, ResolutionPurpose::CrossTenantService, null, $service->allowsTenant(...));
+        $mediate = fn (Closure $statement): mixed => $this->mediated($statement);
 
         try {
-            return $work();
+            return $work($mediate);
         } finally {
             $this->deactivate();
 
             if ($previous !== null) {
                 $this->reopen($previous);
             }
+        }
+    }
+
+    /**
+     * @template T
+     *
+     * @param  Closure(): T  $statement
+     * @return T
+     */
+    private function mediated(Closure $statement): mixed
+    {
+        $this->crossStatementAllowed = true;
+
+        try {
+            return $statement();
+        } finally {
+            $this->crossStatementAllowed = false;
         }
     }
 
@@ -185,6 +230,12 @@ final class TenantDatabaseResolver
 
             if ($now === null || $now->tenantId !== $active->tenantId || $now->database !== $active->database) {
                 throw new CrossTenantAccessDenied('The tenant connection no longer matches the resolved school.');
+            }
+
+            if ($now->purpose === ResolutionPurpose::CrossTenantService && ! $this->crossStatementAllowed) {
+                $this->security->crossTenantDenied('unmediated_statement', ['tenant' => $now->key->value]);
+
+                throw new CrossTenantAccessDenied('A cross-tenant service reads only through CrossTenantReader.');
             }
         });
     }

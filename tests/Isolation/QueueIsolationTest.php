@@ -2,15 +2,22 @@
 
 declare(strict_types=1);
 
+use App\Modules\Tenancy\Actions\ChangeTenantStatus;
 use App\Modules\Tenancy\Exceptions\CrossTenantAccessDenied;
 use App\Modules\Tenancy\Exceptions\MissingTenantContext;
+use App\Modules\Tenancy\Exceptions\TenantAccessDenied;
+use App\Modules\Tenancy\Models\TenantStatus;
 use App\Modules\Tenancy\Support\ResolutionPurpose;
 use App\Modules\Tenancy\Support\TenantContext;
+use App\Modules\Tenancy\Support\TenantDatabaseResolver;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Queue\Events\Looping;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Tests\Fixtures\Tenancy\LeaveSchoolOpenJob;
 use Tests\Fixtures\Tenancy\RecordLabelJob;
 use Tests\Isolation\Support\Schools;
 
@@ -78,4 +85,50 @@ test('after the job, no school remains resolved and the tenant connection has no
         ->and(config('database.connections.tenant.database'))->toBeNull()
         ->and(config('database.connections.tenant.username'))->toBeNull()
         ->and(fn () => DB::connection('tenant')->select('select 1'))->toThrow(QueryException::class, 'hosts array is empty');
+});
+
+// Code review C-5 / C-7.
+test('a queue worker clears any school left open before it takes the next job', function () {
+    app(TenantDatabaseResolver::class)->activate($this->a, ResolutionPurpose::Job);
+
+    event(new Looping('redis', 'default'));
+
+    expect(app(TenantContext::class)->raw())->toBeNull()
+        ->and(config('database.connections.tenant.database'))->toBeNull();
+});
+
+test('a job dispatched synchronously inside a subscription-only request of a suspended school is refused, as on a worker', function () {
+    app(ChangeTenantStatus::class)($this->a, TenantStatus::Suspended, 'Unpaid');
+
+    Schools::in($this->a, function () {
+        RecordLabelJob::dispatch($this->recordA->id, 'x')->forTenant($this->a);
+    }, ResolutionPurpose::SubscriptionOnly);
+})->throws(TenantAccessDenied::class);
+
+test('activating the same school twice is refused; nesting goes through run()', function () {
+    $resolver = app(TenantDatabaseResolver::class);
+    $resolver->activate($this->a, ResolutionPurpose::Request);
+
+    $resolver->activate($this->a, ResolutionPurpose::Support);
+})->throws(LogicException::class, 'already resolved');
+
+// Security review S-8 / code review C-5: a real queue worker, not the sync driver.
+test('on a real worker, a job for B after a job that left A open runs only against B', function () {
+    config(['queue.default' => 'database']);
+    $seen = [];
+    Event::listen(QueryExecuted::class, function (QueryExecuted $q) use (&$seen) {
+        if ($q->connectionName === 'tenant') {
+            $seen[] = $q->connection->getDatabaseName();
+        }
+    });
+
+    LeaveSchoolOpenJob::dispatch($this->a->id)->onConnection('database');
+    RecordLabelJob::dispatch($this->recordB->id, 'renamed on a worker')->forTenant($this->b)->onConnection('database');
+
+    Artisan::call('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--tries' => 1]);
+
+    expect(DB::connection('central')->table('jobs')->count())->toBe(0)
+        ->and(DB::connection('central')->table('failed_jobs')->count())->toBe(0)
+        ->and(array_unique($seen))->toBe([$this->b->database->database])
+        ->and(Schools::label($this->b, $this->recordB->id))->toBe('renamed on a worker');
 });

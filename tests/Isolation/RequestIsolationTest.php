@@ -3,10 +3,14 @@
 declare(strict_types=1);
 
 use App\Modules\Tenancy\Actions\ChangeTenantStatus;
+use App\Modules\Tenancy\Http\Middleware\ResolveTenant;
 use App\Modules\Tenancy\Models\TenantStatus;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Route;
+use Livewire\Mechanisms\PersistentMiddleware\PersistentMiddleware;
 use Tests\Fixtures\Tenancy\IsoRecord;
 use Tests\Fixtures\Tenancy\SchoolUser;
 use Tests\Isolation\Support\Schools;
@@ -91,4 +95,33 @@ test('status gate: Archived, Pending Deletion and Deleted are refused, including
 
     $change($this->a, TenantStatus::Deleted, 'Deleted');
     $this->actingAs($this->userA)->get('/_iso/records/'.$this->recordA->id)->assertForbidden();
+});
+
+// Code review C-3: route model binding runs after the school is resolved, so an implicitly bound school model is
+// looked up in the user's school only.
+test('an implicitly bound school model of B is not found for a user of A', function () {
+    Route::middleware(['web', 'tenant'])->get('/_iso/bound/{record}', fn (IsoRecord $record) => ['label' => $record->label]);
+
+    $this->actingAs($this->userA)->get('/_iso/bound/'.$this->recordA->id)->assertOk()->assertJson(['label' => 'record of a']);
+    $this->actingAs($this->userA)->get('/_iso/bound/'.$this->recordB->id)->assertNotFound();
+});
+
+test('the school middleware is persistent for Livewire updates and runs before route model binding', function () {
+    $persistent = app(PersistentMiddleware::class)->getPersistentMiddleware();
+    $priority = app(Kernel::class)->getMiddlewarePriority();
+
+    expect($persistent)->toContain(ResolveTenant::class)
+        ->and(array_search(ResolveTenant::class, $priority, true))
+        ->toBeLessThan(array_search(SubstituteBindings::class, $priority, true));
+});
+
+// Security review S-8: the same record ID in both schools; A's user always gets A's row, never B's.
+test('when B holds a record with the same ID, a user of A reads and writes only A\'s row', function () {
+    Schools::in($this->b, fn () => IsoRecord::query()->create(['id' => $this->recordA->id, 'label' => 'B row with A id']));
+
+    $this->actingAs($this->userA)->get('/_iso/records/'.$this->recordA->id)->assertOk()->assertJson(['label' => 'record of a']);
+    $this->actingAs($this->userA)->put('/_iso/records/'.$this->recordA->id, ['label' => 'changed by A'])->assertOk();
+
+    expect(Schools::label($this->a, $this->recordA->id))->toBe('changed by A')
+        ->and(Schools::label($this->b, $this->recordA->id))->toBe('B row with A id');
 });

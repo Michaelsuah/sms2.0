@@ -11,6 +11,7 @@ use App\Modules\Tenancy\Jobs\ProvisionTenantDatabase;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\TenantDatabase;
 use App\Modules\Tenancy\Models\TenantDatabaseStatus;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -102,4 +103,42 @@ test('AC1: tenants:provision, tenants:list and tenants:migrate work, and list ne
 
     $this->artisan('tenants:list')->expectsOutputToContain($key)->doesntExpectOutputToContain($database->username)->assertSuccessful();
     $this->artisan('tenants:migrate', ['--tenant' => $key])->assertSuccessful();
+});
+
+test('AC1 / security review S-1: a failure while creating the school user never exposes the password', function () {
+    $tenant = app(RegisterTenant::class)(newSchoolKey());
+    $seen = [];
+    Event::listen(QueryExecuted::class, function ($q) use (&$seen) {
+        $seen[] = $q->sql;
+    });
+    // Inject a failure inside the CREATE USER step: the provisioning account's password becomes wrong.
+    Event::listen(TenantProvisioningStep::class, function (TenantProvisioningStep $e) {
+        if ($e->step === 'user') {
+            config(['database.connections.provisioner.password' => 'wrong-password']);
+            DB::purge('provisioner');
+        }
+    });
+    Log::spy();
+
+    $error = null;
+    try {
+        app(TenantProvisioner::class)->provision($tenant);
+    } catch (TenantProvisioningFailed $e) {
+        $error = $e;
+    }
+
+    $password = $tenant->database()->firstOrFail()->password;
+    $chain = '';
+    for ($e = $error; $e !== null; $e = $e->getPrevious()) {
+        $chain .= get_class($e).' '.$e->getMessage()."\n".$e->getTraceAsString();
+    }
+
+    expect($error)->not->toBeNull()
+        ->and($chain)->toContain('Details withheld')
+        ->and($chain)->not->toContain($password)
+        ->and((string) $error)->not->toContain($password)
+        ->and(implode("\n", $seen))->not->toContain($password)
+        ->and($tenant->database()->firstOrFail()->last_error)->not->toContain($password)
+        ->and(DB::table('audit_events')->get()->toJson())->not->toContain($password);
+    Log::shouldHaveReceived('critical')->withArgs(fn (string $m, array $c = []) => ! str_contains(json_encode($c), $password))->once();
 });

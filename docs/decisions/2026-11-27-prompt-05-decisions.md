@@ -18,6 +18,10 @@ when approving the Prompt 05 pull request.
 | N5-3 | The Prompt 03 isolation placeholder `tests/Isolation/TenantIsolationSuiteTest.php` (a `todo`) is replaced by six real isolation test files |
 | N5-4 | Follow-ups closed: P04-F3 (connection-level isolation with per-school credentials; cross-tenant actions audited in both places), P04-F6 (job payloads carry only tenant_id and record IDs; failed jobs pruned after 7 days), P04-F9 first half (school-file download path exercised end to end in `tests/Isolation/FileIsolationTest.php`; streaming of large files stays with Prompt 31) |
 
+## Questions raised for AfroLandTech
+
+Q-097 (which §9.10.1 stage is Pending Deletion) and Q-098 (do Suspended/Archived schools count in governance aggregation), from the architecture review, and Q-099 (production design of the provisioning account), from the security review, added to `docs/decisions/open-questions.md`. Neither blocks Prompt 05; each has a safe default.
+
 ## Follow-ups carried to later prompts
 
 | ID | Follow-up | Prompt |
@@ -29,4 +33,8 @@ when approving the Prompt 05 pull request.
 | P05-F5 | Timed lifecycle (D-20) on `ChangeTenantStatus`; §9.10.7 lifecycle fields; archive and two-person deletion (D-21) | 13 |
 | P05-F6 | Alert on `tenancy.provisioning_failed` and `security.cross_tenant_denied` | 38/39 |
 | P05-F7 | Production account set-up per `docs/runbooks/tenancy-database-accounts.md`; fix the deployment record format used by `tenants:migrate` | 43 |
+| P05-F9 | Enforce read-only support access (Q-075 safe default) before defining `platform.support-access` (ADR 0008 row 14a, architecture C-3) | 07, 12 |
+| P05-F10 | Test that no ForEachTenant task copies school data centrally or across schools; aggregation only through Reporting Aggregation (ADR 0008 row 11a, C-2) | 34/37 |
+| P05-F11 | Final status transition table, incl. Pending Deletion reactivation (Q-097) | 13 |
+| P05-F12 | Scrub school values from `failed_jobs` exception text in the central DB (architecture A-8) | 38/39 |
 | P05-F8 | Provisioning account per additional database server when schools move hosts | 39 |

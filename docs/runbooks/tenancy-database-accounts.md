@@ -8,8 +8,15 @@ need an authorization record in `docs/decisions/deployments/` (rule 8) and are f
 | Account | Rights | Used by |
 |---|---|---|
 | `alt_app` | `ALL` on `alt_central` only. **No rights on any `alt_tenant_*` schema** | Web, queue and scheduler at run time (connection `central`) |
-| `alt_provisioner` | Global `CREATE USER`; `ALL … WITH GRANT OPTION` on `` `alt\_tenant\_%` ``. No rights on `alt_central` | `TenantProvisioner` only (connection `provisioner`) |
+| `alt_provisioner` | Global `CREATE USER`; `ALL … WITH GRANT OPTION` on `` `alt\_tenant\_%` ``. No **direct** grant on `alt_central`, but see the warning below | `TenantProvisioner` only (connection `provisioner`) |
 | `alt_t_<tenant ulid>` (one per school) | `ALL` on its own schema only (underscores escaped) | The `tenant` connection, set by the resolver from the registry |
+
+> **Warning (security review S-3).** MySQL's `CREATE USER` privilege also allows `ALTER USER` on every account
+> without `SYSTEM_USER`, including `alt_app`. So whoever holds the provisioner password can take over `alt_app` and,
+> through it, the central database, and can already read every school schema. The provisioning account is
+> therefore as sensitive as the root account. In local development its password sits in the same environment file as
+> the runtime one. The production design (where the password lives, whether `alt_app` gets `SYSTEM_USER` to protect
+> it, or whether provisioning runs as a separate privileged process) is open question **Q-099**, for Prompt 43.
 
 ## Local development
 

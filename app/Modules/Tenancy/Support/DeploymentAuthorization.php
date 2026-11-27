@@ -12,13 +12,18 @@ use RuntimeException;
  * In production a command refuses to run unless it is given an authorization record written by AfroLandTech in
  * docs/decisions/deployments/ that names the command. Prompt 43 fixes the record format and the full runbook;
  * until then this guard only accepts an existing, non-empty record file inside that folder that names the command.
- * In every other environment the guard does nothing.
+ * In local, testing, development and staging the guard does nothing; every other environment counts as production.
+ * Binding a record to a date or a release so it cannot be reused is part of the Prompt 43 record format.
  */
 final class DeploymentAuthorization
 {
+    public const NON_PRODUCTION = ['local', 'testing', 'development', 'staging'];
+
     public static function assertAuthorized(string $command, ?string $record): void
     {
-        if (! app()->isProduction()) {
+        // Fail closed (security review S-6): only the named non-production environments skip the guard. Any other
+        // value of APP_ENV ("prod", "live", a typo) is treated as production.
+        if (app()->environment(self::NON_PRODUCTION)) {
             return;
         }
 

@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use LogicException;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -115,16 +116,38 @@ final class TenantProvisioner
         $this->provisioner()->statement('CREATE DATABASE IF NOT EXISTS '.$this->identifier($database).' CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
     }
 
+    /**
+     * Creates the school's MySQL user. MySQL cannot bind a password in CREATE/ALTER USER, so the password is part of
+     * the SQL text. That text must never leave this method (security review S-1): query events are switched off for
+     * the two statements (no listener, debug tool or query log sees them), and a failure is rethrown as a new
+     * exception that carries only the SQLSTATE, never the original exception, its message or its SQL.
+     */
     private function runUser(Tenant $tenant, TenantDatabase $database): void
     {
         $connection = $this->provisioner();
         $account = $this->account($database);
-        // MySQL cannot bind a password in CREATE USER; the generated password is alphanumeric and quoted by PDO.
-        $password = $connection->getPdo()->quote($database->password);
+        $events = $connection->getEventDispatcher();
+        $logging = $connection->logging();
 
-        $connection->statement("CREATE USER IF NOT EXISTS {$account} IDENTIFIED BY {$password}");
-        // A resumed run may find the user created by an earlier attempt: make its password match the registry.
-        $connection->statement("ALTER USER {$account} IDENTIFIED BY {$password}");
+        try {
+            $connection->unsetEventDispatcher();
+            $connection->disableQueryLog();
+            $password = $connection->getPdo()->quote($database->password);
+            $connection->statement("CREATE USER IF NOT EXISTS {$account} IDENTIFIED BY {$password}");
+            // A resumed run may find the user created by an earlier attempt: make its password match the registry.
+            $connection->statement("ALTER USER {$account} IDENTIFIED BY {$password}");
+        } catch (Throwable $e) {
+            $state = $e instanceof \PDOException ? (string) $e->getCode() : 'n/a';
+
+            throw new RuntimeException("Creating the school database user failed (SQLSTATE {$state}). Details withheld because the statement contains a credential.");
+        } finally {
+            if ($events !== null) {
+                $connection->setEventDispatcher($events);
+            }
+            if ($logging) {
+                $connection->enableQueryLog();
+            }
+        }
     }
 
     private function runGrants(Tenant $tenant, TenantDatabase $database): void
@@ -161,13 +184,13 @@ final class TenantProvisioner
         Event::dispatch(new TenantProvisioningStep($tenant->key, $step));
     }
 
-    private function recordFailure(Tenant $tenant, ?TenantDatabase $database, string $step, Throwable $e): void
+    /** Also used by ProvisionTenantDatabase::failed() when the worker kills the job before the action can record it. */
+    public function recordFailure(Tenant $tenant, ?TenantDatabase $database, string $step, Throwable $e): void
     {
-        $message = mb_substr($e->getMessage(), 0, 1000);
-
         if ($database !== null) {
-            $message = str_replace($database->password, '[REDACTED]', $message);
-            $database->forceFill(['last_error' => "{$step}: ".$e::class.': '.$message])->save();
+            // Redact first, then shorten, so a cut can never leave part of the password behind.
+            $message = str_replace([$database->password, addslashes($database->password)], '[REDACTED]', $e->getMessage());
+            $database->forceFill(['last_error' => "{$step}: ".$e::class.': '.mb_substr($message, 0, 1000)])->save();
         }
 
         Log::critical('tenancy.provisioning_failed', ['tenant_key' => $tenant->key, 'step' => $step, 'error' => $e::class]);

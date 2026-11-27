@@ -92,3 +92,19 @@ test('app/Modules uses only the central and tenant connections; the provisioner 
 
     expect($violations)->toBe([]);
 });
+
+// Security review S-4: only the resolver sets the tenant context. Anything else could re-scope cache keys and file
+// paths to another school.
+test('only TenantDatabaseResolver calls TenantContext::set()', function () {
+    $callers = [];
+    foreach (Finder::create()->files()->name('*.php')->in(dirname(__DIR__, 2).'/app') as $file) {
+        if (preg_match('/->set\(\s*(null|\$active|\$previous)/', $file->getContents()) === 1 && ! str_ends_with($file->getRelativePathname(), 'Support/TenantDatabaseResolver.php')) {
+            $callers[] = $file->getRelativePathname();
+        }
+        if (preg_match('/TenantContext::class\)->set\(/', $file->getContents()) === 1) {
+            $callers[] = $file->getRelativePathname();
+        }
+    }
+
+    expect($callers)->toBe([]);
+});

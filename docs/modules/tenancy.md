@@ -27,7 +27,7 @@ With no school resolved, the `tenant` connection has no host, database or creden
 
 | You are writing | Use | Isolation test to add |
 |---|---|---|
-| A school route or Livewire action | `->middleware('tenant')` (or `tenant:subscription` for subscription screens) | A user of A cannot read/write B's record by ID (`tests/Isolation/RequestIsolationTest.php` pattern) |
+| A school route or Livewire page | `->middleware('tenant')` (or `tenant:subscription` for subscription screens). It runs before route model binding, and Livewire re-applies it to `/livewire/update` (persistent middleware) | A user of A cannot read/write B's record by ID (`tests/Isolation/RequestIsolationTest.php` pattern) |
 | A queued job on school data | `implements TenantAwareJob`, `use TenantAware`; dispatch with `->forCurrentTenant()` or `->forTenant($t)`; carry record IDs only | Job for A never queries B; job without a school fails |
 | A scheduled task per school | `app(ForEachTenant::class)->run('task-name', fn (Tenant $t) => …)` | — (each school runs in its own context) |
 | A school cache entry | `app(TenantCache::class)` | Same key in A and B holds separate values |

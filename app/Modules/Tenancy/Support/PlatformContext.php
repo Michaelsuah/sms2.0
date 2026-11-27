@@ -31,6 +31,7 @@ final class PlatformContext
         private readonly Gate $gate,
         private readonly TenantDatabaseResolver $resolver,
         private readonly AuditLogger $audit,
+        private readonly TenantContext $context,
     ) {}
 
     public function actAsSupportForTenant(Authenticatable $staff, Tenant $tenant, string $reason, ?int $minutes = null): SupportSession
@@ -55,26 +56,55 @@ final class PlatformContext
         $actor = AuditActor::fromUser($staff);
         $after = ['expires_at' => $session->expiresAt->toIso8601String()];
 
-        $this->audit->record('support.access_started', AuditSubject::of('tenant', $tenant->key), after: $after, reason: $reason, domain: AuditDomain::Platform, tenant: $tenant->tenantKey(), actor: $actor);
+        $subject = AuditSubject::of('tenant', $tenant->key);
+
+        // Open first, so "started" is only recorded for access that really began (security review S-5). If either
+        // audit write fails, the access is closed again: there is never unaudited support access.
         $this->resolver->activate($tenant, ResolutionPurpose::Support, $session->expiresAt);
-        $this->audit->record('support.access_started', AuditSubject::of('tenant', $tenant->key), after: $after, reason: $reason, domain: AuditDomain::School, actor: $actor);
+
+        try {
+            $this->audit->record('support.access_started', $subject, after: $after, reason: $reason, domain: AuditDomain::School, actor: $actor);
+            $this->audit->record('support.access_started', $subject, after: $after, reason: $reason, domain: AuditDomain::Platform, tenant: $tenant->tenantKey(), actor: $actor);
+        } catch (\Throwable $e) {
+            $this->resolver->deactivate();
+
+            throw $e;
+        }
 
         return $session;
     }
 
+    /**
+     * Ends a support session and records it in both logs. A session that already expired is recorded as
+     * "support.access_expired" in the school's log too, so the school always sees when access stopped.
+     */
     public function endSupport(Authenticatable $staff, SupportSession $session): void
     {
+        $active = $this->context->raw();
+
+        if ($active !== null && ($active->purpose !== ResolutionPurpose::Support || $active->key->value !== $session->tenantKey)) {
+            throw new \LogicException('This support session is not the active context.');
+        }
+
         $actor = AuditActor::fromUser($staff);
         $subject = AuditSubject::of('tenant', $session->tenantKey);
+        $expired = $session->expiresAt->isPast();
+        $action = $expired ? 'support.access_expired' : 'support.access_ended';
+        $tenant = Tenant::findByKey($session->tenantKey);
 
         try {
-            if (! $session->expiresAt->isPast()) {
-                $this->audit->record('support.access_ended', $subject, reason: $session->reason, domain: AuditDomain::School, actor: $actor);
+            if (! $expired && $active !== null) {
+                $this->audit->record($action, $subject, reason: $session->reason, domain: AuditDomain::School, actor: $actor);
             }
         } finally {
             $this->resolver->deactivate();
-            $tenant = Tenant::findByKey($session->tenantKey);
-            $this->audit->record('support.access_ended', $subject, reason: $session->reason, domain: AuditDomain::Platform, tenant: $tenant?->tenantKey(), actor: $actor);
         }
+
+        if ($expired && $tenant !== null) {
+            // The expired context refuses every statement, so the school entry is written in a fresh, short context.
+            $this->resolver->run($tenant, ResolutionPurpose::Support, fn () => $this->audit->record($action, $subject, reason: $session->reason, domain: AuditDomain::School, actor: $actor));
+        }
+
+        $this->audit->record($action, $subject, reason: $session->reason, domain: AuditDomain::Platform, tenant: $tenant?->tenantKey(), actor: $actor);
     }
 }

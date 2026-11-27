@@ -7,6 +7,7 @@ use App\Support\Idempotency\RequireIdempotencyKey;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -22,6 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // Prompt 05 (TEN-03): resolves the user's school; "tenant", "tenant:subscription", "tenant:optional".
             'tenant' => ResolveTenant::class,
         ]);
+        // The school must be resolved before route model binding queries a school model, and after the session and
+        // authentication (which run earlier in the priority list).
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ResolveTenant::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Friendly errors with a reference number; problem+json for APIs (SEC-08, SEC-09).

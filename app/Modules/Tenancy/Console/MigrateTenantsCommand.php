@@ -45,8 +45,12 @@ final class MigrateTenantsCommand extends Command
 
         $query = Tenant::query()
             ->where('status', '!=', TenantStatus::Deleted->value)
-            ->whereHas('database', fn ($q) => $q->where('status', TenantDatabaseStatus::Ready->value)
-                ->where(fn ($q) => $q->whereNull('schema_version')->orWhere('schema_version', '!=', $latest)))
+            // Ready schools behind the code, and every school left "migrating" by a run that died part-way, so the
+            // next run finishes it (resumable), even if its migrations had already been applied.
+            ->whereHas('database', fn ($q) => $q->where(fn ($q) => $q
+                ->where('status', TenantDatabaseStatus::Migrating->value)
+                ->orWhere(fn ($q) => $q->where('status', TenantDatabaseStatus::Ready->value)
+                    ->where(fn ($q) => $q->whereNull('schema_version')->orWhere('schema_version', '!=', $latest)))))
             ->orderBy('id');
 
         if (($key = $this->option('tenant')) !== null) {

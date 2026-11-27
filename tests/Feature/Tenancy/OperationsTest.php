@@ -7,8 +7,11 @@ use App\Modules\Tenancy\Actions\RegisterTenant;
 use App\Modules\Tenancy\Actions\TenantProvisioner;
 use App\Modules\Tenancy\Exceptions\CrossTenantAccessDenied;
 use App\Modules\Tenancy\Exceptions\SupportAccessExpired;
+use App\Modules\Tenancy\Exceptions\TenantAccessDenied;
+use App\Modules\Tenancy\Jobs\ProvisionTenantDatabase;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\TenantDatabase;
+use App\Modules\Tenancy\Models\TenantDatabaseStatus;
 use App\Modules\Tenancy\Models\TenantStatus;
 use App\Modules\Tenancy\Support\DeploymentAuthorization;
 use App\Modules\Tenancy\Support\ForEachTenant;
@@ -20,6 +23,7 @@ use App\Support\Audit\TenantAuditEvent;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -109,7 +113,9 @@ test('AUZ-05: support access needs a reason, is audited in the platform and the 
     $platform->endSupport($staff, $session);
 
     expect(app(TenantContext::class)->raw())->toBeNull()
-        ->and(DB::connection('central')->table('audit_events')->where('action', 'support.access_ended')->count())->toBe(1);
+        ->and(DB::connection('central')->table('audit_events')->where('action', 'support.access_expired')->count())->toBe(1)
+        // S-5: the school's own log also shows that the access stopped.
+        ->and(app(TenantDatabaseResolver::class)->run($tenant, ResolutionPurpose::Request, fn () => TenantAuditEvent::query()->where('action', 'support.access_expired')->count()))->toBe(1);
 });
 
 test('tenants:migrate migrates only schools behind the code, in batches, and resumes', function () {
@@ -157,3 +163,56 @@ test('IR-03: the scheduler prunes expired idempotency keys in every school, and 
     expect(app(TenantDatabaseResolver::class)->run($a, ResolutionPurpose::Request, fn () => DB::connection('tenant')->table('idempotency_keys')->count()))->toBe(0)
         ->and($events->contains(fn ($e) => str_contains((string) $e->command, 'queue:prune-failed') && str_contains((string) $e->command, '168')))->toBeTrue();
 });
+
+test('code review C-1: a school left "migrating" by a run that died is finished and returned to ready by the next run', function () {
+    $a = opsSchool();
+    TenantDatabase::query()->where('tenant_id', $a->id)->update(['status' => 'migrating']);
+
+    expect(fn () => app(TenantDatabaseResolver::class)->run($a, ResolutionPurpose::Request, fn () => null))
+        ->toThrow(TenantAccessDenied::class);
+
+    $this->artisan('tenants:migrate')->assertSuccessful();
+
+    expect($a->database()->first()->status)->toBe(TenantDatabaseStatus::Ready)
+        ->and(app(TenantDatabaseResolver::class)->run($a, ResolutionPurpose::Request, fn () => 'ok'))->toBe('ok');
+});
+
+test('code review C-5: the provisioning job alerts when it fails outside the provisioner (e.g. killed by its timeout)', function () {
+    $tenant = app(RegisterTenant::class)('ops-'.substr(bin2hex(random_bytes(4)), 0, 7));
+    Log::spy();
+
+    $job = new ProvisionTenantDatabase($tenant->id);
+    $job->failed(new TimeoutExceededException('timed out'));
+
+    expect($job->timeout)->toBeLessThan((int) config('queue.connections.redis.retry_after'))
+        ->and(DB::connection('central')->table('audit_events')->where('action', 'tenant.provisioning_failed')->count())->toBe(1);
+    Log::shouldHaveReceived('critical')->withArgs(fn (string $m) => $m === 'tenancy.provisioning_failed')->once();
+});
+
+test('S-5: support access that cannot start leaves no "started" entry', function () {
+    $tenant = opsSchool();
+    app(ChangeTenantStatus::class)($tenant, TenantStatus::Suspended, 'Cancelled');
+    app(ChangeTenantStatus::class)($tenant, TenantStatus::Archived, 'Retention');
+    Gate::define(PlatformContext::ABILITY, fn () => true);
+
+    expect(fn () => app(PlatformContext::class)->actAsSupportForTenant(SchoolUser::of(null), $tenant, 'Investigating a reported problem'))
+        ->toThrow(TenantAccessDenied::class)
+        ->and(DB::connection('central')->table('audit_events')->where('action', 'support.access_started')->count())->toBe(0);
+});
+
+test('S-5: a support session can only be ended while it is the active context', function () {
+    $a = opsSchool();
+    $b = opsSchool();
+    Gate::define(PlatformContext::ABILITY, fn () => true);
+    $staff = SchoolUser::of(null);
+    $session = app(PlatformContext::class)->actAsSupportForTenant($staff, $a, 'Investigating a reported problem');
+    app(PlatformContext::class)->endSupport($staff, $session);
+
+    app(TenantDatabaseResolver::class)->run($b, ResolutionPurpose::Request, fn () => app(PlatformContext::class)->endSupport($staff, $session));
+})->throws(LogicException::class, 'not the active context');
+
+test('S-6: the production guard treats any unknown environment as production', function (string $env) {
+    app()->detectEnvironment(fn () => $env);
+
+    DeploymentAuthorization::assertAuthorized('tenants:migrate', null);
+})->throws(RuntimeException::class, 'authorization record')->with(['production', 'prod', 'live', 'Production']);
