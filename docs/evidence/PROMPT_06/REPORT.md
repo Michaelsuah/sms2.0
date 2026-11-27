@@ -1,6 +1,6 @@
 # Prompt 06 — Authentication, mandatory MFA, sessions and device registration — Final Report
 Status: Passed
-Branch/PR/commit: `prompt/06-authentication-mfa`, code commits 6d37c4e (implementation), e71e632 (review fixes), 8aa2d94 (re-review items); evidence commit follows. PR: see the register row.
+Branch/PR/commit: `prompt/06-authentication-mfa`, PR #6 (https://github.com/Michaelsuah/sms2.0/pull/6), code commits 6d37c4e (implementation), e71e632 (review fixes), 8aa2d94 (re-review items); evidence commit follows. PR: see the register row.
 
 Current state found at start:
 - Prompt 05 Passed and merged.
