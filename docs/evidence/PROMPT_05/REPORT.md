@@ -65,7 +65,7 @@ Deviations / open issues / questions for AfroLandTech:
 - New open questions:
   - Q-097: which §9.10.1 stage "Pending Deletion" is (Prompt 13).
   - Q-098: whether Suspended and Archived schools count in governance aggregation (Prompt 34).
-  - Q-099: production design of the provisioning account, which can alter `alt_app` (Prompt 43).
+  - Q-099: production design of the provisioning account. **Answered (D5-2):** queue/CLI only, never PHP-FPM, now enforced in code; Prompt 43 keeps the password out of the web tier.
 - Follow-ups: P05-F1 to P05-F13 (`docs/decisions/2026-11-27-prompt-05-decisions.md`).
 - Behaviour to note: a failed tenant migration leaves that school `migrating` (refused) until a re-run succeeds.
 

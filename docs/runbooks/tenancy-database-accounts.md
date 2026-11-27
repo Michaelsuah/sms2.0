@@ -16,7 +16,9 @@ need an authorization record in `docs/decisions/deployments/` (rule 8) and are f
 > through it, the central database, and can already read every school schema. The provisioning account is
 > therefore as sensitive as the root account. In local development its password sits in the same environment file as
 > the runtime one. The production design (where the password lives, whether `alt_app` gets `SYSTEM_USER` to protect
-> it, or whether provisioning runs as a separate privileged process) is open question **Q-099**, for Prompt 43.
+> it, or whether provisioning runs as a separate privileged process) was question **Q-099**, answered by **decision D5-2**:
+> the provisioner password lives only in the queue/CLI environment, never in PHP-FPM. The code already refuses to
+> provision from a web request. `SYSTEM_USER` for `alt_app` is reviewed in Prompt 38.
 
 ## Local development
 
@@ -33,8 +35,8 @@ need an authorization record in `docs/decisions/deployments/` (rule 8) and are f
    `` GRANT ALL PRIVILEGES ON `alt\_tenant\_%`.* … WITH GRANT OPTION ``. Restrict its host part to the application
    server. Do not give it `SYSTEM_USER`.
 2. Make sure `alt_app` has no `alt\_tenant\_%` grant (`SHOW GRANTS FOR 'alt_app'@'…'`).
-3. Give the provisioner password only to the process that provisions (queue worker / CLI), not to PHP-FPM, where
-   the hosting layout allows it.
+3. **Decision D5-2:** give the provisioner password only to the queue worker and CLI environment, never to PHP-FPM.
+   `TenantProvisioner` refuses to run in a web request.
 4. Set `TENANT_DB_USER_HOST` to the application server's address so each school user cannot log in from elsewhere.
 5. Keep `log_bin_trust_function_creators` as decided in P04-F4 (Prompts 38/39): school migrations create triggers.
 6. `tenants:migrate` in production needs `--authorization=docs/decisions/deployments/<record>.md`, a record written by

@@ -216,3 +216,11 @@ test('S-6: the production guard treats any unknown environment as production', f
 
     DeploymentAuthorization::assertAuthorized('tenants:migrate', null);
 })->throws(RuntimeException::class, 'authorization record')->with(['production', 'prod', 'live', 'Production']);
+
+test('decision D5-2: provisioning refuses to run in a web request (PHP-FPM)', function () {
+    $tenant = app(RegisterTenant::class)('ops-'.substr(bin2hex(random_bytes(4)), 0, 7));
+    (new ReflectionProperty(app(), 'isRunningInConsole'))->setValue(app(), false);
+
+    expect(fn () => app(TenantProvisioner::class)->provision($tenant))->toThrow(LogicException::class, 'D5-2')
+        ->and($tenant->database()->exists())->toBeFalse();
+});

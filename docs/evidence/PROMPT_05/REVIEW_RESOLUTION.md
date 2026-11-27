@@ -23,7 +23,7 @@ Reviews:
 | Code C-10 / Sec S-9 | Non-blocking (latent) | Executed query rebuilt from validated wheres, limit and offset; the caller's builder is only a probe; operators allow-listed | after 1083516 (this commit) | CrossTenantServiceIsolationTest "code review C-10", "raw operator" |
 | Code C-11 | Nit | Platform end entry written first; `support.school_log_unavailable` if the school log cannot be written | this commit | OperationsTest support tests |
 | Sec S-1 | Blocking | CREATE/ALTER USER without events or query log; sanitized rethrow without previous | 1083516 | Ac1 "security review S-1" |
-| Sec S-3 | Non-blocking | Runbook warning; open question Q-099 (Prompt 43) | 1083516 | runbook, open-questions.md |
+| Sec S-3 | Non-blocking | Runbook warning; Q-099 answered by decision D5-2 (queue/CLI only), enforced in `TenantProvisioner` | 1083516, D5-2 commit | runbook; OperationsTest "decision D5-2" |
 | Sec S-4 | Non-blocking | Arch test: only the resolver sets the context (regex-based; hardening noted) | 1083516 | ModuleDatabaseConnectionTest |
 | Sec S-5 | Non-blocking | Activation before audit; expired session recorded in the school log; end checks the active context | 1083516 | OperationsTest S-5 |
 | Sec S-6 | Non-blocking | Guard fails closed outside local/testing/development/staging; record reuse is for Prompt 43 | 1083516 | OperationsTest S-6 |

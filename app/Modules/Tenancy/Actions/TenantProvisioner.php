@@ -48,6 +48,13 @@ final class TenantProvisioner
 
     public function provision(Tenant $tenant): TenantDatabase
     {
+        // Decision D5-2 (Q-099): the provisioning account is used only by the queue worker or the CLI, never by a
+        // web request (PHP-FPM), so a web-tier compromise cannot use it. Production keeps its password out of the
+        // web tier's environment altogether (runbook, Prompt 43).
+        if (! app()->runningInConsole()) {
+            throw new LogicException('Provisioning runs only on the queue worker or the CLI, never in a web request (decision D5-2).');
+        }
+
         return Cache::lock('tenancy:provision:'.$tenant->id, 900)->block(30, function () use ($tenant) {
             $database = $tenant->database()->first();
 
