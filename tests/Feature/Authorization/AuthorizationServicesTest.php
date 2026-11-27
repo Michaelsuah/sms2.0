@@ -8,6 +8,7 @@ use App\Modules\Authorization\Catalog\CatalogSync;
 use App\Modules\Authorization\Catalog\PermissionCatalog;
 use App\Modules\Authorization\Models\CentralPermission;
 use App\Modules\Authorization\Models\Permission;
+use App\Modules\Authorization\Policies\SupportAccessPolicy;
 use App\Modules\Identity\Mfa\MfaRequirement;
 use App\Modules\Identity\Models\CentralRole;
 use App\Modules\Identity\Models\CentralUser;
@@ -178,4 +179,30 @@ test('a Livewire component using AuthorizesComponent is authorized on mount and 
 
     // The locked record ID cannot be changed by the client.
     expect(fn () => Livewire::test(AuthorizedComponent::class)->set('recordId', 'other'))->toThrow(Exception::class);
+});
+
+test('support access is read-only and never reaches welfare, clinic, discipline or HR disciplinary records (Q-075 safe default)', function () {
+    $school = Identities::school('q75');
+    $super = superAdmin();
+    $support = Identities::central('platform');
+    $role = app(RoleManager::class)->createRole($super, AuditDomain::Platform, 'support_q75', 'Support', 'Support desk');
+    app(RoleManager::class)->grantPermission($super, $role, 'support.access', 'Support desk');
+    app(RoleManager::class)->assignRole($super, $support, $role, 'Support desk');
+    $policy = app(SupportAccessPolicy::class);
+
+    // Outside a support session it allows nothing.
+    expect($policy->mayRead('students'))->toBeFalse();
+
+    $session = app(PlatformContext::class)->actAsSupportForTenant($support, $school, 'Ticket 77: attendance totals look wrong');
+
+    expect($policy->mayRead('attendance'))->toBeTrue()
+        ->and($policy->mayRead('welfare'))->toBeFalse()
+        ->and($policy->mayRead('clinic'))->toBeFalse()
+        ->and($policy->mayRead('discipline'))->toBeFalse()
+        ->and($policy->mayRead('hr', 'hr.disciplinary_view'))->toBeFalse()
+        ->and($policy->mayWrite())->toBeFalse()
+        // A platform identity holds no school permission, so no school policy lets support write.
+        ->and(app(Permissions::class)->has($support, 'students.edit'))->toBeFalse();
+
+    app(PlatformContext::class)->endSupport($support, $session);
 });
