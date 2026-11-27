@@ -1,0 +1,3 @@
+ Container sms20-vite-run-baec971899f1 Creating 
+ Container sms20-vite-run-baec971899f1 Created 
+found 0 vulnerabilities

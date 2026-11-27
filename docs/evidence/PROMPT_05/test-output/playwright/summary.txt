@@ -1,0 +1,13 @@
+Playwright run: passed at 2026-11-27T09:02:10.975Z (7664 ms)
+Totals: passed: 10
+
+passed   [desktop-chromium] axe-gate.spec.ts › the gate fails on a critical violation (image without alternative text) (2397 ms)
+passed   [desktop-chromium] axe-gate.spec.ts › the gate fails on a serious violation (insufficient colour contrast) (2169 ms)
+passed   [desktop-chromium] axe-gate.spec.ts › the gate passes accessible markup (2316 ms)
+passed   [desktop-chromium] smoke.spec.ts › the welcome page loads and passes the accessibility gate (2572 ms)
+passed   [mobile] axe-gate.spec.ts › the gate fails on a critical violation (image without alternative text) (2317 ms)
+passed   [mobile] axe-gate.spec.ts › the gate fails on a serious violation (insufficient colour contrast) (2182 ms)
+passed   [mobile] axe-gate.spec.ts › the gate passes accessible markup (1180 ms)
+passed   [mobile] smoke.spec.ts › the welcome page loads and passes the accessibility gate (2761 ms)
+passed   [mobile] smoke.spec.ts › the welcome page fits a 360 px screen without horizontal scrolling (1753 ms)
+passed   [mobile] smoke.spec.ts › the mobile project really is throttled (1744 ms)
