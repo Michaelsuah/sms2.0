@@ -1,9 +1,11 @@
 <?php
 
+use App\Modules\Authorization\Http\Middleware\EnsureDomain;
 use App\Modules\Tenancy\Http\Middleware\ResolveTenant;
 use App\Support\Errors\FriendlyErrors;
 use App\Support\Http\AssignRequestId;
 use App\Support\Idempotency\RequireIdempotencyKey;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -27,6 +29,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // The school must be resolved before route model binding queries a school model, and after the session and
         // authentication (which run earlier in the priority list).
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ResolveTenant::class);
+        // Prompt 07 (§16.3, D-03): the domain check runs before authentication, so a session of another domain gets 403
+        // on every route of this domain instead of a redirect to its sign-in page (it needs the session, which starts
+        // earlier in the priority list).
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: EnsureDomain::class);
         // Prompt 06 (ADR 0009): a signed-out visitor is sent to the sign-in page of the domain they tried to reach.
         $middleware->redirectGuestsTo(fn (Request $request) => match (true) {
             $request->is('platform', 'platform/*') => route('platform.login'),

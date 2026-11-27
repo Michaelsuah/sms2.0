@@ -21,7 +21,11 @@ use Illuminate\Support\Facades\Route;
 |
 | Every signed-in route runs, in order: auth:<guard> → tenant (school guards) → identity.session → identity.device →
 | identity.mfa. Only sign-in, password reset, MFA enrolment/challenge and sign-out skip identity.mfa
-| (tests/Feature/Identity/RouteProtectionTest.php enforces this). Prompt 07 adds domain role checks.
+| (tests/Feature/Identity/RouteProtectionTest.php enforces this).
+|
+| Prompt 07 (§16.3, D-03, ADR 0010): every route of a domain, sign-in pages included, starts with authz.domain:<domain>,
+| which refuses (403) a browser signed in to another domain. Routes that act on behalf of a permission add
+| authz.permission:<guard>,<key>. tests/Authorization/matrix.php lists every route with its expected status per role.
 */
 
 $signedIn = function (AuthGuard $guard, string $tenantMode): array {
@@ -37,7 +41,7 @@ $signedIn = function (AuthGuard $guard, string $tenantMode): array {
 Route::middleware('web')->group(function () use ($signedIn) {
     // Sign-in and password reset pages: one per domain; the school page serves staff, students and parents.
     foreach ([AuthGuard::Platform, AuthGuard::Governance, AuthGuard::School] as $side) {
-        Route::prefix($side->value)->name($side->value.'.')->group(function () use ($side) {
+        Route::prefix($side->value)->name($side->value.'.')->middleware('authz.domain:'.$side->domain())->group(function () use ($side) {
             Route::livewire('/login', Login::class)->defaults('side', $side->value)->name('login');
             Route::livewire('/forgot-password', ForgotPassword::class)->defaults('side', $side->value)->name('password.request');
 
@@ -57,7 +61,7 @@ Route::middleware('web')->group(function () use ($signedIn) {
         $identity = $signedIn($guard, 'tenant:subscription');
         $normal = $signedIn($guard, 'tenant');
 
-        Route::prefix($guard->prefix())->name($g.'.')->group(function () use ($g, $guard, $identity, $normal) {
+        Route::prefix($guard->prefix())->name($g.'.')->middleware('authz.domain:'.$guard->domain())->group(function () use ($g, $guard, $identity, $normal) {
             Route::middleware($identity)->group(function () use ($g) {
                 Route::livewire('/mfa/enrol', MfaEnrol::class)->defaults('guard', $g)->name('mfa.enrol');
                 Route::livewire('/mfa/challenge', MfaChallenge::class)->defaults('guard', $g)->name('mfa.challenge');
@@ -79,7 +83,7 @@ Route::middleware('web')->group(function () use ($signedIn) {
                     Route::post('/identity/users/{user}/{action}', [AccountController::class, 'administer'])
                         ->defaults('guard', $g)
                         ->where(['user' => '[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}', 'action' => 'mfa-reset|suspend|reinstate'])
-                        ->middleware(['identity.recent:'.$g, 'throttle:30,1'])
+                        ->middleware(['identity.recent:'.$g, 'authz.permission:'.$g.',identity.administer', 'throttle:30,1'])
                         ->name('identity.administer');
                 }
 

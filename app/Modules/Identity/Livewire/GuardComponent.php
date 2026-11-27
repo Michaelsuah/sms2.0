@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Livewire;
 
+use App\Modules\Authorization\Livewire\AuthorizesComponent;
 use App\Modules\Identity\Contracts\Identity;
 use App\Modules\Identity\Login\LoginEvents;
 use App\Modules\Identity\Login\SignOut;
@@ -20,11 +21,22 @@ use Livewire\Component;
  * Base of the identity screens that act for a signed-in user of one guard. The guard comes from the route and is
  * locked, so a Livewire update can never point the component at another guard (ADR 0009). Every action re-reads the
  * user from the guard: the route's persistent middleware (auth, tenant, session, device) has run again before it.
+ * Since Prompt 07 the component is also authorized for its guard on mount and on every later request
+ * (AuthorizesComponent): a signed-in identity of that guard, nothing else.
  */
 abstract class GuardComponent extends Component
 {
+    use AuthorizesComponent;
+
     #[Locked]
     public string $guard = 'platform';
+
+    protected function authorizeComponent(): bool
+    {
+        $user = auth($this->guard)->user();
+
+        return $user instanceof Identity && $user->authGuard()->value === $this->guard;
+    }
 
     protected function authGuard(): AuthGuard
     {
