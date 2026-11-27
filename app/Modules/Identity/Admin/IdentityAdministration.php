@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Admin;
 
 use App\Modules\Identity\Contracts\Identity;
+use App\Modules\Identity\Mfa\SafeSend;
 use App\Modules\Identity\Sessions\SessionTracker;
 use App\Support\Audit\AuditActor;
 use App\Support\Audit\AuditLogger;
@@ -105,7 +106,7 @@ final class IdentityAdministration
         $channel = $user->emailAddress() !== null ? 'email' : ($user->phoneNumber() !== null ? 'sms' : null);
 
         if ($channel !== null) {
-            $this->messenger->send(new SecurityMessage($channel, (string) ($channel === 'email' ? $user->emailAddress() : $user->phoneNumber()), $purpose, $text, 'Your two-step login was reset'));
+            SafeSend::after($this->messenger, new SecurityMessage($channel, (string) ($channel === 'email' ? $user->emailAddress() : $user->phoneNumber()), $purpose, $text, 'Your two-step login was reset'));
         }
     }
 }

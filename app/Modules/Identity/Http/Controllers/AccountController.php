@@ -105,6 +105,10 @@ final class AccountController
             default => abort(404),
         };
 
+        if (! $result->ok) {
+            return back()->with('status', (string) $result->message);
+        }
+
         return redirect()->to((string) $result->redirectTo);
     }
 

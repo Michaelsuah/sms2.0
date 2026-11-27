@@ -16,6 +16,15 @@ final class FakeSmsGateway implements SmsGateway
     /** @var list<array{to: string, text: string, purpose: string, billing: string}> */
     private array $sent = [];
 
+    /**
+     * The fake delivers nothing, so outside local development and tests SMS options are not offered at all (code
+     * review C-7): no user waits for a code that never comes, and no code or link is kept in memory in production.
+     */
+    public function canDeliver(): bool
+    {
+        return app()->environment(['local', 'testing']);
+    }
+
     public function send(#[\SensitiveParameter] string $to, #[\SensitiveParameter] string $text, string $purpose, string $billing): void
     {
         $this->sent[] = ['to' => $to, 'text' => $text, 'purpose' => $purpose, 'billing' => $billing];

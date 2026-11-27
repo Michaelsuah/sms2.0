@@ -142,7 +142,7 @@ return new class extends Migration
         // §16.3: the Principal's governance identity, linked to their school account by a verified record.
         Schema::create('governance_identity_links', function (Blueprint $table) {
             $table->ulid('id')->primary();
-            $table->foreignUlid('central_user_id')->constrained('central_users')->cascadeOnDelete();
+            $table->foreignUlid('central_user_id')->constrained('central_users')->restrictOnDelete();
             $table->foreignUlid('tenant_id')->constrained('tenants')->restrictOnDelete();
             $table->char('school_user_ref', 26)->comment('Opaque reference of the school account');
             $table->string('status', 16)->comment('pending | verified | revoked');

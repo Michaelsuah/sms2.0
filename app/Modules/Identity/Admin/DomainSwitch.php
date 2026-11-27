@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Admin;
 
+use App\Modules\Identity\Contracts\Identity;
 use App\Modules\Identity\Devices\DeviceInfo;
 use App\Modules\Identity\Login\LoginEvents;
 use App\Modules\Identity\Login\LoginResult;
@@ -14,6 +15,7 @@ use App\Modules\Identity\Models\GovernanceIdentityLink;
 use App\Modules\Identity\Models\SchoolUser;
 use App\Modules\Identity\Sessions\AuthSession;
 use App\Modules\Identity\Sessions\RequestSession;
+use App\Modules\Identity\Sessions\SessionTracker;
 use App\Modules\Identity\Support\AuthGuard;
 use App\Modules\Identity\Support\SchoolScope;
 use App\Modules\Tenancy\Models\Tenant;
@@ -23,6 +25,7 @@ use App\Support\Audit\AuditLogger;
 use App\Support\Audit\AuditSubject;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Http\Request;
 
 /**
@@ -40,6 +43,8 @@ final class DomainSwitch
         private readonly SignIn $signIn,
         private readonly SchoolScope $schools,
         private readonly LoginEvents $events,
+        private readonly SessionTracker $sessions,
+        private readonly AuthFactory $auth,
     ) {}
 
     public function requestLink(CentralUser $requester, CentralUser $governanceUser, Tenant $tenant, string $schoolUserRef): GovernanceIdentityLink
@@ -63,6 +68,10 @@ final class DomainSwitch
     public function verifyLink(CentralUser $verifier, GovernanceIdentityLink $link, string $reason): void
     {
         $this->requirePlatformAdmin($verifier);
+
+        if ($link->status !== GovernanceIdentityLink::PENDING) {
+            throw new \LogicException('Only a pending link can be verified; a revoked link must be requested again.');
+        }
 
         if ($verifier->id === $link->requested_by) {
             throw new AuthorizationException('The person who requested the link cannot verify it.');
@@ -89,12 +98,17 @@ final class DomainSwitch
         }
 
         $device = $this->currentDevice($request, AuthGuard::School);
+
+        if (($refusal = $this->signIn->deviceRefusal($governance, $device)) !== null) {
+            return $refusal;
+        }
         $tenant = Tenant::query()->findOrFail($link->tenant_id);
         $this->audit->record('identity.domain_switch', AuditSubject::of('governance_identity_link', $link->id), after: ['to' => 'governance'],
             domain: AuditDomain::School, actor: AuditActor::fromUser($principal));
         $this->audit->record('identity.domain_switch', AuditSubject::of('governance_identity_link', $link->id), after: ['from' => 'school', 'to' => 'governance'],
             domain: AuditDomain::Governance, tenant: $tenant->tenantKey(), actor: AuditActor::fromUser($governance));
         $this->events->record(AuthGuard::School, $principal->identityId(), LoginEvents::DOMAIN_SWITCHED, $request, $device->installationId);
+        $this->endSource($request, AuthGuard::School, $principal);
 
         return $this->signIn->start($governance, $device, $request);
     }
@@ -119,15 +133,41 @@ final class DomainSwitch
                 return null;
             }
 
+            if (($refusal = $this->signIn->deviceRefusal($principal, $device)) !== null) {
+                return $refusal;
+            }
+
             $this->audit->record('identity.domain_switch', AuditSubject::of('governance_identity_link', $link->id), after: ['from' => 'governance', 'to' => 'school'],
                 domain: AuditDomain::Governance, tenant: $tenant->tenantKey(), actor: AuditActor::fromUser($governance));
             $this->audit->record('identity.domain_switch', AuditSubject::of('governance_identity_link', $link->id), after: ['to' => 'school'],
                 domain: AuditDomain::School, actor: AuditActor::fromUser($principal));
 
+            $this->events->record(AuthGuard::Governance, $governance->identityId(), LoginEvents::DOMAIN_SWITCHED, $request, $device->installationId);
+
+            $this->endSource($request, AuthGuard::Governance, $governance);
+
             return $this->signIn->start($principal, $device, $request);
         });
 
         return $result ?? throw new AuthorizationException('The linked school account is not available.');
+    }
+
+    /**
+     * Signs the source identity out (architecture review A-5): after a switch only the destination identity is
+     * signed in, so every later move between domains is again an explicit, audited switch (§16.3).
+     */
+    private function endSource(Request $request, AuthGuard $from, Identity $user): void
+    {
+        $state = AuthSession::for(RequestSession::of($request));
+        $ref = $state->get($from, 'session_ref');
+        $tracked = $this->sessions->find($user, is_string($ref) ? $ref : null);
+
+        if ($tracked !== null) {
+            $this->sessions->end($tracked, 'domain_switch');
+        }
+
+        $this->auth->guard($from->value)->logout();
+        $state->forget($from);
     }
 
     private function requireReady(Request $request, AuthGuard $from): void

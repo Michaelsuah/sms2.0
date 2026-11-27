@@ -8,6 +8,7 @@ use App\Modules\Identity\Models\CentralRole;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Support\AuthGuard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\Identity\Identities;
 
 // AC1 (§33.6, §18.5, D-61, AUT-02): login is refused server-side without a verified second factor for every D-61
@@ -97,6 +98,19 @@ test('AC1: neither the school nor anyone else can switch MFA off for a D-61 role
 
     // Every central identity needs MFA, even with no role at all (D-61 platform staff and governance officers).
     expect(app(MfaRequirement::class)->requiredFor(Identities::central('governance')))->toBeTrue();
+});
+
+test('AC1: the D-61 school role keys are pinned, and a raw database update of the flag does not switch MFA off', function () {
+    expect(config('alt.auth.mfa.d61_school_role_keys'))->toEqualCanonicalizing([
+        'school_administrator', 'principal', 'vice_principal_academics', 'bursar', 'finance_staff', 'payroll_officer', 'hr_officer',
+    ]);
+
+    $hr = Identities::schoolUser($this->school, [], ['hr_officer' => null]);
+    Identities::in($this->school, function () use ($hr) {
+        DB::connection('tenant')->table('roles')->update(['requires_mfa' => false]);
+
+        expect(app(MfaRequirement::class)->requiredFor($hr))->toBeTrue();
+    });
 });
 
 test('AC1: there is no remember-device option: the second factor is asked at every sign-in', function () {

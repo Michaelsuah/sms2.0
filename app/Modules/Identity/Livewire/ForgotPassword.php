@@ -6,6 +6,7 @@ namespace App\Modules\Identity\Livewire;
 
 use App\Modules\Identity\Passwords\PasswordResets;
 use App\Modules\Identity\Support\AuthGuard;
+use App\Modules\Identity\Support\Keyed;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Layout;
@@ -45,7 +46,7 @@ final class ForgotPassword extends Component
             'identifier' => ['required', 'string', 'max:191'],
         ], [], ['schoolCode' => 'school code', 'identifier' => $side->isCentral() ? 'email address' : 'username, email or phone']);
 
-        $key = 'password-reset:'.sha1((string) request()->ip());
+        $key = 'password-reset:'.Keyed::ip(request()->ip());
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
             $this->addError('form', 'Too many requests. Wait a minute and try again.');

@@ -56,6 +56,10 @@ test('the Principal switches explicitly to governance; it is audited in both log
     expect(AuditEvent::query()->where('action', 'identity.domain_switch')->where('domain', 'governance')->count())->toBe(1)
         ->and(Identities::in($this->school, fn () => TenantAuditEvent::query()->where('action', 'identity.domain_switch')->count()))->toBe(1);
 
+    // Only the destination identity is signed in after a switch (architecture review A-5).
+    Identities::fresh();
+    $this->get(route('school.home'))->assertRedirect(route('school.login'));
+
     Identities::enrolTotp($this->governance);
     Identities::fresh();
     $this->get(route('governance.home'))->assertOk()->assertSee('Switch to my school');

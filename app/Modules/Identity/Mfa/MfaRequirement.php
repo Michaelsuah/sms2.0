@@ -24,7 +24,10 @@ final class MfaRequirement
             return true;
         }
 
-        return $user->roles()->where('requires_mfa', true)->exists();
+        // The D-61 keys are matched directly too, so a raw update of the flag can never switch MFA off (C-6).
+        return $user->roles()
+            ->where(fn ($q) => $q->where('requires_mfa', true)->orWhereIn('key', (array) config('alt.auth.mfa.d61_school_role_keys')))
+            ->exists();
     }
 
     public function hasConfirmedFactor(Identity $user): bool

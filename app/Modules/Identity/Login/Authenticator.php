@@ -42,16 +42,18 @@ final class Authenticator
     public function attempt(AuthGuard $side, ?string $schoolCode, string $identifier, #[\SensitiveParameter] string $password, ?DeviceInfo $device, Request $request): LoginResult
     {
         $accountKey = $side->value.'|'.strtoupper(trim((string) $schoolCode)).'|'.trim($identifier);
-        $wait = $this->throttle->retryAfter($accountKey, $request->ip());
-
-        if ($wait > 0) {
-            $this->events->record($side, null, LoginEvents::THROTTLED, $request, $device?->installationId);
-
-            return LoginResult::failure($this->waitMessage($wait));
-        }
 
         if ($device === null) {
             return LoginResult::failure('Your browser did not send its device details. Refresh the page and try again.');
+        }
+
+        // Reserve the attempt atomically BEFORE the password is checked (security review S-2).
+        $wait = $this->throttle->reserve($accountKey, $request->ip(), $side->domain());
+
+        if ($wait > 0) {
+            $this->events->record($side, null, LoginEvents::THROTTLED, $request, $device->installationId);
+
+            return LoginResult::failure($this->waitMessage($wait));
         }
 
         if ($side->isCentral()) {
@@ -82,6 +84,8 @@ final class Authenticator
         }
 
         $guard = $user->authGuard();
+        // The password is proven: release the reservation, whatever is refused below.
+        $this->throttle->succeed($accountKey, $request->ip());
 
         if ($user->isSuspended()) {
             $this->events->record($guard, $user->identityId(), LoginEvents::SUSPENDED, $request, $device->installationId);
@@ -94,8 +98,6 @@ final class Authenticator
 
             return $refusal;
         }
-
-        $this->throttle->clear($accountKey);
 
         return $this->signIn->start($user, $device, $request);
     }

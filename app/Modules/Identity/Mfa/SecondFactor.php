@@ -8,8 +8,10 @@ use App\Modules\Identity\Contracts\Identity;
 use App\Modules\Identity\Support\Keyed;
 use App\Support\Notifications\SecurityMessage;
 use App\Support\Notifications\SecurityMessenger;
+use App\Support\Notifications\SmsGateway;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * Enrolment and verification of the second factor (§18.5, D-61, AUT-02).
@@ -73,14 +75,14 @@ final class SecondFactor
             return false;
         }
 
-        $factor->forceFill(['confirmed_at' => CarbonImmutable::now('UTC'), 'last_used_timestep' => $step])->save();
-
-        return true;
+        // Atomic: only one request can confirm this factor with this step (security review S-4).
+        return $user->mfaFactors()->whereKey($factor->getKey())->whereNull('confirmed_at')
+            ->update(['confirmed_at' => CarbonImmutable::now('UTC'), 'last_used_timestep' => $step]) === 1;
     }
 
     public function smsAvailable(Identity $user): bool
     {
-        return $user->smsFallbackAllowed() && $user->phoneNumber() !== null;
+        return $user->smsFallbackAllowed() && $user->phoneNumber() !== null && app(SmsGateway::class)->canDeliver();
     }
 
     /** Sends a one-time code by SMS. Returns false (and sends nothing) when the fallback is not allowed. */
@@ -89,6 +91,17 @@ final class SecondFactor
         if (! $this->smsAvailable($user)) {
             return false;
         }
+
+        // At most one code a minute and five an hour per account, whoever asks (security review S-8: no flooding
+        // of the user, no draining of the platform SMS allocation).
+        $key = 'mfa-sms:'.Keyed::hash('mfa_sms', $user->authGuard()->domain().'|'.($user->schoolTenantId() ?? 'central').'|'.$user->identityId());
+
+        if (RateLimiter::tooManyAttempts($key.':minute', 1) || RateLimiter::tooManyAttempts($key.':hour', 5)) {
+            return false;
+        }
+
+        RateLimiter::hit($key.':minute', 60);
+        RateLimiter::hit($key.':hour', 3600);
 
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         $user->mfaFactors()->updateOrCreate(['type' => 'sms'], [
@@ -118,14 +131,34 @@ final class SecondFactor
         if ($totp !== null && $totp->getAttribute('confirmed_at') !== null && is_string($secret)) {
             $step = $this->totp->verify($secret, $code, $totp->getAttribute('last_used_timestep'));
 
-            if ($step !== null) {
-                $totp->forceFill(['last_used_timestep' => $step])->save();
-
+            // Atomic replay protection: the step is claimed only if it is newer than the last one used (S-4).
+            if ($step !== null && $user->mfaFactors()->whereKey($totp->getKey())
+                ->where(fn ($q) => $q->whereNull('last_used_timestep')->orWhere('last_used_timestep', '<', $step))
+                ->update(['last_used_timestep' => $step]) === 1) {
                 return true;
             }
         }
 
         return $this->verifySms($user, $code);
+    }
+
+    /**
+     * D6-5 (security review S-10): tell the owner that two-step login was set up, so a set-up by someone else who
+     * knew the password is noticed. By email, or SMS where it can be delivered.
+     */
+    public function notifyEnrolled(Identity $user): void
+    {
+        $text = 'Two-step login was just set up on your AfroLandTech SMS account. If this was not you, contact your administrator at once.';
+
+        $message = match (true) {
+            $user->emailAddress() !== null => new SecurityMessage('email', $user->emailAddress(), 'mfa_enrolled_notice', $text, 'Two-step login was set up on your account'),
+            $user->phoneNumber() !== null && app(SmsGateway::class)->canDeliver() => new SecurityMessage('sms', $user->phoneNumber(), 'mfa_enrolled_notice', $text),
+            default => null,
+        };
+
+        if ($message !== null) {
+            SafeSend::after($this->messenger, $message);
+        }
     }
 
     public function useRecoveryCode(Identity $user, string $code): bool
@@ -148,13 +181,12 @@ final class SecondFactor
             return false;
         }
 
-        $sms->forceFill([
+        // Atomic single use: only the request that clears this exact pending code succeeds (S-4).
+        return $user->mfaFactors()->whereKey($sms->getKey())->where('pending_code_hash', $hash)->update([
             'pending_code_hash' => null,
             'pending_code_expires_at' => null,
             'confirmed_at' => $sms->getAttribute('confirmed_at') ?? CarbonImmutable::now('UTC'),
-        ])->save();
-
-        return true;
+        ]) === 1;
     }
 
     private function factor(Identity $user, string $type): ?Model

@@ -74,6 +74,11 @@ final class ResolveTenant
                 app()->terminating(fn () => $this->resolver->deactivate());
             } elseif ($active->tenantId !== $tenant->id) {
                 abort(403);
+            } else {
+                // Same school already open (batched components): the status gate of THIS route still applies
+                // (security review S-3), e.g. a Suspended school may not reach a normal route next to a
+                // subscription-only one.
+                $this->resolver->run($tenant, $purpose, fn () => null);
             }
 
             return $next($request);

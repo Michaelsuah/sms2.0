@@ -25,8 +25,8 @@ const CENTRAL_TABLES = [
     'tenant_databases' => '§9.2 database connection/assignment information per school',
     'tenant_status_history' => '§9.10.1, §9.10.7 tenant status (OFF-01)',
     // Prompt 06 identities (ADR 0009): platform staff and governance officers are central identities (§16.3
-    // domains 1-2, §9.2 "platform users"); school identities stay in each school's database.
-    'central_users' => '§9.2 platform and governance users, §16.3',
+    // domains 1-2; §9.2 "other AfroLandTech platform-level records"); school identities stay in each school's database.
+    'central_users' => '§9.2 other AfroLandTech platform-level records; §16.3 domains 1-2 (data-ownership A4)',
     'central_roles' => '§16.1.1 platform/governance roles (minimal; Prompt 07 extends)',
     'central_user_roles' => '§16.1.1 role assignments of central users',
     'central_mfa_factors' => '§18.5 MFA of central users (D-61)',
@@ -34,7 +34,7 @@ const CENTRAL_TABLES = [
     'central_login_events' => '§18.3 login history of central users',
     'central_user_sessions' => '§18.3 session list of central users',
     'central_password_resets' => '§18.3 password reset of central users',
-    'devices' => '§14.6.1, §9.2 central device registry (opaque user reference)',
+    'devices' => '§9.2 "device registry (Section 14.6)", §14.6.1 (opaque user reference)',
     'device_status_history' => '§14.6.1 device status history, §14.6.3',
     'governance_identity_links' => '§16.3 Principal dual role link',
 ];

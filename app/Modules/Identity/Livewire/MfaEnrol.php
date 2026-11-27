@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Livewire;
 
 use App\Modules\Identity\Login\LoginEvents;
-use App\Modules\Identity\Login\SignOut;
 use App\Modules\Identity\Mfa\MfaRequirement;
 use App\Modules\Identity\Mfa\RecoveryCodes;
 use App\Modules\Identity\Mfa\SecondFactor;
@@ -13,7 +12,6 @@ use App\Modules\Identity\Mfa\Totp;
 use App\Modules\Identity\Support\AuthGuard;
 use App\Support\Audit\AuditLogger;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 
@@ -22,6 +20,7 @@ use Livewire\Attributes\Title;
  * enter a code; where an administrator allowed it, receive codes by SMS instead. Then the recovery codes are shown
  * once. Users who must use MFA cannot leave this page for anything else (EnsureMfa); optional users may skip it.
  * The secret is never part of the component state; it is read from the encrypted factor when the page renders.
+ * Wrong codes count towards the per-account second-factor lock (SecondFactorThrottle).
  */
 #[Layout('identity::layouts.auth')]
 #[Title('Set up two-step login')]
@@ -45,8 +44,12 @@ final class MfaEnrol extends GuardComponent
             return;
         }
 
-        if ($factors->pendingTotpSecret($user) === null) {
+        // D6-5 (security review S-10): a set-up belongs to the browser session that started it. Opening the page in
+        // another session starts over with a new secret, so a pending secret is never shown to anyone else and
+        // cannot be finished from elsewhere.
+        if ($factors->pendingTotpSecret($user) === null || $this->state()->get($this->authGuard(), 'enrolling') !== true) {
             $factors->beginTotp($user);
+            $this->state()->set($this->authGuard(), 'enrolling', true);
         }
     }
 
@@ -57,16 +60,11 @@ final class MfaEnrol extends GuardComponent
 
     public function sendSms(SecondFactor $factors): void
     {
-        $key = 'mfa-sms:'.$this->guard.':'.$this->user()->identityId();
-
-        if (RateLimiter::tooManyAttempts($key, 1)) {
-            $this->addError('code', 'A code was sent a moment ago. Wait a minute before asking for another.');
-
-            return;
-        }
-
-        RateLimiter::hit($key, 60);
         $this->smsSent = $factors->sendSmsCode($this->user());
+
+        if (! $this->smsSent) {
+            $this->addError('code', 'A code cannot be sent now. Wait a minute and try again.');
+        }
     }
 
     public function confirmSms(SecondFactor $factors): void
@@ -78,31 +76,22 @@ final class MfaEnrol extends GuardComponent
     private function enrolWith(\Closure $check, string $method): void
     {
         $this->validate(['code' => ['required', 'string', 'max:16']], [], ['code' => 'code']);
-        $guard = $this->authGuard();
-        $user = $this->user();
+        $inThisSession = $this->state()->get($this->authGuard(), 'enrolling') === true;
+        $ok = $this->throttledCheck(fn () => $inThisSession && $check(), 'code', 'That code is not correct. Check the time on your phone is right and try the newest code.');
+        $this->code = '';
 
-        if (! $check()) {
-            $this->code = '';
-            app(LoginEvents::class)->record($guard, $user->identityId(), LoginEvents::MFA_FAILED, request());
-
-            if ($this->state()->countMfaFailure($guard) >= (int) config('alt.auth.mfa.max_attempts')) {
-                app(SignOut::class)->run(request(), $guard, 'mfa_attempts', LoginEvents::MFA_FAILED);
-                session()->flash('status', 'Too many wrong codes. Please sign in again.');
-                $this->redirectRoute($guard->loginRoute());
-
-                return;
-            }
-
-            $this->addError('code', 'That code is not correct. Check the time on your phone is right and try the newest code.');
-
+        if (! $ok) {
             return;
         }
 
-        $this->code = '';
-        $this->state()->markMfaVerified($guard);
+        $guard = $this->authGuard();
+        $user = $this->user();
+        $this->completeSecondFactor();
         $this->recoveryCodes = app(RecoveryCodes::class)->issue($user);
         app(LoginEvents::class)->record($guard, $user->identityId(), LoginEvents::MFA_SUCCEEDED, request());
+        $this->state()->set($guard, 'enrolling', false);
         app(AuditLogger::class)->record('identity.mfa.enrolled', $user->auditSubject(), after: ['method' => $method], domain: $guard->auditDomain());
+        app(SecondFactor::class)->notifyEnrolled($user);
     }
 
     public function finish(): void

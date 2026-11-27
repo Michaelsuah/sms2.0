@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Livewire;
 
-use App\Modules\Identity\Login\LoginEvents;
-use App\Modules\Identity\Login\SignOut;
 use App\Modules\Identity\Mfa\MfaRequirement;
 use App\Modules\Identity\Mfa\SecondFactor;
 use App\Modules\Identity\Support\AuthGuard;
@@ -16,7 +14,8 @@ use Livewire\Attributes\Title;
 
 /**
  * Re-authentication for sensitive actions (§18.5, RequiresRecentAuth): the password and, when the user has one,
- * a second-factor code. Five wrong attempts end the session.
+ * a second-factor code (from the app, or by SMS where allowed). Wrong attempts count towards the per-account
+ * second-factor lock (SecondFactorThrottle).
  */
 #[Layout('identity::layouts.auth')]
 #[Title('Confirm it is you')]
@@ -26,9 +25,20 @@ final class ConfirmIdentity extends GuardComponent
 
     public string $code = '';
 
+    public bool $smsSent = false;
+
     public function mount(string $guard): void
     {
         $this->guard = AuthGuard::from($guard)->value;
+    }
+
+    public function sendSms(SecondFactor $factors): void
+    {
+        $this->smsSent = $factors->sendSmsCode($this->user());
+
+        if (! $this->smsSent) {
+            $this->addError('form', 'A code cannot be sent now. Wait a minute and try again.');
+        }
     }
 
     public function confirm(Hasher $hasher, SecondFactor $factors, MfaRequirement $mfa): void
@@ -37,35 +47,30 @@ final class ConfirmIdentity extends GuardComponent
         $code = $this->code;
         $this->password = '';
         $this->code = '';
-        $guard = $this->authGuard();
         $user = $this->user();
         $needsCode = $mfa->hasConfirmedFactor($user);
 
-        $ok = $hasher->check($password, $user->getAuthPassword()) && (! $needsCode || $factors->verify($user, $code));
+        $ok = $this->throttledCheck(
+            fn () => $hasher->check($password, $user->getAuthPassword()) && (! $needsCode || $factors->verify($user, $code)),
+            'form',
+            'The details you entered are not correct.',
+        );
 
         if (! $ok) {
-            app(LoginEvents::class)->record($guard, $user->identityId(), LoginEvents::FAILED, request());
-
-            if ($this->state()->countMfaFailure($guard) >= (int) config('alt.auth.mfa.max_attempts')) {
-                app(SignOut::class)->run(request(), $guard, 'confirm_attempts', LoginEvents::FAILED);
-                session()->flash('status', 'Too many unsuccessful attempts. Please sign in again.');
-                $this->redirectRoute($guard->loginRoute());
-
-                return;
-            }
-
-            $this->addError('form', 'The details you entered are not correct.');
-
             return;
         }
 
-        $this->state()->set($guard, 'mfa_attempts', 0);
-        $this->state()->markConfirmed($guard);
-        $this->redirectIntended(route($guard->homeRoute()));
+        $this->state()->markConfirmed($this->authGuard());
+        $this->redirectToIntendedPath();
     }
 
-    public function render(MfaRequirement $mfa): View
+    public function render(MfaRequirement $mfa, SecondFactor $factors): View
     {
-        return view('identity::livewire.confirm', ['needsCode' => $mfa->hasConfirmedFactor($this->user())]);
+        $user = $this->user();
+
+        return view('identity::livewire.confirm', [
+            'needsCode' => $mfa->hasConfirmedFactor($user),
+            'smsAvailable' => $factors->smsAvailable($user),
+        ]);
     }
 }

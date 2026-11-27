@@ -7,6 +7,7 @@ namespace App\Modules\Identity\Livewire;
 use App\Modules\Identity\Passwords\PasswordPolicy;
 use App\Modules\Identity\Passwords\PasswordResets;
 use App\Modules\Identity\Support\AuthGuard;
+use App\Modules\Identity\Support\Keyed;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Layout;
@@ -47,7 +48,7 @@ final class ResetPassword extends Component
         $this->password_confirmation = '';
         validator($data, ['password' => PasswordPolicy::rules()], [], ['password' => 'new password'])->validate();
 
-        $key = 'password-reset-use:'.sha1((string) request()->ip());
+        $key = 'password-reset-use:'.Keyed::ip(request()->ip());
 
         if (RateLimiter::tooManyAttempts($key, 10)) {
             $this->addError('form', 'Too many attempts. Wait a minute and try again.');

@@ -14,11 +14,16 @@ use App\Modules\Identity\Models\LoginEvent;
 use App\Modules\Identity\Models\SchoolUser;
 use App\Modules\Identity\Passwords\PasswordResets;
 use App\Modules\Identity\Support\AuthGuard;
+use App\Modules\Tenancy\Actions\ChangeTenantStatus;
+use App\Modules\Tenancy\Exceptions\TenantAccessDenied;
 use App\Modules\Tenancy\Http\Middleware\ResolveTenant;
+use App\Modules\Tenancy\Models\TenantStatus;
 use App\Modules\Tenancy\Support\TenantContext;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Session\ArraySessionHandler;
+use Illuminate\Session\Store;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Mechanisms\HandleRequests\HandleRequests;
@@ -154,12 +159,41 @@ test('on a Livewire update the school stays resolved for the action, only that s
     expect($context->tenantId())->toBe($this->a->id)
         ->and(SchoolUser::query()->whereKey($this->userA->id)->exists())->toBeTrue();
 
+    // A separate session, so the older session-binding check passes and the NEW branch (a second school while one is
+    // open in this request) is what refuses (code review C-6).
     $other = Request::create('/livewire/update', 'POST');
-    $other->setLaravelSession(app('session')->driver());
+    $other->setLaravelSession(new Store('other', new ArraySessionHandler(10)));
     $other->setUserResolver(fn () => Tests\Fixtures\Tenancy\SchoolUser::of($this->b->id));
     expect(fn () => $middleware->handle($other, fn () => response('x')))->toThrow(HttpException::class);
 
     app()->terminate();
     expect($context->tenantId())->toBeNull()
         ->and(fn () => SchoolUser::query()->count())->toThrow(QueryException::class);
+});
+
+// Security review S-3: with the school already open in a Livewire update, the status gate of each route still applies.
+test('on a Livewire update a Suspended school passes a subscription route but not a normal one in the same request', function () {
+    app()->instance(HandleRequests::class, new class extends HandleRequests
+    {
+        public function isLivewireRoute()
+        {
+            return true;
+        }
+    });
+    app(ChangeTenantStatus::class)($this->a, TenantStatus::Suspended, 'Unpaid subscription');
+    $middleware = app(ResolveTenant::class);
+    $make = function () {
+        $request = Request::create('/livewire/update', 'POST');
+        $request->setLaravelSession(app('session')->driver());
+        $request->setUserResolver(fn () => Tests\Fixtures\Tenancy\SchoolUser::of($this->a->id));
+
+        return $request;
+    };
+
+    $middleware->handle($make(), fn () => response('subscription ok'), 'subscription');
+
+    expect(fn () => $middleware->handle($make(), fn () => response('normal'), 'required'))
+        ->toThrow(TenantAccessDenied::class);
+
+    app()->terminate();
 });

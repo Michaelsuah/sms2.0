@@ -18,7 +18,7 @@ use Illuminate\Contracts\Session\Session;
  *   confirmed_at    last password + second factor confirmation (RequiresRecentAuth)
  *   session_ref     the session-list row (SessionTracker)
  *   device_id       the registered device (EnsureDeviceAllowed)
- *   mfa_attempts    wrong second-factor codes in this sign-in
+ *   enrolling       this session started the pending authenticator set-up (D6-5)
  *
  * Nothing here is ever sent to the browser; no credential is ever kept in browser storage.
  */
@@ -43,7 +43,6 @@ final class AuthSession
             'confirmed_at' => null,
             'session_ref' => $state['session_ref'],
             'device_id' => $state['device_id'],
-            'mfa_attempts' => 0,
         ]);
     }
 
@@ -78,7 +77,6 @@ final class AuthSession
     public function markMfaVerified(AuthGuard $guard): void
     {
         $this->set($guard, 'mfa_verified', true);
-        $this->set($guard, 'mfa_attempts', 0);
         $this->markConfirmed($guard);
     }
 
@@ -92,14 +90,6 @@ final class AuthSession
         $at = $this->get($guard, 'confirmed_at');
 
         return is_int($at) && CarbonImmutable::now('UTC')->getTimestamp() - $at <= 60 * (int) config('alt.auth.session.recent_auth_minutes');
-    }
-
-    public function countMfaFailure(AuthGuard $guard): int
-    {
-        $attempts = (int) $this->get($guard, 'mfa_attempts') + 1;
-        $this->set($guard, 'mfa_attempts', $attempts);
-
-        return $attempts;
     }
 
     public function forget(AuthGuard $guard): void

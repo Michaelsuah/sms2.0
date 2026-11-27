@@ -19,8 +19,10 @@ use App\Support\Audit\AuditActor;
 use App\Support\Audit\AuditLogger;
 use App\Support\Notifications\SecurityMessage;
 use App\Support\Notifications\SecurityMessenger;
+use App\Support\Notifications\SmsGateway;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 use function Illuminate\Support\defer;
@@ -95,9 +97,19 @@ final class PasswordResets
 
     private function issue(Identity $user, string $linkPattern): void
     {
+        // At most 3 reset messages an hour per account (security review S-8). The answer to the request does not
+        // change, so this reveals nothing.
+        $limit = 'password-reset-issue:'.Keyed::hash('reset_issue', $user->authGuard()->domain().'|'.($user->schoolTenantId() ?? 'central').'|'.$user->identityId());
+
+        if (RateLimiter::tooManyAttempts($limit, 3)) {
+            return;
+        }
+
+        RateLimiter::hit($limit, 3600);
         $token = Str::random(48);
         $user->passwordResets()->delete();
-        $channel = $user->emailAddress() !== null ? 'email' : ($user->phoneNumber() !== null ? 'sms' : null);
+        $smsWorks = app(SmsGateway::class)->canDeliver();
+        $channel = $user->emailAddress() !== null ? 'email' : ($user->phoneNumber() !== null && $smsWorks ? 'sms' : null);
 
         if ($channel === null) {
             return;

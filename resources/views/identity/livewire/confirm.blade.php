@@ -9,4 +9,13 @@
         @endif
         @include('identity::partials.button', ['text' => 'Confirm'])
     </form>
+    @if ($needsCode && $smsAvailable)
+        <div class="mt-4">
+            @if ($smsSent)
+                <p role="status" class="text-base">We sent a code to the phone number on your account. Enter it above.</p>
+            @else
+                @include('identity::partials.button', ['type' => 'button', 'click' => 'sendSms', 'text' => 'Send me a code by text message', 'secondary' => true])
+            @endif
+        </div>
+    @endif
 </div>

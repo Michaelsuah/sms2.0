@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Modules\Identity\Admin\IdentityAdministration;
+use App\Modules\Identity\Contracts\Identity;
 use App\Modules\Identity\Mfa\SecondFactor;
 use App\Modules\Identity\Models\CentralRecoveryCode;
 use App\Modules\Identity\Models\RecoveryCode;
+use App\Modules\Tenancy\Models\Tenant;
 use App\Support\Audit\AuditEvent;
 use App\Support\Audit\TenantAuditEvent;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -22,6 +24,7 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     $this->messages = RecordingMessenger::install();
+    $this->withoutDefer();
     $this->school = Identities::school('ac2');
 });
 
@@ -151,3 +154,55 @@ test('AC2: there is no self-service way to disable or replace a second factor', 
     Identities::fresh();
     $this->get(route('platform.mfa.enrol'))->assertRedirect(route('platform.home'));
 });
+
+// Per-role matrix (Prompt 06 §12, §18; code review C-2): recovery and administrator reset for EVERY D-61 category.
+
+function schoolOf($test, Identity $user): ?Tenant
+{
+    return $user->authGuard()->isCentral() ? null : $test->school;
+}
+
+test('AC2 matrix: a recovery code signs in once for every D-61 category', function (string $category) {
+    $user = Identities::ofCategory($category, $this->school);
+    $tenant = schoolOf($this, $user);
+    $guard = $user->authGuard();
+    $codes = Identities::signedIn($user, $this->school);
+    Identities::fresh();
+    $this->post(route($guard->route('logout')));
+
+    Identities::login($user, $this->school)->assertRedirect(route($guard->route('mfa.challenge')));
+    Identities::challenge($user, $tenant, $codes[0], recovery: true)->assertHasNoErrors()->assertRedirect(route($guard->homeRoute()));
+    Identities::fresh();
+    $this->get(route($guard->homeRoute()))->assertOk();
+
+    Identities::fresh();
+    $this->post(route($guard->route('logout')));
+    Identities::login($user, $this->school);
+    Identities::challenge($user, $tenant, $codes[0], recovery: true)->assertHasErrors('code');
+})->with(array_keys(Identities::D61_CATEGORIES));
+
+test('AC2 matrix: another administrator of the same domain resets the second factor for every D-61 category, audited', function (string $category) {
+    $user = Identities::ofCategory($category, $this->school);
+    $tenant = schoolOf($this, $user);
+    Identities::signedIn($user, $this->school);
+
+    if ($tenant === null) {
+        $admin = Identities::central($user->authGuard()->value, adminLevel: 10);
+        app(IdentityAdministration::class)->resetSecondFactor($admin, $user, 'Lost phone; identity checked');
+        $event = AuditEvent::query()->where('action', 'identity.mfa.reset')->sole();
+        expect($event->domain)->toBe($user->authGuard()->value)->and($user->mfaFactors()->count())->toBe(0);
+    } else {
+        $admin = Identities::schoolUser($tenant, [], ['identity_administrator' => 10]);
+        Identities::in($tenant, function () use ($admin, $user) {
+            app(IdentityAdministration::class)->resetSecondFactor($admin, $user, 'Lost phone; identity checked');
+            $event = TenantAuditEvent::query()->where('action', 'identity.mfa.reset')->sole();
+            expect($event->actor_id)->toBe($admin->id)->and($event->reason)->toBe('Lost phone; identity checked')
+                ->and($user->mfaFactors()->count())->toBe(0)->and($user->recoveryCodes()->count())->toBe(0);
+        });
+    }
+
+    expect($this->messages->for('mfa_reset_notice'))->toHaveCount(1);
+    Identities::fresh();
+    $this->post(route($user->authGuard()->route('logout')));
+    Identities::login($user, $this->school)->assertRedirect(route($user->authGuard()->route('mfa.enrol')));
+})->with(array_keys(Identities::D61_CATEGORIES));

@@ -17,7 +17,8 @@ use App\Modules\Identity\Models\SchoolUser;
 return [
 
     'defaults' => [
-        'guard' => 'platform',
+        // The default guard loads nobody (security review S-5): every route names its guard ('auth:<guard>').
+        'guard' => 'web',
         'passwords' => null,
     ],
 
