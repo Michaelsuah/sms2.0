@@ -1,6 +1,6 @@
 # Prompt 04 — Application foundation — Final Report
-Status: All acceptance criteria pass locally; to be set to Passed once the PR is merged on green CI (protocol step 17). The register says "In progress" until then.
-Branch/PR/commit: `prompt/04-application-foundation`; commits 0bc1e92 (implementation), 076b160 (review fixes), plus the final evidence commit; PR not yet opened.
+Status: Passed
+Branch/PR/commit: `prompt/04-application-foundation`; commits 0bc1e92 (implementation), 076b160 (review fixes), b172a25 (evidence) and the finalisation commit; PR #3 (https://github.com/Michaelsuah/sms2.0/pull/3), all 9 CI checks green (run 45956834111, `ci/pr3-ci-run.md`), merged to `main` on 27 Nov 2026 with AfroLandTech's approval ("approve as recommended").
 
 Current state found at start: Prompts 00–03 Passed and CI green on `main` (run 45883509833). `app/Modules` and `app/Support` were empty, the database connection was named `mysql`, and the Laravel default migrations were in `database/migrations/`. There was no audit, storage, idempotency, money, error, export or publication code. An untracked `docs/evidence/PROMPT_16/requirement-verification.md` from an earlier session was left untouched and is not committed.
 
@@ -72,4 +72,4 @@ Deviations / open issues / questions for AfroLandTech:
 - One probe row (`probe.test`) remains in the local development `audit_events` table by design.
 - **Action for developers:** run `make up` once, so MySQL is recreated with the new flag, and `make init`, which adds the field key.
 
-Next prompt readiness: Yes, once this PR is merged on green CI. Prompt 05 can build on `CurrentTenant`, the `tenant` connection, the tenant migrations and the FileStore tenant prefix. Follow-ups P04-F3 and P04-F6 belong to it.
+Next prompt readiness: Yes. Prompt 05 can build on `CurrentTenant`, the `tenant` connection, the tenant migrations and the FileStore tenant prefix. Follow-ups P04-F3 and P04-F6 belong to it.
