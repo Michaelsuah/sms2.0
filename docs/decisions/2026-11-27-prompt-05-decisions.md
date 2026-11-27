@@ -37,4 +37,5 @@ Q-097 (which §9.10.1 stage is Pending Deletion) and Q-098 (do Suspended/Archive
 | P05-F10 | Test that no ForEachTenant task copies school data centrally or across schools; aggregation only through Reporting Aggregation (ADR 0008 row 11a, C-2) | 34/37 |
 | P05-F11 | Final status transition table, incl. Pending Deletion reactivation (Q-097) | 13 |
 | P05-F12 | Scrub school values from `failed_jobs` exception text in the central DB (architecture A-8) | 38/39 |
+| P05-F13 | Harden the S-4 arch test (AST instead of regex); test the support permission once defined (S-5) | 07, 38 |
 | P05-F8 | Provisioning account per additional database server when schools move hosts | 39 |

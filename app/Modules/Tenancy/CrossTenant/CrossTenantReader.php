@@ -22,6 +22,8 @@ final class CrossTenantReader
     /** Where clauses a constraint may add: plain comparisons on declared columns with plain values. */
     private const WHERE_TYPES = ['Basic', 'In', 'NotIn', 'Null', 'NotNull', 'between'];
 
+    private const OPERATORS = ['=', '<>', '!=', '<', '>', '<=', '>=', 'like'];
+
     private bool $open = true;
 
     public function __construct(
@@ -44,13 +46,16 @@ final class CrossTenantReader
             throw new CrossTenantAccessDenied('This cross-tenant read has ended.');
         }
 
-        $query = DB::connection('tenant')->table($table);
+        // The caller's constraint only fills a probe, which is inspected and then thrown away. The statement that
+        // runs is rebuilt from the validated parts alone, so builder hooks (beforeQuery/afterQuery callbacks, a
+        // swapped grammar or connection) on the probe can never run inside the mediated window (code review C-10).
+        $probe = DB::connection('tenant')->table($table);
 
         if ($constrain !== null) {
-            $constrain($query);
+            $constrain($probe);
         }
 
-        if (! $this->isPlainFilter($query, $table)) {
+        if (! $this->isPlainFilter($probe, $table)) {
             $this->deny('widened_read', $table);
         }
 
@@ -58,10 +63,37 @@ final class CrossTenantReader
             $this->deny('undeclared_read', $table);
         }
 
-        $query->columns = null;
-        $query->select($columns);
+        $query = $this->rebuild($probe, $table, $columns);
 
         return ($this->mediate)(fn () => $query->get());
+    }
+
+    /** @param list<string> $columns */
+    private function rebuild(Builder $probe, string $table, array $columns): Builder
+    {
+        $query = DB::connection('tenant')->table($table)->select($columns);
+
+        foreach ($probe->wheres as $where) {
+            $boolean = $where['boolean'] === 'or' ? 'or' : 'and';
+            match ($where['type']) {
+                'Basic' => $query->where($where['column'], $where['operator'], $where['value'], $boolean),
+                'In' => $query->whereIn($where['column'], $where['values'], $boolean),
+                'NotIn' => $query->whereNotIn($where['column'], $where['values'], $boolean),
+                'Null' => $query->whereNull($where['column'], $boolean),
+                'NotNull' => $query->whereNotNull($where['column'], $boolean),
+                'between' => $query->whereBetween($where['column'], $where['values'], $boolean, (bool) $where['not']),
+                default => throw new CrossTenantAccessDenied('Unexpected filter type.'),
+            };
+        }
+
+        if (is_int($probe->limit)) {
+            $query->limit($probe->limit);
+        }
+        if (is_int($probe->offset)) {
+            $query->offset($probe->offset);
+        }
+
+        return $query;
     }
 
     /** @internal Called by CrossTenantGateway when the call returns. */
@@ -87,7 +119,9 @@ final class CrossTenantReader
         foreach ($query->wheres as $where) {
             if (! in_array($where['type'] ?? null, self::WHERE_TYPES, true)
                 || ! is_string($where['column'] ?? null)
-                || ! in_array($where['column'], $declared, true)) {
+                || ! in_array($where['column'], $declared, true)
+                || ! in_array($where['boolean'] ?? null, ['and', 'or'], true)
+                || ($where['type'] === 'Basic' && ! in_array($where['operator'] ?? null, self::OPERATORS, true))) {
                 return false;
             }
 

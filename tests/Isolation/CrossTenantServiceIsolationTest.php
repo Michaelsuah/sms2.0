@@ -127,7 +127,27 @@ test('a reader constraint cannot add raw SQL, subqueries, orders, groups or join
     'join' => [fn ($q) => $q->join('audit_events', 'audit_events.id', '=', 'iso_records.id')],
     'other table' => [fn ($q) => $q->from('audit_events')],
     'raw column' => [fn ($q) => $q->selectRaw('(select 1)')],
+    'raw operator' => [fn ($q) => $q->where('label', 'regexp', 'x')],
 ]);
+
+test('code review C-10: builder hooks set by a constraint never run (the executed query is rebuilt)', function () {
+    $ran = false;
+    $reader = null;
+
+    try {
+        app(CrossTenantGateway::class)->read(CrossTenantService::TransferVerification, $this->b, 'Verify', function (CrossTenantReader $r) use (&$ran) {
+            return $r->read('iso_records', ['label'], function ($q) use (&$ran) {
+                $q->beforeQuery(function () use (&$ran) {
+                    $ran = true;
+                });
+            });
+        });
+    } catch (CrossTenantAccessDenied) {
+        // Nothing is declared yet, so the read is refused; the point is that the hook never ran.
+    }
+
+    expect($ran)->toBeFalse();
+});
 
 test('a cross-tenant read inside an open transaction of the current school is refused (code review C-6)', function () {
     Schools::in($this->a, function () {

@@ -1,8 +1,10 @@
 # Prompt 05 — Code review
 
 Reviewer: code-reviewer
-Verdict: Request changes
-Blocking findings: 2
+Verdict: Approve with non-blocking findings
+Blocking findings: 0
+
+- **Current status:** re-reviewed at commit 1083516 (see "Re-review" below). The table under "Findings" records the first review of 11a33f1, which requested changes with 2 blocking findings.
 
 - Scope: `git diff main...HEAD` on `prompt/05-multi-tenancy` at commit 11a33f1 (89 files).
 - Date: 27 November 2026.
@@ -32,6 +34,17 @@ Blocking findings: 2
 | C-9 | Non-blocking | Docblock reference to a non-existent `tests/Arch/CrossTenantGatewayTest.php`. `docs/modules/tenancy.md` describes Livewire handling that C-3 shows is not yet true. |
 
 Decisions needed from AfroLandTech: none.
+
+## Re-review (1083516)
+
+The reviewer re-ran the tests: 222 passed, 1 failed. The failure was AC6, which was then still waiting for the security re-review. C-1 to C-9 are **resolved**. Two new non-blocking findings came out of the re-review:
+
+| ID | Finding | Status |
+|---|---|---|
+| C-10 | `CrossTenantReader` ran the caller's own builder, so `beforeQuery`/`afterQuery` callbacks, or a swapped grammar or connection, could run inside the mediated window. It could not be exploited at 1083516, because no fields are declared yet. Same issue as security S-9 | Fixed after the re-review: the executed query is rebuilt from validated parts only (see resolution) |
+| C-11 | An expired support session could lose its platform "ended" entry if the school's status changed | Fixed after the re-review: the platform entry is written first |
+
+Conditions set by the reviewer: AC6 passes after the security re-review (done), and C-10 is fixed before any field is declared (done in Prompt 05).
 
 ## Resolution
 

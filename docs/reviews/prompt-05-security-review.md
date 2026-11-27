@@ -1,9 +1,10 @@
 # Prompt 05: Independent security review (database-per-school multi-tenancy)
 
 Reviewer: security-engineer
-Verdict: Fail
-Open blocking findings: 2
+Verdict: Pass with non-blocking findings
+Open blocking findings: 0
 
+- **Current status:** re-reviewed at commit `1083516`; see "Re-review (1083516)" at the end. The findings below record the first review of `11a33f1`.
 - **Date:** 2026-11-27
 - **Scope:** `git diff main...HEAD` on `prompt/05-multi-tenancy`, commit `11a33f1` (89 files). Uncommitted working-tree changes made during this review (resolver, gateway, reader, provisioner) are **not** part of this verdict. Preliminary observations on them are in the "Working-tree note" section.
 - **Spec:** `planning/prompts/PROMPT_05_MULTI_TENANCY.md` §4, §10, §11, §14; ADR 0008
@@ -208,6 +209,62 @@ I re-ran the probes against that tree:
 
 I will review these changes once they are committed. S-1 and S-2 stay open until the fixes and their tests are committed and re-verified.
 
-## Closure conditions for AC6
+## Closure conditions for AC6 (first review; superseded by the re-review below)
 
 S-1 and S-2 must be fixed, each with the tests listed above, committed and re-reviewed by security-engineer. This file is then updated to `Open blocking findings: 0`. S-3 to S-8 may be tracked as follow-ups: S-3 and S-6 in Prompt 43, S-5 in Prompt 07, the rest in Prompt 05 or the next tenancy-touching prompt.
+
+## Re-review (1083516)
+
+- **Scope:** `git diff 11a33f1..1083516`. The working tree matched `1083516`; only the untracked `docs/evidence/PROMPT_16/` differed.
+- **Method:** I read the code and test changes, re-ran my original probes A and B unchanged against `1083516`, and re-ran the suites in the test stack.
+
+### Re-review evidence
+
+| Run | Result |
+|---|---|
+| Isolation group (`--group=isolation`) | 55 passed (150 assertions) |
+| `tests/Acceptance/Prompt05 tests/Feature/Tenancy tests/Arch` in one process | 137 passed, 1 failed. The failure is AC6, before this update. The ordering failure I saw in the first review did not recur |
+| Probe A (provisioner account without `CREATE USER` at the `user` step) | `$previous` is the sanitized `RuntimeException` ("SQLSTATE 42000 … Details withheld"). Password in `(string) $e`: **no**. Password in the reported log: **no**. Password in `last_error`: **no** |
+| Probe B: `DB::connection('tenant')` inside a gateway call | Refused (`CrossTenantAccessDenied`, "only through CrossTenantReader") |
+| Probe B: the former public `allowCrossTenantStatement()` route | Gone (method no longer exists) |
+| Probe B: `alt_provisioner` runs `ALTER USER 'alt_app'` | Still succeeds (S-3, tracked as Q-099) |
+
+### Status of each finding
+
+| ID | Status | Notes |
+|---|---|---|
+| S-1 | **Closed** | `runUser()` unsets the provisioner's event dispatcher, disables the query log, and rethrows a new exception without `$previous`, carrying only the SQLSTATE. Verified by probe A and by the new AC1 test, which injects a failure inside the step and checks the chain, `(string) $e`, `QueryExecuted`, `last_error`, the audit table and the log. `last_error` is now redacted before it is truncated. MySQL itself rewrites `IDENTIFIED BY` in its general, slow and binary logs. |
+| S-2 | **Closed** (one latent residual tracked as S-9) | While a school is open for a cross-tenant service, every statement is refused unless it runs through the per-call `$mediate` capability, and the refusal is logged. The capability exists only inside `runForCrossTenantService` and is held privately by the reader. Nesting is refused, so a service cannot mint its own capability. AC5 still restricts callers to the gateway. The session is `READ ONLY` after the gateway's audit write. The reader uses an allow-list builder check. All of this is covered in `CrossTenantServiceIsolationTest` (model, raw and write attempts; read-only layer; no public capability; nesting; nine widening vectors). Remaining bypasses: reflection or `Closure::bind` on the private property. That is deliberate circumvention, visible in review, and accepted. |
+| S-3 | Open, non-blocking, accepted to Prompt 43 | The runbook now states the takeover risk correctly. The production design is open question Q-099. It needs an AfroLandTech infrastructure decision before production. |
+| S-4 | Closed, with a note | The arch test exists, but it matches only `->set(null\|$active\|$previous` and `TenantContext::class)->set(`. A call through another variable, such as `$ctx = app(TenantContext::class); $ctx->set($x)`, would not be caught. Hardening: match any `->set(` on a value typed or resolved as `TenantContext`, or keep the setter behind a resolver-only token. Non-blocking. |
+| S-5 | Closed | Activation happens before both "started" entries, and a failed audit write closes the access again. An expired session gets `support.access_expired` in the school log through a fresh short context. `endSupport` checks that the session is the active context. Tests were added. Prompt 07 condition stands: `platform.support-access` must be granted only by the individual permission, never through a `Gate::before` shortcut. |
+| S-6 | Closed (fail-closed part) | Every environment outside local, testing, development and staging is treated as production (tested with `prod`, `live` and `Production`). Making a record single-use or time-bound is part of the Prompt 43 record format. |
+| S-7 | Closed | `activate()` refuses any existing context. `run()` re-applies the new purpose's status gate (tested). |
+| S-8 | Closed | Added: a same-primary-key request test, a real `database`-queue worker test (a job leaves A open, then B's job runs only against B), a `Looping` reset test, route-model-binding and Livewire persistent-middleware tests, and the S-1 exception-path test. Still no test for S-3, which is accepted as Q-099. |
+
+### S-9: Non-blocking (latent). A reader constraint can still run code inside the mediated window
+
+- **Where:** `app/Modules/Tenancy/CrossTenant/CrossTenantReader.php`. `read()` hands the caller's `$constrain` closure the live `Builder`, checks it with `isPlainFilter()`, then runs `($this->mediate)(fn () => $query->get())`. `isPlainFilter()` does not inspect any of the following, and all of them run **inside** the mediated window:
+  - `beforeQueryCallbacks`, which `get()` → `runSelect()` → `toSql()` → `applyBeforeQueryCallbacks()` invokes after the check;
+  - `afterQueryCallbacks`, which `get()` invokes on the result;
+  - the public `$connection`, `$grammar` and `$processor` properties (Laravel 13 `Query\Builder`, lines 49, 56, 63, 235, 242).
+- **Scenario (once a service declares a table):**
+  - `$reader->read('learners', ['id', 'name'], fn ($q) => $q->where('id', $x)->beforeQuery(fn ($b) => $b->join('clinic_visits', …)->addSelect('clinic_visits.*')))` would pass the check and then widen the query.
+  - An `afterQuery` or `beforeQuery` callback that calls `DB::connection('tenant')->table('any_table')->get()` would run with the guard open. Writes stay blocked by the `READ ONLY` session.
+- **Why it is not blocking now:** every service's `readable()` is empty. `mayRead()` therefore denies every `read()` before `get()` runs, so there is no reachable path in Prompt 05.
+- **Condition:** this must be closed before **any** service declares a table (Prompts 16, 26, 28, 34/37; P05-F3).
+- **Fix:**
+  - Do not run the caller's builder. After validation, build a fresh `DB::connection('tenant')->table($table)` and copy only the validated `wheres`, the where bindings, `limit` and `offset`.
+  - Alternatively, let the constraint return a plain list of `[column, operator, value]` tuples plus limit and offset, rather than a `Builder`.
+  - Reject any `beforeQueryCallbacks`, read `afterQueryCallbacks` by reflection, and assert that `$query->connection`, `grammar` and `processor` are the originals.
+  - Add isolation tests for `beforeQuery`, `afterQuery`, and the connection, grammar or processor swaps.
+
+### Re-review verdict
+
+- No blocking findings remain.
+- **Closed:** S-1, S-2, S-4, S-5, S-6, S-7, S-8.
+- **Open, non-blocking:**
+  - S-3 (Q-099, Prompt 43);
+  - S-9 (latent; must close before the first `readable()` declaration);
+  - the S-4 arch-test hardening note.
+

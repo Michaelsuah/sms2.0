@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Tenancy\Support;
 
+use App\Modules\Tenancy\Exceptions\TenantAccessDenied;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Support\Audit\AuditActor;
 use App\Support\Audit\AuditDomain;
@@ -100,11 +101,17 @@ final class PlatformContext
             $this->resolver->deactivate();
         }
 
+        // The platform entry is written first, so it exists even if the school entry cannot be (code review C-11).
+        $this->audit->record($action, $subject, reason: $session->reason, domain: AuditDomain::Platform, tenant: $tenant?->tenantKey(), actor: $actor);
+
         if ($expired && $tenant !== null) {
             // The expired context refuses every statement, so the school entry is written in a fresh, short context.
-            $this->resolver->run($tenant, ResolutionPurpose::Support, fn () => $this->audit->record($action, $subject, reason: $session->reason, domain: AuditDomain::School, actor: $actor));
+            // If the school's status no longer allows support access, the platform log records that instead.
+            try {
+                $this->resolver->run($tenant, ResolutionPurpose::Support, fn () => $this->audit->record($action, $subject, reason: $session->reason, domain: AuditDomain::School, actor: $actor));
+            } catch (TenantAccessDenied) {
+                $this->audit->record('support.school_log_unavailable', $subject, reason: 'School status no longer allows writing the support end entry', domain: AuditDomain::Platform, tenant: $tenant->tenantKey(), actor: $actor);
+            }
         }
-
-        $this->audit->record($action, $subject, reason: $session->reason, domain: AuditDomain::Platform, tenant: $tenant?->tenantKey(), actor: $actor);
     }
 }
