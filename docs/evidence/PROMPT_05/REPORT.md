@@ -1,6 +1,6 @@
 # Prompt 05 — Database-per-school multi-tenancy, resolver, provisioning, tenant-aware queues and isolation suite — Final Report
 Status: Passed
-Branch/PR/commit: prompt/05-multi-tenancy. Evidence commit 90415af (implementation 11a33f1, review fixes 1083516 and 90415af). PR: see the register.
+Branch/PR/commit: prompt/05-multi-tenancy, PR #4 (https://github.com/Michaelsuah/sms2.0/pull/4), merged to main 2026-11-27 on AfroLandTech's approval. Evidence commit 90415af (implementation 11a33f1, review fixes 1083516 and 90415af, decision D5-2 41cf420). CI green on 41cf420: all 9 jobs (run 45971609130).
 
 Current state found at start:
 - Prompt 04 foundations were in place (CentralModel/TenantModel, a `tenant` connection with no database, CurrentTenant bound to NoResolvedTenant, tenant migrations for audit, idempotency and files).

@@ -1,7 +1,7 @@
 # Prompt 05 — decisions and follow-ups (27 November 2026)
 
-Written by Claude Code from AfroLandTech's answers in the Prompt 05 session. AfroLandTech confirms this record
-when approving the Prompt 05 pull request.
+Written by Claude Code from AfroLandTech's answers in the Prompt 05 session. **Confirmed:** AfroLandTech approved
+the merge of PR #4 on 27 November 2026.
 
 ## Decisions taken in the session
 
