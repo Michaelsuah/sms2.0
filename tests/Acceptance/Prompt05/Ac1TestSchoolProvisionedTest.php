@@ -26,6 +26,26 @@ function newSchoolKey(): string
     return 'ac1-'.substr(bin2hex(random_bytes(4)), 0, 7);
 }
 
+/**
+ * The tenant schema as declared by database/migrations/tenant: every table those migrations create, plus the
+ * migrations table. Prompt 06 added the identity tables; deriving the list keeps this check exact as prompts add
+ * tables (the Prompt 04 baseline tables are created by helpers, so they are listed explicitly).
+ *
+ * @return list<string>
+ */
+function declaredTenantTables(): array
+{
+    $tables = ['audit_events', 'file_objects', 'idempotency_keys', 'migrations'];
+    foreach (glob(base_path('database/migrations/tenant/*.php')) as $file) {
+        preg_match_all("/Schema::create\\(\\s*'([a-z0-9_]+)'/", (string) file_get_contents($file), $m);
+        $tables = [...$tables, ...$m[1]];
+    }
+    $tables = array_values(array_unique($tables));
+    sort($tables);
+
+    return $tables;
+}
+
 function provisionerSees(string $database): bool
 {
     return DB::connection('provisioner')->table('information_schema.schemata')->where('schema_name', $database)->exists();
@@ -42,7 +62,8 @@ test('AC1: provisioning creates the school database, its own user and the tenant
         ->and($database->username)->toBe('alt_t_'.strtolower($tenant->id))
         ->and($database->schema_version)->toBe(TenantMigrator::latestVersion())
         ->and(provisionerSees($database->database))->toBeTrue()
-        ->and($tables)->toBe(['audit_events', 'file_objects', 'idempotency_keys', 'migrations'])
+        ->and($tables)->toContain('audit_events', 'file_objects', 'idempotency_keys', 'migrations')
+        ->and($tables)->toBe(declaredTenantTables())
         ->and(DB::table('audit_events')->where('action', 'tenant.provisioned')->where('tenant_key', $tenant->key)->count())->toBe(1);
 });
 
@@ -53,7 +74,8 @@ test('AC1: provisioning twice causes no error and no duplicate', function () {
 
     expect($again->status)->toBe(TenantDatabaseStatus::Ready)
         ->and(TenantDatabase::query()->where('tenant_id', $tenant->id)->count())->toBe(1)
-        ->and(DB::connection('provisioner')->scalar("select count(*) from `{$again->database}`.migrations"))->toBe(3);
+        ->and(DB::connection('provisioner')->scalar("select count(*) from `{$again->database}`.migrations"))
+        ->toBe(count(glob(base_path('database/migrations/tenant/*.php'))));
 });
 
 test('AC1: an injected failure leaves a recoverable state and an alert; the next run resumes and finishes', function () {

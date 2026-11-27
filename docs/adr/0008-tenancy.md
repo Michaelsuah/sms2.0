@@ -47,6 +47,14 @@ Prompt 05 asks for an evaluation of a thin in-house resolver against a package (
 | 14a | **Support access must be read-only before the permission is defined.** Q-075's safe default is read-only support access. `PlatformContext` does not enforce read-only yet. This is safe today because `platform.support-access` is undefined and every request is refused. Prompt 07/12 must enforce read-only (or record AfroLandTech's answer to Q-075) **before** defining the ability | Architecture review C-3 |
 | 15 | **Failed jobs** are pruned after 7 days (`queue:prune-failed --hours=168`); school idempotency keys are pruned per school through `ForEachTenant` | P04-F6, IR-03 |
 
+## 2a. Amendment (Prompt 06, 27 November 2026; ADR 0009, architecture review C-2)
+
+- **Row 5 (identification) is extended, not replaced.** For a signed-in request the school still comes only from the authenticated identity's membership (the session binding set at sign-in), never from URL, header, cookie or form. Two **sign-in-time** sources are added. Each is used only to open that one school through the resolver, with the subscription-only gate, in order to authenticate:
+  - the **school code** typed on the school sign-in page (Q-074, D6-1). The user is looked up only inside that school, and the session is then bound to it;
+  - a **verified governance identity link** (§16.3), when a Principal explicitly switches from the governance domain to their school account (`DomainSwitch::toSchool`). This is ordinary per-request resolution, not a fifth cross-tenant service: it moves no school data.
+- **Row 6 (sessions).** A sign-in to school B in a browser holding a session of school A invalidates the whole session first. The school user provider returns nothing if another school is resolved in the request.
+- **Livewire updates (finding F-1).** Livewire runs persistent middleware as a pipeline that ends before the component action. For a Livewire update request, `ResolveTenant` therefore activates the school and keeps it until the request terminates, instead of wrapping `$next`. A different school in the same request is refused, the status gate and per-statement connection guard are unchanged, and the context is cleared at termination. This assumes one request per PHP process (PHP-FPM). **Re-review before adopting a long-running runtime such as Octane.**
+
 ## 3. Consequences
 
 - Every later school route uses the `tenant` middleware; every school job uses `TenantAware`; every school cache entry uses `TenantCache`; each gets an A-vs-B test in `tests/Isolation/` (rule 10).

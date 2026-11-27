@@ -1,12 +1,10 @@
 # PHP files that existed before Prompt 03 without declare(strict_types=1). This list may only shrink:
 # every other PHP file in app, bootstrap, config, database, routes and tests must declare strict types.
 app/Http/Controllers/Controller.php
-app/Models/User.php
 app/Providers/AppServiceProvider.php
 bootstrap/app.php
 bootstrap/providers.php
 config/app.php
-config/auth.php
 config/cache.php
 config/database.php
 config/filesystems.php
@@ -14,9 +12,6 @@ config/logging.php
 config/mail.php
 config/queue.php
 config/services.php
-config/session.php
-database/factories/UserFactory.php
-database/seeders/DatabaseSeeder.php
 routes/console.php
 routes/web.php
 tests/Acceptance/Prompt00/Ac2HealthAndWelcomeTest.php

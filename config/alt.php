@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+use App\Modules\Identity\IdentityServiceProvider;
 use App\Modules\Tenancy\TenancyServiceProvider;
 
 /*
@@ -13,9 +14,13 @@ use App\Modules\Tenancy\TenancyServiceProvider;
 
 return [
 
+    // Reported by browsers and the PWA with device registration (§14.6.1 "app version").
+    'app_version' => env('ALT_APP_VERSION', '2.0.0-dev'),
+
     // Module service providers (ADR 0004). Each module under app/Modules/<Module>/ registers its provider here.
     'modules' => [
         TenancyServiceProvider::class,
+        IdentityServiceProvider::class,
     ],
 
     'tenancy' => [
@@ -36,6 +41,66 @@ return [
         'support_access_max_minutes' => 120,
         // Production guard for tenants:migrate (rule 8). Prompt 43 fixes the record format.
         'deployment_authorizations_path' => 'docs/decisions/deployments',
+    ],
+
+    'auth' => [
+        // Prompt 06, ADR 0009. Every number below is a platform-standard default labelled IMPL-REC (Q-072, accepted
+        // by AfroLandTech on 27 Nov 2026 as configuration it may change). Schools may only tighten them (§22.1).
+        'password' => [
+            'min_length' => 10,
+            // Laravel Password::uncompromised() (k-anonymity range query). When the service cannot be reached the
+            // check passes and the local list below still applies (offline-safe fallback).
+            'breach_check_remote' => (bool) env('ALT_PASSWORD_BREACH_REMOTE', true),
+            'local_denylist' => 'resources/security/common-passwords.txt',
+        ],
+        'reset' => [
+            'expire_minutes' => 30,
+        ],
+        'mfa' => [
+            'issuer' => 'AfroLandTech SMS',
+            'recovery_codes' => 10,
+            // RFC 6238: 30-second steps; one step either side is accepted for clock drift.
+            'totp_window' => 1,
+            'sms_code_ttl_minutes' => 10,
+            // Wrong codes allowed before the sign-in is ended and must start again.
+            'max_attempts' => 5,
+            // D-61 (§18.5, Q-073): school roles that always require MFA, whatever a school configures. Every central
+            // identity (platform staff, governance officers) always requires MFA. Prompt 07 also flags any role that
+            // holds a privileged permission. Keys are the baseline role keys seeded in Prompt 07.
+            'd61_school_role_keys' => [
+                'school_administrator', 'principal', 'vice_principal_academics', 'bursar', 'finance_staff',
+                'payroll_officer', 'hr_officer',
+            ],
+        ],
+        'session' => [
+            'idle_minutes' => 30,
+            'absolute_minutes' => 720,
+            'privileged_idle_minutes' => 15,
+            'privileged_absolute_minutes' => 480,
+            // RequiresRecentAuth: password (and second factor) within this window for sensitive actions (Q-078).
+            'recent_auth_minutes' => 10,
+            // Last-activity writes to the session list are batched to at most one per this many seconds.
+            'touch_interval_seconds' => 60,
+        ],
+        'lockout' => [
+            // Failures inside the window before each attempt must wait (progressive delay, doubled each time).
+            'delay_after' => 3,
+            'delay_base_seconds' => 2,
+            'delay_max_seconds' => 60,
+            'account_threshold' => 5,
+            'ip_threshold' => 20,
+            'window_minutes' => 15,
+            'lock_minutes' => 15,
+        ],
+        'school' => [
+            // Q-074: parents may sign in with their phone number when enabled. Platform default; per-school
+            // configuration arrives with school settings.
+            'parent_phone_login' => (bool) env('ALT_PARENT_PHONE_LOGIN', false),
+        ],
+        'devices' => [
+            // Active-day and session counters are updated at most once per this many seconds per device.
+            'touch_interval_seconds' => 300,
+        ],
     ],
 
     'money' => [

@@ -9,7 +9,7 @@ use Symfony\Component\Finder\Finder;
 
 // Prompt 04 task 1 (ADR 0004, TEN-01): every Eloquent model in app/Modules and app/Support extends CentralModel
 // or TenantModel, so its database is decided by its class, never by a connection name at run time.
-// App\Models\User is the one exception until Prompt 06 redesigns identities.
+// Prompt 06 (P04-F5): there is no exception any more; identities are CentralUser and SchoolUser.
 
 /** @return list<class-string> */
 function modelClassesIn(string $dir, string $namespace): array

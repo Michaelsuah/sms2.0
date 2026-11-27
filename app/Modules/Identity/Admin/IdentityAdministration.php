@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Identity\Admin;
+
+use App\Modules\Identity\Contracts\Identity;
+use App\Modules\Identity\Mfa\SafeSend;
+use App\Modules\Identity\Sessions\SessionTracker;
+use App\Support\Audit\AuditActor;
+use App\Support\Audit\AuditLogger;
+use App\Support\Notifications\SecurityMessage;
+use App\Support\Notifications\SecurityMessenger;
+use App\Support\Notifications\SmsGateway;
+use Illuminate\Auth\Access\AuthorizationException;
+use InvalidArgumentException;
+
+/**
+ * Administrator actions on identities (§18.5, §14.6.3, AUT-02, AC2): second-factor reset, account suspension and
+ * reinstatement. Never self-service; each needs a reason, is audited in the domain of the account, ends the
+ * account's sessions where access changes, and tells the user.
+ *
+ * Who may act (Q-073, answered 27 Nov 2026): a DIFFERENT administrator of the SAME domain (and the same school for
+ * school accounts) whose administration level is at least the target's. Interim until Prompt 07: "administrator"
+ * means holding a role with an admin_level; Prompt 07 adds the identity-management permission to this check. With
+ * no roles seeded nobody qualifies, so the rule fails closed. Routes add MFA and recent re-authentication.
+ */
+final class IdentityAdministration
+{
+    public function __construct(
+        private readonly SessionTracker $sessions,
+        private readonly AuditLogger $audit,
+        private readonly SecurityMessenger $messenger,
+    ) {}
+
+    public function adminLevel(Identity $user): ?int
+    {
+        $level = $user->roles()->max('admin_level');
+
+        return $level === null ? null : (int) $level;
+    }
+
+    public function mayAdminister(Identity $actor, Identity $target): bool
+    {
+        if ($actor->identityId() === $target->identityId() && $actor::class === $target::class) {
+            return false;
+        }
+
+        if ($actor->authGuard()->domain() !== $target->authGuard()->domain()
+            || $actor->authGuard()->isCentral() !== $target->authGuard()->isCentral()
+            || $actor->schoolTenantId() !== $target->schoolTenantId()) {
+            return false;
+        }
+
+        $level = $this->adminLevel($actor);
+
+        return $level !== null && $level >= ($this->adminLevel($target) ?? 0) && ! $actor->isSuspended();
+    }
+
+    /** Removes every second factor and recovery code; the user must enrol again at the next sign-in. */
+    public function resetSecondFactor(Identity $actor, Identity $target, string $reason): void
+    {
+        $this->authorise($actor, $target, $reason);
+
+        $removed = $target->mfaFactors()->pluck('type')->all();
+        $target->mfaFactors()->delete();
+        $target->recoveryCodes()->delete();
+        $this->sessions->endAll($target, 'mfa_reset');
+
+        $this->audit->record('identity.mfa.reset', $target->auditSubject(), before: ['factors' => $removed], after: ['factors' => []],
+            reason: $reason, domain: $target->authGuard()->auditDomain(), actor: AuditActor::fromUser($actor));
+        $this->notify($target, 'mfa_reset_notice', 'An administrator reset the two-step login on your AfroLandTech SMS account. You will be asked to set it up again the next time you sign in. If you did not ask for this, contact your administrator at once.');
+    }
+
+    public function suspend(Identity $actor, Identity $target, string $reason): void
+    {
+        $this->authorise($actor, $target, $reason);
+
+        $target->saveIdentityAttributes(['status' => 'suspended']);
+        $this->sessions->endAll($target, 'suspended');
+        $this->audit->record('identity.account.suspended', $target->auditSubject(), before: ['status' => 'active'], after: ['status' => 'suspended'],
+            reason: $reason, domain: $target->authGuard()->auditDomain(), actor: AuditActor::fromUser($actor));
+    }
+
+    public function reinstate(Identity $actor, Identity $target, string $reason): void
+    {
+        $this->authorise($actor, $target, $reason);
+
+        $target->saveIdentityAttributes(['status' => 'active']);
+        $this->audit->record('identity.account.reinstated', $target->auditSubject(), before: ['status' => 'suspended'], after: ['status' => 'active'],
+            reason: $reason, domain: $target->authGuard()->auditDomain(), actor: AuditActor::fromUser($actor));
+    }
+
+    private function authorise(Identity $actor, Identity $target, string $reason): void
+    {
+        if (! $this->mayAdminister($actor, $target)) {
+            throw new AuthorizationException('Only another authorized administrator can do this.');
+        }
+
+        if (mb_strlen(trim($reason)) < 5) {
+            throw new InvalidArgumentException('A reason is required.');
+        }
+    }
+
+    private function notify(Identity $user, string $purpose, string $text): void
+    {
+        $channel = $user->emailAddress() !== null ? 'email' : ($user->phoneNumber() !== null && app(SmsGateway::class)->canDeliver() ? 'sms' : null);
+
+        if ($channel !== null) {
+            SafeSend::after($this->messenger, new SecurityMessage($channel, (string) ($channel === 'email' ? $user->emailAddress() : $user->phoneNumber()), $purpose, $text, 'Your two-step login was reset'));
+        }
+    }
+}

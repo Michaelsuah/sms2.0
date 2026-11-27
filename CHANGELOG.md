@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Prompt 06 — Authentication, mandatory MFA, sessions and device registration
+- Identity module `app/Modules/Identity` (ADR 0009): guards `platform`, `governance` (central `central_users`) and `school`, `student`, `parent` (each school's own `users`); school sign-in with a school code (Q-074). `App\Models\User` and the default `users`/`password_reset_tokens` tables are removed; the merged default `web` guard loads nobody.
+- Mandatory, server-enforced MFA for the D-61 roles: TOTP with QR enrolment (encrypted secret, replay-protected), SMS fallback only where an administrator allows it (fake gateway until Prompt 18; platform allocation, Q-057), 10 hashed single-use recovery codes, `identity.mfa` on every signed-in route, no self-service disable, administrator reset with reason, audit and notice. No remember-device.
+- Sessions: Secure (outside local/testing), HTTP-only, SameSite=Lax, encrypted cookies; idle/absolute timeouts (30 min/12 h; 15 min/8 h when MFA is required); session list and "sign out other sessions"; re-authentication within 10 minutes for sensitive actions.
+- Lockout with progressive delay per account and per IP, lockout alerts, append-only login history with hashed IPs; enumeration-safe sign-in and reset; single-use 30-minute reset tokens by email or SMS; password policy (10+ characters, breach check, offline local list).
+- Central device registry with only the §14.6.1 fields and an opaque user reference; Blocked/Revoked devices refused at next contact; account suspension separate.
+- Principal governance link (maker-checker) and explicit, audited domain switch.
+- **Fix (F-1):** `ResolveTenant` keeps the school resolved for Livewire update actions.
+- New dependencies: `pragmarx/google2fa`, `bacon/bacon-qr-code`. CLI `identity:create-user`.
+- **Existing dev database:** run `make migrate` and `make artisan cmd="tenants:migrate"`; rebuild assets (`make npm-build`).
+- Docs: ADR 0009, `docs/modules/authentication.md`, `docs/guides/setting-up-two-step-login.md`, `docs/decisions/2026-11-27-prompt-06-decisions.md`.
+
 ### Prompt 05 — Database-per-school multi-tenancy
 - Tenancy module `app/Modules/Tenancy` (ADR 0008, in-house resolver): central registry `tenants`, `tenant_databases` (encrypted per-school password), append-only `tenant_status_history`.
 - Tenant Database Resolver: the `tenant` connection has no host, database or credentials until a school is resolved; each school is reached with its own MySQL user from the registry; status gate per §9.10.1; never switches school inside a context; every statement re-checks the context. Moving a school to another host is a registry change.

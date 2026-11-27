@@ -4,13 +4,24 @@ declare(strict_types=1);
 
 namespace Tests\Fixtures\Tenancy;
 
-use App\Models\User;
+use App\Support\Database\CentralModel;
 use App\Support\Tenancy\HasTenantMembership;
+use Illuminate\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
+use Illuminate\Support\Str;
 
-/** Test double for the Prompt 06 school-domain user: a central user row that belongs to one school. */
-final class SchoolUser extends User implements HasTenantMembership
+/**
+ * Prompt 05 test double: an identity that claims membership of any school, stored as a central row so tests can
+ * point it at a school that has no users table. The real school identity is App\Modules\Identity\Models\SchoolUser
+ * (Prompt 06), exercised by tests/Isolation/AuthenticationIsolationTest.php.
+ */
+final class SchoolUser extends CentralModel implements AuthenticatableContract, HasTenantMembership
 {
-    protected $table = 'users';
+    use Authenticatable;
+
+    protected $table = 'central_users';
+
+    protected $guarded = [];
 
     public ?string $schoolTenantId = null;
 
@@ -22,9 +33,20 @@ final class SchoolUser extends User implements HasTenantMembership
     public static function of(?string $tenantId): self
     {
         $user = new self;
-        $user->forceFill(['name' => 'Test Staff', 'email' => 'staff-'.bin2hex(random_bytes(6)).'@example.test', 'password' => 'not-used'])->save();
+        $user->forceFill([
+            'domain' => 'platform',
+            'name' => 'Test Staff',
+            'email' => 'staff-'.bin2hex(random_bytes(6)).'@example.test',
+            'password' => 'not-used',
+            'opaque_ref' => (string) Str::ulid(),
+        ])->save();
         $user->schoolTenantId = $tenantId;
 
         return $user;
+    }
+
+    public function getRememberTokenName(): string
+    {
+        return '';
     }
 }

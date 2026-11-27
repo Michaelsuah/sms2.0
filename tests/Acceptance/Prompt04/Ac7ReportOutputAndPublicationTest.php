@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Models\User;
+use App\Modules\Identity\Models\CentralUser as User;
 use App\Support\Audit\AuditActor;
 use App\Support\Audit\AuditEvent;
 use App\Support\Audit\AuditSubject;
