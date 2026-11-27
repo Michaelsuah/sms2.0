@@ -1,0 +1,3 @@
+ Container sms20-vite-run-0790e8aabbc7 Creating 
+ Container sms20-vite-run-0790e8aabbc7 Created 
+found 0 vulnerabilities

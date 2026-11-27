@@ -1,0 +1,18 @@
+# Test output copied by scripts/evidence.sh
+Commit: 8aa2d94a40c343309200130a023fe47e6adaf529
+Copied: 2026-11-27T14:22:04Z
+
+| File | Modified (UTC) | SHA-256 |
+|---|---|---|
+| pest/junit.xml | 2026-11-27T14:19:29Z | e2b798499602a826730e7067d15fb026582236194624c6310efba670b4d8dde3 |
+| pest/isolation-junit.xml | 2026-11-27T14:20:37Z | ee36206c8c1c30b39d6e284503419dccf8ec13e68ecca2ca3535dc7cf49e0c01 |
+| coverage/summary.txt | 2026-11-27T14:19:30Z | a600aa140ca57431caf1fdc7b99baaf443c42c18c7a041964a008a18078ad34b |
+| playwright/junit.xml | 2026-11-27T14:21:49Z | d831c66661852df2286dfe7576d58502060d25b313a73a30aa7072411c142f33 |
+| playwright/summary.txt | 2026-11-27T14:21:49Z | 9d91e00a536861e8a2902dc59d8019598275ac157ffe2f59592ff462ae886010 |
+| security/gitleaks.json | 2026-11-27T14:17:20Z | 37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570 |
+| security/trivy-fs.txt | 2026-11-27T14:05:48Z | e5dafb6dd004185b26dff5006764d2adfe8e25e745d78afd2580c5c8b2d130fe |
+| security/trivy-config.txt | 2026-11-27T14:05:52Z | d80611736ef36254bac8d00efc2e6ed70c514c235ded2ee7850eda1c50cffdc5 |
+| security/trivy-image.txt | 2026-11-27T14:05:57Z | b8531173df5fd537495f9807906436cc20a963968d7b95f7220f21743f34a2f9 |
+| security/composer-audit.txt | 2026-11-27T14:06:01Z | 94dac6d2c4788ed2611e8ace27be5059fd9e514c36454ff3d36a1dc4e3ebb891 |
+| security/npm-audit.txt | 2026-11-27T14:06:04Z | 14027f55193e1d00d057b6d4ce769e8c23cf93c59784157335866ad41d541414 |
+| security/trivy-other-images.txt | 2026-11-26T19:16:34Z | fe9657031fe6a0e16506a6bf2e3eca443636d894170f03fa5b5523785b913ddc |
