@@ -55,7 +55,8 @@ abstract class GuardComponent extends Component
         $user = $this->user();
         $throttle = app(SecondFactorThrottle::class);
 
-        if ($throttle->lockedFor($user) > 0) {
+        // Reserve the check atomically before verifying (security re-review R-1).
+        if (! $throttle->reserve($user)) {
             $this->lockOut();
 
             return false;

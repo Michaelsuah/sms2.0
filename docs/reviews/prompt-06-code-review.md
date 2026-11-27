@@ -95,3 +95,39 @@ Note for the caller: run 1 ended with `docker compose ... down` on the shared `s
 1. Fix C-1 and add its acceptance test.
 2. Complete the per-category coverage for recovery codes and admin reset (C-2).
 3. Re-run the suite in an isolated compose project (no concurrent `sms20-test` run) and store the output as evidence.
+
+---
+
+## Re-review (commit `e71e632` plus uncommitted working-tree changes; `git diff 6d37c4e`)
+
+- Scope: every change since `6d37c4e`. The working tree still has uncommitted edits to `app/Modules/Identity/Mfa/SecondFactorThrottle.php`, `app/Modules/Identity/Livewire/GuardComponent.php` and `tests/Feature/Identity/SecurityReviewFixesTest.php`. **This verdict applies only once those edits are committed.**
+- Tests: `docker compose -p sms20-review -f compose.yaml -f compose.test.yaml run --rm app php artisan test tests/Acceptance/Prompt06 tests/Isolation tests/Feature/Identity tests/Unit/Identity tests/Acceptance/Prompt05 tests/Arch` gave **303 passed (1670 assertions), 0 failed, 200 s**. The project was taken down afterwards with `down`, without `-v`. The default `sms20-test` project was not touched. Playwright was not run.
+
+### Status of the original findings
+
+| # | Status | Evidence |
+|---|---|---|
+| C-1 (Blocking) | **Resolved** | `Mfa/SecondFactorThrottle.php` keeps a per-account counter in the cache, keyed by domain, school and identity. `reserve()` increments atomically *before* the check (line 43), and the count survives a new sign-in (`AuthSession::begin` no longer resets anything). At `max_attempts` the factor is locked for `lock_minutes` (`add()` is atomic, so there is one alert, `mfa_lockout`), the pending SMS code is discarded, and even a correct code is refused. The counter is cleared only when a second factor passes (`GuardComponent::throttledCheck`, line 153), never on a correct password. It is used by `MfaChallenge`, `MfaEnrol` and `ConfirmIdentity`. Tests: `SecurityReviewFixesTest` S-1 (count carries across sign-ins, lock, correct code refused while locked, unlock after 15 min) and R-1 (10 parallel reservations, only 5 allowed). The sign-in/5-codes loop is now limited to about 5 guesses per 15 minutes per account, with an alert each time. |
+| C-2 (Blocking) | **Resolved** | `Ac2RecoveryAndAdminResetTest.php` adds "AC2 matrix" tests over `D61_CATEGORIES` (9 categories each). Recovery code works once (it is refused the second time). Admin reset is done by an administrator of the same domain (central: platform or governance admin, with the audit row's `domain` asserted; school: a school admin, with `TenantAuditEvent` actor and reason asserted). The tests also check that factors and recovery codes are removed, the notice is sent, and the next sign-in goes to enrolment. Every cell of the per-role matrix is now backed by a test. |
+| C-3 | **Resolved** | `LoginThrottle::reserve()` increments atomically before the password check. The hard cap holds under concurrency (S-2 test: 10 parallel attempts, only 5 allowed). The progressive-delay check is still a read before the increment, so a parallel burst can skip the *delay* but not the *cap*. That is acceptable. |
+| C-4 | **Resolved** | `ConfirmIdentity::sendSms` exists and the confirm view offers it. Covered by the test "a user whose only factor is SMS can re-authenticate". The recovery-code option is still not on the confirm screen. Acceptable: a lost-phone user goes through admin reset. |
+| C-5 | **Resolved** | `MfaRequirement::requiredFor` also matches the D-61 keys. The AC1 test sets `requires_mfa = false` through a raw `DB::table('roles')->update` and confirms MFA is still required. The keys are pinned in the test. |
+| C-6 | **Resolved** | The second request uses its own `Store`, so only the new branch (`ResolveTenant.php:75-77`) can refuse it. A new S-3 test also covers the status gate when the same school is already open. |
+| C-7 | **Resolved (one residual nit, N-2)** | `SmsGateway::canDeliver()` is false for the fake outside `local`/`testing`. `smsAvailable()`, the SMS reset channel and the enrolment notice respect it. |
+| C-8 | **Resolved** | `SignOut::run` ends the session-list row and records a login event for every guard with state in the session, then invalidates. |
+| C-9 | **Resolved** | `DomainSwitch::toGovernance` and `toSchool` call `deviceRefusal()` for the destination identity. The source identity is now also signed out after a switch (A-5, tested). |
+| C-10 | **Mostly resolved** | TOTP confirm and verify and SMS verify are now conditional updates (S-4 test). The intended URL is restricted to a path of the same guard (S-9 test, covering external hosts, `//host` and other guard prefixes). The throttle window is now a fixed window set by `add()`. **Still open (nit):** an unknown school code answers faster than a known one (`Authenticator.php`, the `tenantForCode` null branch). It is neither fixed nor recorded as accepted. |
+
+### New observations (none blocking)
+
+- **N-1 (Non-blocking):** `LoginThrottle::succeed()` gives back one IP reservation per successful sign-in. This is meant to protect busy school computer rooms. But an attacker holding one valid account can interleave a successful sign-in with each failed guess and keep the IP counter below `ip_threshold` indefinitely. That turns the per-IP limit into "unlimited spraying across many accounts" at half rate. The per-account cap (5 per 15 min) still applies to each target. Suggested fix: count successes separately and do not decrement below the number of failures in the window, or cap the give-back. Alternatively, record the computer-room trade-off as an accepted IMPL-REC in ADR 0009 A11 so Prompt 38 can review it.
+- **N-2 (Nit):** `IdentityAdministration::notify()` picks channel `sms` when the user has no email without checking `canDeliver()`. In production the fake gateway then keeps the reset or suspension *notice* text in memory. It holds no code or link. Use the same `canDeliver()` guard as `notifyEnrolled()`.
+- **N-3 (Nit):** `LoginThrottle::reserve()` increments the account counter before the IP counter. When the IP scope then locks, the account counter has used a reservation without a password check. This has no security impact.
+
+### Final verdict: **Approve with comments**
+
+Both blocking findings (C-1, C-2) are resolved with real, non-vacuous tests. All other findings are resolved, except the school-code timing nit and the new non-blocking N-1 to N-3. None of these blocks merge.
+
+Conditions:
+1. Commit the working-tree changes to `SecondFactorThrottle.php`, `GuardComponent.php` and `SecurityReviewFixesTest.php`. The tests above ran against the working tree.
+2. Record N-1 (fix it or accept it as IMPL-REC in ADR 0009 A11) and the school-code timing nit before Prompt 38.

@@ -215,3 +215,58 @@ Scans and tests (run in Docker, compose project `sms20-secrev` to avoid collidin
 | N-1 … N-11 | Note | as listed | Open |
 
 AC6 can be marked passed after S-1 and S-2 are fixed with the tests described, and this reviewer re-checks the fix commit.
+
+---
+
+## Re-review of e71e632 (27 November 2026)
+
+- **Scope:** `git diff 6d37c4e..e71e632` (43 files), focused on the fixes for S-1 to S-12 and the notes.
+- **Tests:** run in Docker under compose project `sms20-secrev`, which was then taken down:
+  - `php artisan test tests/Acceptance/Prompt06 tests/Feature/Identity tests/Isolation/AuthenticationIsolationTest.php tests/Unit/Identity`: **136 passed (1294 assertions)**. This includes the new `tests/Feature/Identity/SecurityReviewFixesTest.php` and the new S-3/F-1 isolation cases.
+
+### Final verdict: **Pass with non-blocking findings**
+
+Both blocking findings are closed. AC6 (security review passed) is met. The open items below are non-blocking and are tracked to closure.
+
+### Status of each finding
+
+| ID | Status | Verification |
+|---|---|---|
+| **S-1** (Blocking) | **Closed** | `Mfa/SecondFactorThrottle.php`: a per-account cache counter under `Keyed::hash` of domain, school and identity. It uses an atomic `add` and `increment`, and a correct password no longer touches it (the per-session `mfa_attempts` is gone). At `max_attempts` the lock key is set with an atomic `add`; at that point the pending SMS code is cleared and one `mfa_lockout` alert is raised. While the lock holds, even a correct code is refused (`GuardComponent::throttledCheck` checks the lock before running the check). Used by `MfaChallenge`, `MfaEnrol` (TOTP and SMS) and `ConfirmIdentity`. Test: "S-1: wrong second-factor codes count per account across sign-ins…". Residual: R-1 below. |
+| **S-2** (Blocking) | **Closed** | `LoginThrottle::reserve()` increments the account and IP counters atomically (`add` then `increment`) **before** `Authenticator` checks the password. Anything above the threshold is refused and locked via an atomic `add` of the lock key. `succeed()` releases the reservation only after the password is proven. Parallel requests can no longer test more than `account_threshold` passwords. Test: "S-2: parallel attempts cannot test more passwords than the threshold". |
+| S-3 | Closed | `ResolveTenant` (Livewire branch): when the same school is already open, `resolver->run($tenant, $purpose, fn () => null)` re-applies this route's status gate. Isolation test added. |
+| S-4 | Closed | `SecondFactor::verify`, `confirmTotp` and `verifySms` use conditional `update(...) === 1` (step newer than last used; exact pending hash). Test "S-4". |
+| S-5 | Closed | `config/auth.php` default guard is `web` (provider loads nobody). |
+| S-6 | Closed for the read path | `MfaRequirement::requiredFor` also matches the D-61 role keys directly, so a raw update of the flag cannot switch D-61 off. Not done: forcing `requires_mfa` for roles with an `admin_level`. That is carried to Prompt 07, together with replacing `admin_level` authority with permissions (ADR 0009 §5). **Open item for Prompt 07.** |
+| S-7 | Closed | `ForgotPassword` and `ResetPassword` rate-limit keys use `Keyed::ip`. |
+| S-8 | Closed | `SecondFactor::sendSmsCode` allows 1 SMS a minute and 5 an hour per account, keyed. `PasswordResets::issue` allows 3 messages an hour per account, keyed, and the response is unchanged. SMS is used only when `SmsGateway::canDeliver()`. Tests "S-8". |
+| S-9 | Closed | `GuardComponent::redirectToIntendedPath` follows only a path under this guard's own prefix. The stored host is ignored, and `//` and `\` are rejected. Test "S-9". |
+| S-10 | Accepted by AfroLandTech decision **D6-5** | The pending set-up is bound to the session that started it. Opening the page in another session generates a new secret, so a pending secret is never shown to another session. The owner is told when set-up completes. An activation link comes in Prompt 12. Residual: R-2 below. |
+| S-11 | Closed | `completeSecondFactor()` calls `session()->migrate(true)` after the second factor (the CSRF token is kept). Test "S-11". Not done: `ConfirmIdentity` does not rotate the ID on re-confirmation. That is acceptable, because the session is already fully authenticated at that point. |
+| S-12 | Carried to Prompt 43 (P06-F12) | Deployment item: configure `trustProxies` for the real production topology. |
+| N-2 | Closed | SMS-only users can ask for a code on the confirmation page. Test added. |
+| N-3 | Closed (verify part) | `verifyLink` refuses a link that is not pending. Still open for Prompt 30: validating `requestLink`'s `school_user_ref`. |
+| N-1, N-4 to N-11 | Open notes | Unchanged. Tracked to Prompts 07, 30, 38 and 43 as listed above. |
+
+### Residual non-blocking findings from the re-review
+
+- **R-1: A small concurrency window remains in the second-factor lock** (`app/Modules/Identity/Livewire/GuardComponent.php`, `throttledCheck`; `Mfa/SecondFactorThrottle.php`).
+  - **Severity: Non-blocking.**
+  - **Problem.** The lock is checked before the code is verified, but the failure is counted after. Requests that arrive together all pass `lockedFor()` before any of them counts. One lock period can therefore absorb about as many guesses as there are PHP workers, instead of 5. That is still bounded (for example about 30–50 guesses per 15 minutes rather than unlimited), and every period raises a `security.mfa_lockout` alert. At about 3×10⁻⁶ per guess, the risk is low but not negligible over weeks if nobody watches the alerts.
+  - **Fix (Prompt 07 or Prompt 38).**
+    - Reserve before checking, as `LoginThrottle::reserve()` now does: increment first, refuse when the count is above `max_attempts`, and on success call `clear()`.
+    - Make repeated locks longer (for example, double the lock after each lock within 24 hours, up to a cap), so a slow sequential guesser is also contained.
+- **R-2: Under D6-5, a password-holder can still take over or disrupt a set-up that has not been confirmed** (`app/Modules/Identity/Livewire/MfaEnrol.php`, `mount`).
+  - **Severity: Non-blocking. Accepted by D6-5 until the Prompt 12 activation link.**
+  - **Problem.** Opening the set-up page from a second session generates a new secret, which overwrites the first session's secret. A password-holder can therefore (a) win the race to enrol their own authenticator, or (b) repeatedly invalidate the legitimate user's pending set-up. The owner notice and the administrator MFA reset are the safeguards. Prompt 12 must close this with the single-use activation link (or by refusing a new secret while another session holds a recent pending set-up).
+
+### AC6
+
+**Security review passed. Verdict: Pass with non-blocking findings.**
+
+Items still tracked to closure:
+
+- R-1, R-2;
+- S-6 remainder (Prompt 07);
+- S-12 (Prompt 43);
+- N-1 and N-3 to N-11.

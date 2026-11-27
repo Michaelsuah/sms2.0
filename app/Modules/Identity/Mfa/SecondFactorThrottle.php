@@ -27,25 +27,52 @@ final class SecondFactorThrottle
         return max(0, (int) $this->cache->get($this->key($user).':lock', 0) - CarbonImmutable::now('UTC')->getTimestamp());
     }
 
-    /** Counts a wrong code; returns true when the second factor is (now) locked. */
-    public function fail(Identity $user): bool
+    /**
+     * Reserves one code check, atomically, BEFORE the code is verified (security re-review R-1): parallel requests
+     * can never check more than `max_attempts` codes per lock period. Returns false when the factor is locked.
+     */
+    public function reserve(Identity $user): bool
     {
-        $key = $this->key($user);
-        $lockSeconds = 60 * (int) config('alt.auth.lockout.lock_minutes');
-        $this->cache->add($key.':count', 0, max($lockSeconds, 60 * (int) config('alt.auth.lockout.window_minutes')));
-        $failures = (int) $this->cache->increment($key.':count');
-
-        if ($failures < (int) config('alt.auth.mfa.max_attempts')) {
+        if ($this->lockedFor($user) > 0) {
             return false;
         }
 
+        $key = $this->key($user);
+        $this->cache->add($key.':count', 0, max(60 * (int) config('alt.auth.lockout.lock_minutes'), 60 * (int) config('alt.auth.lockout.window_minutes')));
+
+        if ((int) $this->cache->increment($key.':count') > (int) config('alt.auth.mfa.max_attempts')) {
+            $this->lock($user);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /** The reserved check failed; returns true when the second factor is (now) locked. */
+    public function fail(Identity $user): bool
+    {
+        if ((int) $this->cache->get($this->key($user).':count', 0) < (int) config('alt.auth.mfa.max_attempts')) {
+            return false;
+        }
+
+        $this->lock($user);
+
+        return true;
+    }
+
+    private function lock(Identity $user): void
+    {
+        $key = $this->key($user);
+        $lockSeconds = 60 * (int) config('alt.auth.lockout.lock_minutes');
+
+        // add() is atomic: only the request that sets the lock clears the SMS code and raises the alert.
         if ($this->cache->add($key.':lock', CarbonImmutable::now('UTC')->getTimestamp() + $lockSeconds, $lockSeconds)) {
+            $failures = (int) $this->cache->get($key.':count', 0);
             $this->cache->forget($key.':count');
             $user->mfaFactors()->where('type', 'sms')->update(['pending_code_hash' => null, 'pending_code_expires_at' => null]);
             $this->alerts->raise('mfa_lockout', ['domain' => $user->authGuard()->domain(), 'failures' => $failures]);
         }
-
-        return true;
     }
 
     public function clear(Identity $user): void

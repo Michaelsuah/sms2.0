@@ -6,6 +6,7 @@ use App\Modules\Identity\Livewire\ConfirmIdentity;
 use App\Modules\Identity\Livewire\MfaEnrol;
 use App\Modules\Identity\Login\LoginThrottle;
 use App\Modules\Identity\Mfa\SecondFactor;
+use App\Modules\Identity\Mfa\SecondFactorThrottle;
 use App\Modules\Identity\Mfa\Totp;
 use App\Modules\Identity\Passwords\PasswordResets;
 use App\Modules\Identity\Support\AuthGuard;
@@ -178,4 +179,15 @@ test('S-11: passing the second factor gives the session a new ID but keeps the p
     Identities::enrolTotp($user);
 
     expect($session->getId())->not->toBe($id)->and($session->token())->toBe($token);
+});
+
+test('R-1: parallel code checks cannot exceed the limit within one lock period', function () {
+    $user = Identities::central('platform');
+    $throttle = app(SecondFactorThrottle::class);
+
+    // Ten checks in flight at once (none finished): only five may verify a code.
+    $allowed = collect(range(1, 10))->map(fn () => $throttle->reserve($user))->filter();
+
+    expect($allowed)->toHaveCount(5)->and($throttle->lockedFor($user))->toBeGreaterThan(0)
+        ->and($this->alerts->raised)->toContain('mfa_lockout');
 });

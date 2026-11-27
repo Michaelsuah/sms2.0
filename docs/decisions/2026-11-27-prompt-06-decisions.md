@@ -49,4 +49,7 @@ Written by Claude Code from AfroLandTech's answers in the Prompt 06 session. **S
 | P06-F12 | Production trusted proxies and trusted hosts (security review S-12): without them lockout is global or IPs are spoofable behind a proxy | 43 |
 | P06-F13 | Break-glass second-factor reset for the last Super Administrator and the first governance administrator, never self-service (architecture C-8) | 38/43 |
 | P06-F14 | Re-review `ResolveTenant`'s Livewire branch before adopting a long-running runtime such as Octane (architecture A-3) | 39 |
+| P06-F15 | Review the per-IP counter trade-off (successful sign-ins release IP slots, so spraying with one valid account is not stopped per IP; per-account limit holds) and consider a per-IP failure-only counter or longer repeated locks (code re-review N-1, security re-review R-1 note) | 38 |
+| P06-F16 | An unknown school code answers faster than a known one (no school database is opened); equalise or accept (code review C-10 nit) | 38 |
+| P06-F17 | Close the D6-5 residual (security re-review R-2): someone with the password can replace the owner's pending set-up until the activation link exists | 12 |
 | P06-F10 | Per-school configuration of parent phone sign-in and tighter (never looser) security values (§22.1) | 12/school settings |

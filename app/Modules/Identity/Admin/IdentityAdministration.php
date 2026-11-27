@@ -11,6 +11,7 @@ use App\Support\Audit\AuditActor;
 use App\Support\Audit\AuditLogger;
 use App\Support\Notifications\SecurityMessage;
 use App\Support\Notifications\SecurityMessenger;
+use App\Support\Notifications\SmsGateway;
 use Illuminate\Auth\Access\AuthorizationException;
 use InvalidArgumentException;
 
@@ -103,7 +104,7 @@ final class IdentityAdministration
 
     private function notify(Identity $user, string $purpose, string $text): void
     {
-        $channel = $user->emailAddress() !== null ? 'email' : ($user->phoneNumber() !== null ? 'sms' : null);
+        $channel = $user->emailAddress() !== null ? 'email' : ($user->phoneNumber() !== null && app(SmsGateway::class)->canDeliver() ? 'sms' : null);
 
         if ($channel !== null) {
             SafeSend::after($this->messenger, new SecurityMessage($channel, (string) ($channel === 'email' ? $user->emailAddress() : $user->phoneNumber()), $purpose, $text, 'Your two-step login was reset'));
