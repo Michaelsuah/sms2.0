@@ -64,7 +64,9 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD_FILE: /run/secrets/mysql_root_password
       MYSQL_PASSWORD_FILE: /run/secrets/mysql_app_password
-    command: ["--log-bin=mysql-bin", "--binlog-expire-logs-seconds=604800", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    # log-bin-trust-function-creators: lets the app user create the append-only audit triggers while binary logging
+    # is on (ADR 0005). Binlogs are for point-in-time recovery only (§19); there is no replica.
+    command: ["--log-bin=mysql-bin", "--binlog-expire-logs-seconds=604800", "--log-bin-trust-function-creators=ON", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
     secrets: [mysql_root_password, mysql_app_password]
     volumes:
       - mysql-data:/var/lib/mysql

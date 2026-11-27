@@ -26,6 +26,9 @@ abstract class TestCase extends BaseTestCase
             throw new RuntimeException("Tests refused: {$database} is not a testing database. Use make test.");
         }
 
+        // Prompt 04 (ADR 0006): a fresh sensitive-field key for every test run. No key is ever committed.
+        $app['config']->set('alt.encryption.field_key', 'base64:'.base64_encode(random_bytes(32)));
+
         return $app;
     }
 }

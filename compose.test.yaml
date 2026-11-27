@@ -4,7 +4,6 @@ name: sms20-test
 
 x-test-env: &test-env
   APP_ENV: testing
-  DB_CONNECTION: mysql
   DB_HOST: mysql
   DB_DATABASE: alt_central_testing
   REDIS_HOST: redis

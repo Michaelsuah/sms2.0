@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Prompt 04 — Application foundation
+- Modular structure (ADR 0004): `app/Modules/<Module>/`, module providers from `config('alt.modules')`, `CentralModel`/`TenantModel`. The default connection is now `central` (fixed, no longer read from `DB_CONNECTION`); a `tenant` connection exists without a database until Prompt 05. Migrations split into `database/migrations/central/` and `database/migrations/tenant/`.
+- Append-only audit log (`audit_events`, central and tenant) with `AuditLogger::record()`/`recordRead()`, redaction and keyed IP/user-agent hashes; refused by the model, the query builder and MySQL triggers (ADR 0005). MySQL now runs with `--log-bin-trust-function-creators=ON` so the triggers can be created: run `make up` once to recreate the MySQL container.
+- Idempotency store (`idempotency_keys`): `idempotent` route middleware, `RunOnce` job middleware, `IdempotencyStore::once()`.
+- Money on PHP's `BcMath\Number` (no float): `Money`, `Currency` (LRD, USD from config), `ExchangeRate`, `MonetaryAmounts`, `monetaryRecord()` columns.
+- `FileStore` with `{tenant|central}/{module}/{yyyy}/{mm}/{ulid}.{ext}` paths, `file_objects` metadata, 5-minute signed download links bound to user and school; Laravel's local-disk serving switched off (ADR 0006).
+- Friendly error pages and problem+json with reference numbers; request IDs; `json` log channel and PII redaction on every channel (`LOG_STACK=json` in `.env.example`).
+- `ReportOutput` export pipeline with mandatory `OutputFilter` steps (dompdf 3, OpenSpout 5 — new dependencies), formula-injection guard, exports above school level refused until D-59 (ADR 0007). Publication store skeleton (`publications`, `PublicationReader`, `Publisher`).
+- Sensitive-field casts with their own key `ALT_FIELD_ENCRYPTION_KEY`: run `make init` once to add it to your local environment file.
+- Arch tests: no binary/blob columns, exports only through `ReportOutput`, public controllers only use `PublicationReader`, models extend the base models, no floats in money code, sensitive fields encrypted.
+- Docs: `docs/modules/foundations.md`, ADRs 0004–0007, data-ownership §2.4.
+
 ### Prompt 03 — Quality gates, test environment and CI pipeline
 - `make test` now runs every gate except the scanners: `make test-fast` (hook tests, Gitleaks, Pint, PHPStan, Pest with coverage, isolation group), then `make e2e`. New targets: `test-fast`, `e2e`, `isolation`, `scan`, `lint`, `stan`, `pest`, `docs-integrity`, `deps-policy`, `git-hooks`, `evidence`.
 - Pest groups by directory (`unit`, `feature`, `arch`, `acceptance`, `isolation`), run in parallel. Coverage gate over Clover: 60% minimum for `app/Support` and `app/Modules`, reported n/a while they hold no code.

@@ -17,7 +17,9 @@ return [
     |
     */
 
-    'default' => env('DB_CONNECTION', 'mysql'),
+    // ADR 0004: the platform (central) database is the default connection. The name is fixed, not taken from the
+    // environment, so a stale DB_CONNECTION=mysql in an old local environment file cannot select an undefined one.
+    'default' => 'central',
 
     /*
     |--------------------------------------------------------------------------
@@ -44,12 +46,34 @@ return [
             'transaction_mode' => 'DEFERRED',
         ],
 
-        'mysql' => [
+        'central' => [
             'driver' => 'mysql',
             'url' => env('DB_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '3306'),
             'database' => env('DB_DATABASE', 'alt_central'),
+            'username' => env('DB_USERNAME', 'alt_app'),
+            'password' => env('DB_PASSWORD', ''),
+            'unix_socket' => env('DB_SOCKET', ''),
+            'charset' => env('DB_CHARSET', 'utf8mb4'),
+            'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
+            'options' => extension_loaded('pdo_mysql') ? array_filter([
+                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+            ]) : [],
+        ],
+
+        // ADR 0004: the school (tenant) connection. It has no database until the Tenant Database Resolver (Prompt 05)
+        // sets one for the current school; using it before then fails instead of reaching the central database.
+        'tenant' => [
+            'driver' => 'mysql',
+            'url' => null,
+            'host' => env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_PORT', '3306'),
+            'database' => null,
             'username' => env('DB_USERNAME', 'alt_app'),
             'password' => env('DB_PASSWORD', ''),
             'unix_socket' => env('DB_SOCKET', ''),
