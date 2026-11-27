@@ -1,28 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
-class DatabaseSeeder extends Seeder
+final class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
-
-        // Prompt 05 (TEN-07): three demo schools in the local multi-database environment.
+        // Prompt 05 (TEN-07): three demo schools in the local multi-database environment. Identities are created
+        // with `php artisan identity:create-user` (Prompt 06); no default account or password is ever seeded.
         if (app()->isLocal()) {
             $this->call(DemoTenantSeeder::class);
         }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Illuminate\Support\Str;
 
 return [
@@ -47,7 +49,8 @@ return [
     |
     */
 
-    'encrypt' => env('SESSION_ENCRYPT', false),
+    // Prompt 06: session payloads hold MFA and re-authentication state; encrypted at rest by default.
+    'encrypt' => (bool) env('SESSION_ENCRYPT', true),
 
     /*
     |--------------------------------------------------------------------------
@@ -169,7 +172,8 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    // Prompt 06 (§18.5, AUT-03): Secure cookies everywhere except local development and the HTTP test stack.
+    'secure' => (bool) env('SESSION_SECURE_COOKIE', ! in_array(env('APP_ENV', 'production'), ['local', 'testing'], true)),
 
     /*
     |--------------------------------------------------------------------------
@@ -182,7 +186,8 @@ return [
     |
     */
 
-    'http_only' => env('SESSION_HTTP_ONLY', true),
+    // Prompt 06 (AUT-03): never configurable off.
+    'http_only' => true,
 
     /*
     |--------------------------------------------------------------------------
@@ -199,7 +204,8 @@ return [
     |
     */
 
-    'same_site' => env('SESSION_SAME_SITE', 'lax'),
+    // Prompt 06 (AUT-03): SameSite=Lax is required; not configurable.
+    'same_site' => 'lax',
 
     /*
     |--------------------------------------------------------------------------

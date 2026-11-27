@@ -135,6 +135,7 @@ e2e: check-init ## Browser tests: Playwright + axe, desktop and throttled mobile
 	@$(MAKE) --no-print-directory deps
 	@rm -rf $(LATEST)/playwright && mkdir -p $(LATEST)/playwright
 	@trap '$(TEST) --profile browser down >/dev/null 2>&1' EXIT; \
+		$(TEST) run --rm app sh -c 'php artisan migrate --force --quiet && php artisan db:seed --class=E2eIdentitySeeder --force --quiet' && \
 		$(TEST) --profile browser run --rm --quiet-pull playwright
 
 scan: check-init ## Security scanners: Gitleaks, Trivy fs/config/image, composer and npm audit (needs internet)

@@ -38,6 +38,8 @@
         <env name="MAIL_MAILER" value="array" force="true"/>
         <env name="QUEUE_CONNECTION" value="sync" force="true"/>
         <env name="SESSION_DRIVER" value="array" force="true"/>
+        <!-- Prompt 06: no test reaches the breach-list service; PasswordBreachCheckTest fakes it. -->
+        <env name="ALT_PASSWORD_BREACH_REMOTE" value="false" force="true"/>
         <env name="REDIS_PREFIX" value="sms20-testing:" force="true"/>
     </php>
 </phpunit>

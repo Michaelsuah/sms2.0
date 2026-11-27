@@ -7,6 +7,7 @@ use App\Support\Idempotency\RequireIdempotencyKey;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -26,6 +27,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // The school must be resolved before route model binding queries a school model, and after the session and
         // authentication (which run earlier in the priority list).
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ResolveTenant::class);
+        // Prompt 06 (ADR 0009): a signed-out visitor is sent to the sign-in page of the domain they tried to reach.
+        $middleware->redirectGuestsTo(fn (Request $request) => match (true) {
+            $request->is('platform', 'platform/*') => route('platform.login'),
+            $request->is('governance', 'governance/*') => route('governance.login'),
+            default => route('school.login'),
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Friendly errors with a reference number; problem+json for APIs (SEC-08, SEC-09).

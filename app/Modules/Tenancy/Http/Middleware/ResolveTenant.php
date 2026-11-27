@@ -7,10 +7,12 @@ namespace App\Modules\Tenancy\Http\Middleware;
 use App\Modules\Tenancy\Exceptions\TenantNotResolved;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Support\ResolutionPurpose;
+use App\Modules\Tenancy\Support\TenantContext;
 use App\Modules\Tenancy\Support\TenantDatabaseResolver;
 use App\Support\Tenancy\HasTenantMembership;
 use Closure;
 use Illuminate\Http\Request;
+use Livewire\Mechanisms\HandleRequests\HandleRequests;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -59,6 +61,23 @@ final class ResolveTenant
         }
 
         $purpose = $mode === 'subscription' ? ResolutionPurpose::SubscriptionOnly : ResolutionPurpose::Request;
+
+        // Livewire runs persistent middleware as a pipeline that ENDS before the component action runs. Wrapping $next
+        // would close the school before the action, so for a Livewire update the school stays resolved until the
+        // request terminates (Prompt 06 finding F-1). The context is per request (scoped), and the connection
+        // refuses every statement once the context no longer names this school.
+        if (app(HandleRequests::class)->isLivewireRoute()) {
+            $active = app(TenantContext::class)->raw();
+
+            if ($active === null) {
+                $this->resolver->activate($tenant, $purpose);
+                app()->terminating(fn () => $this->resolver->deactivate());
+            } elseif ($active->tenantId !== $tenant->id) {
+                abort(403);
+            }
+
+            return $next($request);
+        }
 
         return $this->resolver->run($tenant, $purpose, fn () => $next($request));
     }

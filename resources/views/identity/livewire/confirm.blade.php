@@ -1,0 +1,12 @@
+<div>
+    <h1 class="mb-2 text-2xl font-semibold">Confirm it is you</h1>
+    <p class="mb-4 text-base text-slate-700">This action needs extra protection. Enter your password{{ $needsCode ? ' and a code from your authenticator app' : '' }}.</p>
+    @include('identity::partials.form-error')
+    <form wire:submit="confirm" novalidate>
+        @include('identity::partials.field', ['name' => 'password', 'label' => 'Password', 'type' => 'password', 'autocomplete' => 'current-password'])
+        @if ($needsCode)
+            @include('identity::partials.field', ['name' => 'code', 'label' => '6-digit code', 'autocomplete' => 'one-time-code', 'inputmode' => 'numeric'])
+        @endif
+        @include('identity::partials.button', ['text' => 'Confirm'])
+    </form>
+</div>

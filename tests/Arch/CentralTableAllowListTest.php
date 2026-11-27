@@ -8,10 +8,8 @@ declare(strict_types=1);
 // (docs/database/data-ownership.md). School operational tables belong in database/migrations/tenant.
 
 const CENTRAL_TABLES = [
-    // Laravel infrastructure (Prompt 00/04); `users` is redesigned in Prompt 06 (P04-F5).
-    'users' => 'Laravel default, identities (Prompt 06)',
-    'password_reset_tokens' => 'Laravel default (Prompt 06)',
-    'sessions' => 'Laravel default',
+    // Laravel infrastructure (Prompt 00/04). `users` and `password_reset_tokens` were removed in Prompt 06 (P04-F5).
+    'sessions' => 'Laravel default (SESSION_DRIVER=database only)',
     'cache' => 'Laravel default',
     'cache_locks' => 'Laravel default',
     'jobs' => 'Laravel default (queue)',
@@ -26,6 +24,19 @@ const CENTRAL_TABLES = [
     'tenants' => '§9.2 schools/tenant registry, §9.3 Table 17',
     'tenant_databases' => '§9.2 database connection/assignment information per school',
     'tenant_status_history' => '§9.10.1, §9.10.7 tenant status (OFF-01)',
+    // Prompt 06 identities (ADR 0009): platform staff and governance officers are central identities (§16.3
+    // domains 1-2, §9.2 "platform users"); school identities stay in each school's database.
+    'central_users' => '§9.2 platform and governance users, §16.3',
+    'central_roles' => '§16.1.1 platform/governance roles (minimal; Prompt 07 extends)',
+    'central_user_roles' => '§16.1.1 role assignments of central users',
+    'central_mfa_factors' => '§18.5 MFA of central users (D-61)',
+    'central_recovery_codes' => '§18.5 recovery codes of central users',
+    'central_login_events' => '§18.3 login history of central users',
+    'central_user_sessions' => '§18.3 session list of central users',
+    'central_password_resets' => '§18.3 password reset of central users',
+    'devices' => '§14.6.1, §9.2 central device registry (opaque user reference)',
+    'device_status_history' => '§14.6.1 device status history, §14.6.3',
+    'governance_identity_links' => '§16.3 Principal dual role link',
 ];
 
 test('every table created by a central migration is on the central allow-list', function () {
@@ -39,7 +50,7 @@ test('every table created by a central migration is on the central allow-list', 
     $created = [...$created, 'audit_events', 'idempotency_keys', 'file_objects'];
 
     // Positive control: the scan really finds the tables (an empty scan would pass vacuously).
-    expect($created)->toContain('users', 'tenants', 'tenant_databases', 'publications')
+    expect($created)->toContain('central_users', 'tenants', 'tenant_databases', 'publications')
         ->and(array_values(array_diff(array_unique($created), array_keys(CENTRAL_TABLES))))->toBe([]);
 });
 
