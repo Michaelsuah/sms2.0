@@ -74,3 +74,21 @@ test('app/Modules never names a database connection dynamically', function () {
 
     expect($violations)->toBe([]);
 });
+
+// Prompt 05 refinement (ADR 0008, IR-01): module code names only the "central" and "tenant" connections. The
+// provisioning account ("provisioner") is used by the Tenancy provisioner alone, never to read school data.
+test('app/Modules uses only the central and tenant connections; the provisioner only in TenantProvisioner', function () {
+    $violations = [];
+    foreach (Finder::create()->files()->name('*.php')->in(dirname(__DIR__, 2).'/app/Modules') as $file) {
+        preg_match_all("/connection\\(\\s*'([a-z_]+)'/", $file->getContents(), $matches);
+        foreach ($matches[1] as $name) {
+            $allowed = $name === 'central' || $name === 'tenant'
+                || ($name === 'provisioner' && $file->getRelativePathname() === 'Tenancy/Actions/TenantProvisioner.php');
+            if (! $allowed) {
+                $violations[] = "{$file->getRelativePathname()}: {$name}";
+            }
+        }
+    }
+
+    expect($violations)->toBe([]);
+});

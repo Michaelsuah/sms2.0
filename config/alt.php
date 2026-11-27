@@ -1,6 +1,8 @@
 <?php
 
 declare(strict_types=1);
+use App\Modules\Tenancy\TenancyServiceProvider;
+
 /*
 | AfroLandTech platform-standard values (Prompt 04 task 11, ADRs 0004–0007).
 |
@@ -13,7 +15,27 @@ return [
 
     // Module service providers (ADR 0004). Each module under app/Modules/<Module>/ registers its provider here.
     'modules' => [
-        // App\Modules\Example\ExampleServiceProvider::class,
+        TenancyServiceProvider::class,
+    ],
+
+    'tenancy' => [
+        // ADR 0008 [REC] (Prompt 05, §9.3, IR-01). Naming of each school's database and its own MySQL user.
+        'database_prefix' => 'alt_tenant_',
+        'user_prefix' => 'alt_t_',
+        // Host for NEW school databases. An existing school's host lives in tenant_databases (TEN-10, §9.7).
+        'default_host' => env('TENANT_DB_HOST', env('DB_HOST', '127.0.0.1')),
+        'default_port' => (int) env('TENANT_DB_PORT', env('DB_PORT', 3306)),
+        // MySQL host part of each school user. Production narrows it to the application server (Prompt 43 runbook).
+        'user_host' => env('TENANT_DB_USER_HOST', '%'),
+        'migrations_path' => 'database/migrations/tenant',
+        // Default seeders run on every new school database: roles and permissions (Prompt 07), academic defaults
+        // (Prompt 15). Each class has a run() method and runs inside the school's resolved context.
+        'seeders' => [],
+        // ADR 0008 [REC]: AUZ-05 support access is time-limited. Technical defaults, not product decisions.
+        'support_access_default_minutes' => 30,
+        'support_access_max_minutes' => 120,
+        // Production guard for tenants:migrate (rule 8). Prompt 43 fixes the record format.
+        'deployment_authorizations_path' => 'docs/decisions/deployments',
     ],
 
     'money' => [

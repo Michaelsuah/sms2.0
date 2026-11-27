@@ -27,7 +27,7 @@ final class FoundationServiceProvider extends ServiceProvider
         $this->app->scoped(ErrorReferences::class);
         $this->app->scoped(AuditLogger::class);
 
-        // Prompt 05 replaces this with the Tenant Database Resolver's context.
+        // Fallback only: the Tenancy module (Prompt 05, ADR 0008) binds the Tenant Database Resolver's context.
         $this->app->scopedIf(CurrentTenant::class, NoResolvedTenant::class);
 
         $this->app->singleton(Redactor::class, fn () => new Redactor(

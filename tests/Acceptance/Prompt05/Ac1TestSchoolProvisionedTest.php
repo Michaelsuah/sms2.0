@@ -1,0 +1,105 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Tenancy\Actions\RegisterTenant;
+use App\Modules\Tenancy\Actions\TenantMigrator;
+use App\Modules\Tenancy\Actions\TenantProvisioner;
+use App\Modules\Tenancy\Events\TenantProvisioningStep;
+use App\Modules\Tenancy\Exceptions\TenantProvisioningFailed;
+use App\Modules\Tenancy\Jobs\ProvisionTenantDatabase;
+use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\TenantDatabase;
+use App\Modules\Tenancy\Models\TenantDatabaseStatus;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
+
+// AC1 (§27 Phase 0 exit, part 1; TEN-04, TEN-01, IR-01): a test school is provisioned into its own database.
+
+uses(RefreshDatabase::class);
+
+function newSchoolKey(): string
+{
+    return 'ac1-'.substr(bin2hex(random_bytes(4)), 0, 7);
+}
+
+function provisionerSees(string $database): bool
+{
+    return DB::connection('provisioner')->table('information_schema.schemata')->where('schema_name', $database)->exists();
+}
+
+test('AC1: provisioning creates the school database, its own user and the tenant schema, and marks it ready', function () {
+    $tenant = app(RegisterTenant::class)(newSchoolKey());
+    $database = app(TenantProvisioner::class)->provision($tenant);
+
+    $tables = collect(DB::connection('provisioner')->select('select table_name as t from information_schema.tables where table_schema = ?', [$database->database]))->pluck('t')->sort()->values()->all();
+
+    expect($database->status)->toBe(TenantDatabaseStatus::Ready)
+        ->and($database->database)->toBe('alt_tenant_'.str_replace('-', '_', $tenant->key))
+        ->and($database->username)->toBe('alt_t_'.strtolower($tenant->id))
+        ->and($database->schema_version)->toBe(TenantMigrator::latestVersion())
+        ->and(provisionerSees($database->database))->toBeTrue()
+        ->and($tables)->toBe(['audit_events', 'file_objects', 'idempotency_keys', 'migrations'])
+        ->and(DB::table('audit_events')->where('action', 'tenant.provisioned')->where('tenant_key', $tenant->key)->count())->toBe(1);
+});
+
+test('AC1: provisioning twice causes no error and no duplicate', function () {
+    $tenant = app(RegisterTenant::class)(newSchoolKey());
+    app(TenantProvisioner::class)->provision($tenant);
+    $again = app(TenantProvisioner::class)->provision($tenant->refresh());
+
+    expect($again->status)->toBe(TenantDatabaseStatus::Ready)
+        ->and(TenantDatabase::query()->where('tenant_id', $tenant->id)->count())->toBe(1)
+        ->and(DB::connection('provisioner')->scalar("select count(*) from `{$again->database}`.migrations"))->toBe(3);
+});
+
+test('AC1: an injected failure leaves a recoverable state and an alert; the next run resumes and finishes', function () {
+    $tenant = app(RegisterTenant::class)(newSchoolKey());
+    $fail = true;
+    Event::listen(TenantProvisioningStep::class, function (TenantProvisioningStep $e) use (&$fail) {
+        if ($fail && $e->step === 'grants') {
+            throw new RuntimeException('injected failure');
+        }
+    });
+    Log::spy();
+
+    expect(fn () => app(TenantProvisioner::class)->provision($tenant))->toThrow(TenantProvisioningFailed::class);
+
+    $database = $tenant->database()->firstOrFail();
+    expect($database->status)->toBe(TenantDatabaseStatus::Provisioning)
+        ->and($database->provisioning_step)->toBe('user')
+        ->and($database->last_error)->toContain('grants')
+        ->and($database->last_error)->not->toContain($database->password)
+        ->and(DB::table('audit_events')->where('action', 'tenant.provisioning_failed')->count())->toBe(1);
+    Log::shouldHaveReceived('critical')->withArgs(fn (string $message) => $message === 'tenancy.provisioning_failed')->once();
+
+    $fail = false;
+    $resumed = app(TenantProvisioner::class)->provision($tenant->refresh());
+
+    expect($resumed->status)->toBe(TenantDatabaseStatus::Ready)
+        ->and($resumed->last_error)->toBeNull()
+        ->and($resumed->id)->toBe($database->id);
+});
+
+test('AC1: provisioning runs as a job on the default queue carrying only the tenant_id', function () {
+    $tenant = app(RegisterTenant::class)(newSchoolKey());
+    $job = new ProvisionTenantDatabase($tenant->id);
+
+    expect($job->queue)->toBe('default')
+        ->and(serialize($job))->not->toContain('alt_tenant_');
+
+    dispatch_sync($job);
+
+    expect($tenant->database()->firstOrFail()->status)->toBe(TenantDatabaseStatus::Ready);
+});
+
+test('AC1: tenants:provision, tenants:list and tenants:migrate work, and list never shows credentials', function () {
+    $key = newSchoolKey();
+    $this->artisan('tenants:provision', ['tenant' => $key])->assertSuccessful();
+    $database = Tenant::findByKey($key)->database;
+
+    $this->artisan('tenants:list')->expectsOutputToContain($key)->doesntExpectOutputToContain($database->username)->assertSuccessful();
+    $this->artisan('tenants:migrate', ['--tenant' => $key])->assertSuccessful();
+});

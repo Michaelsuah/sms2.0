@@ -1,0 +1,32 @@
+# Prompt 05 — decisions and follow-ups (27 November 2026)
+
+Written by Claude Code from AfroLandTech's answers in the Prompt 05 session. AfroLandTech confirms this record
+when approving the Prompt 05 pull request.
+
+## Decisions taken in the session
+
+| ID | Question | Answer (AfroLandTech) | Effect |
+|---|---|---|---|
+| D5-1 | Prompt 05 AC3 requires that the central runtime user `alt_app` cannot reach any school schema. The Prompt 00 AC5 test proved the demo school databases exist by querying `information_schema` as `alt_app`, which only lists schemas that user has rights on, so it would fail once the grant is removed. How should Prompt 00 AC5 be handled? | **Check via the provisioning account** (recommended option), answered in the session on 27 Nov 2026 | `tests/Acceptance/Prompt00/Ac5DatabasesTest.php` keeps the same assertion (`alt_central` and `alt_tenant_demo1`–`3` exist) but looks up school schemas through the `provisioner` connection. Not a weakening: the existence check is unchanged and AC3 adds the stronger privilege checks |
+
+## Implementation notes (no AfroLandTech decision needed)
+
+| ID | Note |
+|---|---|
+| N5-1 | ADR numbering: Prompt 05 names the ADR `0007-tenancy`; 0007 is taken (Prompt 04), so it is ADR 0008 |
+| N5-2 | `tests/Feature/Smoke/TestStackTest.php` (Prompt 03, not an acceptance test) now asserts the opposite of before: the tenant test databases are reachable by the provisioning account and **not** writable by `alt_app` |
+| N5-3 | The Prompt 03 isolation placeholder `tests/Isolation/TenantIsolationSuiteTest.php` (a `todo`) is replaced by six real isolation test files |
+| N5-4 | Follow-ups closed: P04-F3 (connection-level isolation with per-school credentials; cross-tenant actions audited in both places), P04-F6 (job payloads carry only tenant_id and record IDs; failed jobs pruned after 7 days), P04-F9 first half (school-file download path exercised end to end in `tests/Isolation/FileIsolationTest.php`; streaming of large files stays with Prompt 31) |
+
+## Follow-ups carried to later prompts
+
+| ID | Follow-up | Prompt |
+|---|---|---|
+| P05-F1 | Make the school-domain user implement `HasTenantMembership` | 06 |
+| P05-F2 | Define the `platform.support-access` ability (individually granted platform permission) and the support console | 07, 12 |
+| P05-F3 | Declare the readable tables/columns of each cross-tenant service within §9.2.1 (Learner Identity 16, Subscription Sync 26, Transfer Verification 28, Reporting Aggregation 34/37), with the per-service isolation tests of data-ownership §3.1 | 16, 26, 28, 34/37 |
+| P05-F4 | Host-based school resolution for public websites and the document portal | 33 |
+| P05-F5 | Timed lifecycle (D-20) on `ChangeTenantStatus`; §9.10.7 lifecycle fields; archive and two-person deletion (D-21) | 13 |
+| P05-F6 | Alert on `tenancy.provisioning_failed` and `security.cross_tenant_denied` | 38/39 |
+| P05-F7 | Production account set-up per `docs/runbooks/tenancy-database-accounts.md`; fix the deployment record format used by `tenants:migrate` | 43 |
+| P05-F8 | Provisioning account per additional database server when schools move hosts | 39 |

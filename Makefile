@@ -25,7 +25,7 @@ IN_STACK   := trap '$(TEST) down >/dev/null 2>&1' EXIT; $(TEST) run --rm
 OFFLINE    := $(TEST) run --rm --no-deps
 
 .DEFAULT_GOAL := help
-.PHONY: help init check-init deps up down build ps logs shell artisan composer npm npm-build migrate test test-fast lint stan pest isolation docs-integrity deps-policy test-hooks test-hooks-live e2e scan git-hooks evidence verify tools fresh-dev
+.PHONY: help init check-init deps up down build ps logs shell artisan composer npm npm-build migrate tenancy-accounts test test-fast lint stan pest isolation docs-integrity deps-policy test-hooks test-hooks-live e2e scan git-hooks evidence verify tools fresh-dev
 
 help: ## List targets
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-11s %s\n", $$1, $$2}'
@@ -35,8 +35,8 @@ init: ## Create local secret files and .env (never overwrites)
 
 check-init:
 	@test -s .env && test -s docker/secrets/mysql_root_password.txt && test -s docker/secrets/mysql_app_password.txt \
-		|| { echo "Local secrets are missing. Run: make init"; exit 1; }
-	@for f in docker/secrets/mysql_root_password.txt docker/secrets/mysql_app_password.txt; do \
+		&& test -s docker/secrets/mysql_provisioner_password.txt || { echo "Local secrets are missing. Run: make init"; exit 1; }
+	@for f in docker/secrets/mysql_root_password.txt docker/secrets/mysql_app_password.txt docker/secrets/mysql_provisioner_password.txt; do \
 		[[ "$$(< $$f)" =~ ^[A-Za-z0-9._-]+$$ ]] || { echo "$$f may only contain letters, digits, dot, underscore and hyphen on one line. Correct it by hand."; exit 1; }; \
 	done
 
@@ -79,6 +79,13 @@ npm-build: ## Build production assets
 
 migrate: ## Run central migrations on alt_central
 	$(APP) php artisan migrate
+
+# Prompt 05 (ADR 0008): an existing development volume was initialized before the provisioning account existed.
+# This recreates the mysql container (data kept) so it mounts the new secret, then runs the idempotent account script.
+tenancy-accounts: check-init ## Create the provisioning account and remove alt_app's school-DB rights (existing dev volume)
+	$(DEV) up -d --wait mysql
+	$(DEV) exec -T mysql bash /docker-entrypoint-initdb.d/05-provisioner-user.sh
+	@echo "Done. Restart the app containers so they pick up DB_PROVISIONER_PASSWORD: make up"
 
 test: test-fast e2e ## All quality gates except Trivy and the audits (make scan): test-fast, then the browser tests
 

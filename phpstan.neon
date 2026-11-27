@@ -14,3 +14,6 @@ parameters:
         # Prompt 04: used by monetary-record models from Prompt 23 on; its test fixture lives outside the analysed paths.
         - identifier: trait.unused
           path: app/Support/Money/HasMonetaryRecord.php
+        # Prompt 05: used by every tenant-aware job from Prompt 18 on; its test fixture lives outside the analysed paths.
+        - identifier: trait.unused
+          path: app/Modules/Tenancy/Jobs/TenantAware.php

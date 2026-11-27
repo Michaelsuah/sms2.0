@@ -1,6 +1,8 @@
 <?php
 
+use App\Modules\Tenancy\Support\ForEachTenant;
 use App\Support\Idempotency\IdempotencyKey;
+use App\Support\Idempotency\TenantIdempotencyKey;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -9,6 +11,13 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Prompt 04 (IR-03): forget expired idempotency keys (central table; tenant tables are pruned per school from
-// Prompt 05, which adds tenant-aware scheduling).
+// Prompt 04 (IR-03): forget expired idempotency keys in the central table.
 Schedule::command('model:prune', ['--model' => [IdempotencyKey::class]])->daily()->onOneServer();
+
+// Prompt 05 (IR-03, TEN-05): the same for every school's own table, one school at a time (ForEachTenant).
+Schedule::call(fn () => app(ForEachTenant::class)->run('idempotency.prune', fn () => (new TenantIdempotencyKey)->pruneAll()))
+    ->name('tenants:prune-idempotency')->daily()->onOneServer();
+
+// Prompt 05 (P04-F6, ADR 0008 [REC]): failed job payloads carry only tenant_id and record IDs; they are kept for
+// 7 days for investigation, then pruned.
+Schedule::command('queue:prune-failed', ['--hours' => 168])->daily()->onOneServer();

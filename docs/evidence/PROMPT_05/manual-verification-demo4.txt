@@ -1,0 +1,15 @@
+== Schemas visible to the provisioning account (alt_provisioner)
+  alt_tenant_demo1
+  alt_tenant_demo2
+  alt_tenant_demo3
+  alt_tenant_demo4
+== Grants of alt_app (central runtime user)
+  GRANT USAGE ON *.* TO `alt_app`@`%`
+  GRANT ALL PRIVILEGES ON `alt\_central`.* TO `alt_app`@`%`
+== alt_app reading alt_tenant_demo4
+  refused: access denied
+== Connected as the demo4 school user: alt_t_01m8e03q5gevfrrn26vn2p3pk5@% to alt_tenant_demo4
+  GRANT USAGE ON *.* TO `alt_t_01m8e03q5gevfrrn26vn2p3pk5`@`%`
+  GRANT ALL PRIVILEGES ON `alt\_tenant\_demo4`.* TO `alt_t_01m8e03q5gevfrrn26vn2p3pk5`@`%`
+  tables: audit_events, file_objects, idempotency_keys, migrations
+  demo4 user reading alt_tenant_demo1: refused (access denied)

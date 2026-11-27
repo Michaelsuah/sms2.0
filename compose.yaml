@@ -67,11 +67,12 @@ services:
     # log-bin-trust-function-creators: lets the app user create the append-only audit triggers while binary logging
     # is on (ADR 0005). Binlogs are for point-in-time recovery only (§19); there is no replica.
     command: ["--log-bin=mysql-bin", "--binlog-expire-logs-seconds=604800", "--log-bin-trust-function-creators=ON", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
-    secrets: [mysql_root_password, mysql_app_password]
+    secrets: [mysql_root_password, mysql_app_password, mysql_provisioner_password]
     volumes:
       - mysql-data:/var/lib/mysql
       - ./docker/mysql/01-init-tenants.sql:/docker-entrypoint-initdb.d/01-init-tenants.sql:ro
       - ./docker/mysql/02-app-user.sh:/docker-entrypoint-initdb.d/02-app-user.sh:ro
+      - ./docker/mysql/05-provisioner-user.sh:/docker-entrypoint-initdb.d/05-provisioner-user.sh:ro
     networks: [backend]
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
@@ -112,3 +113,5 @@ volumes:
 secrets:
   mysql_root_password: { file: ./docker/secrets/mysql_root_password.txt }
   mysql_app_password: { file: ./docker/secrets/mysql_app_password.txt }
+  # Prompt 05 (ADR 0008): the provisioning account that creates school databases and their users.
+  mysql_provisioner_password: { file: ./docker/secrets/mysql_provisioner_password.txt }
