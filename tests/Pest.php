@@ -11,3 +11,5 @@ pest()->group('arch')->in('Arch');
 pest()->extend(TestCase::class)->group('feature')->in('Feature');
 pest()->extend(TestCase::class)->group('acceptance')->in('Acceptance');
 pest()->extend(TestCase::class)->group('isolation')->in('Isolation');
+// Prompt 07 (AC6): the role × route permission matrix (tests/Authorization/matrix.php).
+pest()->extend(TestCase::class)->group('authorization')->in('Authorization');

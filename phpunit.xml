@@ -20,6 +20,9 @@
         <testsuite name="Isolation">
             <directory>tests/Isolation</directory>
         </testsuite>
+        <testsuite name="Authorization">
+            <directory>tests/Authorization</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>
