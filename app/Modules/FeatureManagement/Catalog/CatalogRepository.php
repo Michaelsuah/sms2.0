@@ -26,7 +26,9 @@ final class CatalogRepository
 
     public function find(string $key): ?Feature
     {
-        return $this->features()[$key] ?? null;
+        $features = $this->features();
+
+        return array_key_exists($key, $features) ? $features[$key] : null;
     }
 
     /** @return list<string> Keys $key requires: its dependencies (catalog + admin). The parent is handled separately. */

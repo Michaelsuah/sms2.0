@@ -15,11 +15,13 @@ use App\Modules\FeatureManagement\Models\FeatureChangeRequest;
 use App\Modules\FeatureManagement\Models\Plan;
 use App\Modules\FeatureManagement\Models\TenantFeatureStateChange;
 use App\Modules\FeatureManagement\Requests\ChangeRequestService;
+use App\Modules\FeatureManagement\Runtime\FeatureAction;
 use App\Modules\FeatureManagement\Runtime\FeatureState;
 use App\Modules\FeatureManagement\Runtime\RuntimeFeatureGate;
 use App\Support\Audit\TenantAuditEvent;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
 use Tests\Fixtures\FeatureManagement\Features;
 use Tests\Fixtures\FeatureManagement\SampleLoanComponent;
@@ -139,4 +141,35 @@ test('a Livewire request after deactivation is refused even though the page was 
     Features::deactivate($this->admin, $this->school, FeatureState::Inactive);
     Identities::in($this->school, fn () => $page->call('save')->assertNotFound());
     expect(Identities::in($this->school, fn () => SampleModule::count()))->toBe(0);
+});
+
+test('a request can be withdrawn only by the person who made it, not by another user of the same school', function () {
+    $principal = Identities::schoolUser($this->school, [], ['principal' => null]);
+    $admin = Identities::schoolUser($this->school, [], ['school_administrator' => null]);
+
+    Identities::in($this->school, function () use ($principal, $admin) {
+        app(ChangeRequestService::class)->submit($principal, 'library', 'activate', 'We opened a library room');
+        $request = FeatureChangeRequest::query()->sole();
+
+        Livewire::actingAs($admin, 'school')->test(SchoolModules::class)->call('withdraw', $request->id)->assertForbidden();
+        expect($request->refresh()->status)->toBe(ChangeRequestStatus::Open);
+
+        Livewire::actingAs($principal, 'school')->test(SchoolModules::class)->call('withdraw', $request->id)->assertOk();
+        expect($request->refresh()->status)->toBe(ChangeRequestStatus::Withdrawn);
+    });
+});
+
+test('the permission middleware refuses a permission that is not in the catalog (403) before any feature check', function () {
+    $principal = Identities::schoolUser($this->school, [], ['principal' => null]);
+    Route::middleware(['web', 'authz.permission:school,no.such_permission'])->get('/_p08/unknown', fn () => 'ok');
+
+    Identities::in($this->school, function () use ($principal) {
+        $this->actingAs($principal, 'school');
+        $this->get('/_p08/unknown')->assertForbidden();
+    });
+});
+
+test('an unknown feature key is refused for every action, archive export included', function () {
+    Identities::in($this->school, fn () => expect(app(RuntimeFeatureGate::class)->permits('no.such', FeatureAction::ArchiveExport))->toBeFalse()
+        ->and(app(RuntimeFeatureGate::class)->permits('library', FeatureAction::ArchiveExport))->toBeTrue());
 });

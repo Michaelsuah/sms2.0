@@ -9,8 +9,11 @@ use App\Modules\FeatureManagement\Catalog\CatalogRepository;
 use App\Modules\FeatureManagement\Catalog\FeatureCatalog;
 use App\Modules\FeatureManagement\Catalog\ReleaseStatus;
 use App\Modules\FeatureManagement\Models\FeatureDependency;
+use App\Modules\FeatureManagement\Runtime\FeatureState;
 use App\Modules\FeatureManagement\Runtime\FeatureStateCache;
+use App\Modules\FeatureManagement\Runtime\RuntimeFeatureGate;
 use App\Modules\Identity\Models\CentralUser;
+use App\Modules\Tenancy\Models\Tenant;
 use App\Support\Audit\AuditActor;
 use App\Support\Audit\AuditLogger;
 
@@ -26,6 +29,8 @@ final class CatalogAdministration
         private readonly CatalogRepository $catalog,
         private readonly FeatureStateCache $cache,
         private readonly AuditLogger $audit,
+        private readonly UsageGuard $usage,
+        private readonly RuntimeFeatureGate $gate,
     ) {}
 
     public function setReleaseStatus(CentralUser $actor, string $key, ReleaseStatus $status, string $reason): void
@@ -36,6 +41,18 @@ final class CatalogAdministration
             throw new FeatureChangeRefused('The release status of '.$feature->name.' is fixed.');
         }
         $this->requireReason($reason);
+
+        // C-2 / SEC8-S4: taking a released feature back (In development, Retired) would switch it off everywhere at
+        // once. A released base entry is never taken back here (D-49; needs an AfroLandTech decision, Q-110); a
+        // centrally activated one only when no school uses it any more.
+        if ($feature->release_status->isReleased() && ! $status->isReleased()) {
+            if ($feature->activation_class === ActivationClass::Base) {
+                throw new FeatureChangeRefused('A released base record feature cannot be taken back: every active school relies on it (D-49).');
+            }
+            if ($feature->activation_class === ActivationClass::Central) {
+                $this->usage->refuseIfUsed($key, 'Taking it back from release');
+            }
+        }
 
         $before = $feature->release_status;
         $feature->release_status = $status;
@@ -60,6 +77,18 @@ final class CatalogAdministration
         }
         if (FeatureDependency::query()->where('feature_key', $key)->where('requires_key', $requires)->exists()) {
             throw new FeatureChangeRefused('This dependency already exists.');
+        }
+        // C-2 / code review S6: a new requirement that is not Active where the feature is used would switch it off
+        // there without the §8.7.4 safeguards.
+        $cutOff = [];
+        foreach ($this->usage->schoolsUsing($key) as $schoolKey) {
+            $school = Tenant::findByKey($schoolKey);
+            if ($school !== null && $this->gate->stateFor($school, $requires) !== FeatureState::Active) {
+                $cutOff[] = $schoolKey;
+            }
+        }
+        if ($cutOff !== []) {
+            throw new FeatureChangeRefused('These schools use the feature but not what it would require. Activate it for them first:', $cutOff);
         }
 
         $dependency = FeatureDependency::query()->create([

@@ -111,6 +111,10 @@ final class ActivationService
         $this->assertDeactivatable($this->schoolActivated($key), $target);
 
         $id = (string) Str::ulid();
+        // The preview reads inside the school: audited in the platform log, and in the school's own log by the job
+        // (security review SEC8-S2).
+        $this->audit->record('features.impact_preview_requested', null, after: ['feature' => $key, 'target' => $target->value, 'preview_id' => $id],
+            domain: AuditDomain::Platform, tenant: new TenantKey($tenant->key), actor: AuditActor::fromUser($actor));
         dispatch((new BuildImpactPreview($id, $key, $target->value))->forTenant($tenant));
 
         return $id;
@@ -167,15 +171,32 @@ final class ActivationService
     }
 
     /**
-     * Deactivate one feature for many schools (§8.7.2). There is no per-school preview: a school with pending items
-     * is deactivated only when the target is Read-only (every item carried into Read-only, §8.7.4); for an Inactive
-     * target such a school is BLOCKED and must be handled one by one with its preview. Schools with blocking
-     * dependents are refused. Returns school key => "queued" | refusal message.
+     * Bulk step 1 (§8.7.2, §8.7.4, architecture review C-3): one impact preview per school, built inside each school.
      *
      * @param  iterable<Tenant>  $tenants
+     * @return array<string, string> school key => preview ID
+     */
+    public function requestPreviews(CentralUser $actor, iterable $tenants, string $key, FeatureState $target): array
+    {
+        $ids = [];
+        foreach ($tenants as $tenant) {
+            $ids[$tenant->key] = $this->requestPreview($actor, $tenant, $key, $target);
+        }
+
+        return $ids;
+    }
+
+    /**
+     * Bulk step 2: deactivate one feature for many schools, each with its own preview (shown combined to the
+     * administrator). Pending items: with a Read-only target every item is carried into Read-only (§8.7.4); with an
+     * Inactive target a school that has pending items is refused and must be done on its own page, where each item
+     * gets its own decision. Schools with blocking dependents are refused. Returns school key => "queued" | refusal.
+     *
+     * @param  iterable<Tenant>  $tenants
+     * @param  array<string, string>  $previewIds  school key => preview ID from requestPreviews()
      * @return array<string, string>
      */
-    public function deactivateMany(CentralUser $actor, iterable $tenants, string $key, FeatureState $target, string $reason): array
+    public function deactivateMany(CentralUser $actor, iterable $tenants, string $key, FeatureState $target, string $reason, array $previewIds): array
     {
         $this->authority->require($actor);
         $reason = $this->reason($reason);
@@ -185,9 +206,16 @@ final class ActivationService
 
         foreach ($tenants as $tenant) {
             try {
+                $preview = $this->previews->get($tenant->id, (string) ($previewIds[$tenant->key] ?? ''));
+                if ($preview === null || $preview->featureKey !== $key || $preview->target !== $target->value) {
+                    throw new FeatureChangeRefused('No current impact preview for this school. Preview the impact again.');
+                }
+                if ($target === FeatureState::Inactive && $preview->pendingItems !== []) {
+                    throw new FeatureChangeRefused(count($preview->pendingItems).' pending item(s): deactivate this school on its own page, with a decision for each item.');
+                }
                 $this->assertNoBlockingDependents($tenant, $key, $target);
                 $this->assertCurrentStateAllows($tenant, $key, $target, false);
-                $this->queueDeactivation($tenant, $key, $target, $reason, [], $actor->id, null, $batch, $target === FeatureState::ReadOnly, false);
+                $this->queueDeactivation($tenant, $key, $target, $reason, [], $actor->id, $preview->summary(), $batch, $target === FeatureState::ReadOnly, false);
                 $results[$tenant->key] = 'queued';
             } catch (FeatureChangeRefused $refused) {
                 $results[$tenant->key] = $refused->getMessage().($refused->details === [] ? '' : ' '.implode('; ', $refused->details));
@@ -433,7 +461,9 @@ final class ActivationService
 
     /**
      * @param  array<string, array{action?: string, reason?: string}>  $resolutions
-     * @return array<string, array{action: string, reason?: string, label: string}>
+     *                                                                               Persisted centrally, so only the item reference, the action and the administrator's reason: never the module's
+     *                                                                               label (architecture review C-4, D8-1). Labels are shown only in the short-lived preview.
+     * @return array<string, array{action: string, reason?: string}>
      */
     private function validResolutions(ImpactPreview $preview, array $resolutions, FeatureState $target): array
     {
@@ -446,9 +476,9 @@ final class ActivationService
             $why = trim((string) (is_array($resolution) ? ($resolution['reason'] ?? '') : ''));
 
             if ($action === 'cancel' && $why !== '') {
-                $valid[$ref] = ['action' => 'cancel', 'reason' => mb_substr($why, 0, 500), 'label' => $item['label']];
+                $valid[$ref] = ['action' => 'cancel', 'reason' => mb_substr($why, 0, 500)];
             } elseif ($action === 'carry' && $target === FeatureState::ReadOnly) {
-                $valid[$ref] = ['action' => 'carry', 'label' => $item['label']];
+                $valid[$ref] = ['action' => 'carry'];
             } else {
                 $missing[] = $item['label'];
             }
@@ -564,6 +594,7 @@ final class ActivationService
         $this->cache->forgetTenant($tenant->id);
 
         // Notices are queued only after the commit, so the job always finds the history row.
+        /** @var list<string> $notices filled by history() inside the transaction */
         $notices = $this->pendingNotices;
         $this->pendingNotices = [];
         foreach ($notices as $historyId) {

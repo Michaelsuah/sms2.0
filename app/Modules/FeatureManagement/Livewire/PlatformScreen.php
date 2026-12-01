@@ -86,9 +86,12 @@ abstract class PlatformScreen extends Component
         }
 
         try {
-            return CarbonImmutable::createFromFormat('Y-m-d\TH:i', $value, 'UTC') ?: null;
+            $moment = CarbonImmutable::createFromFormat('Y-m-d\TH:i', $value, 'UTC');
         } catch (\Throwable) {
-            throw new FeatureChangeRefused('Enter the date and time as shown (UTC).');
+            $moment = false;
         }
+
+        // Never "now" by accident (security review nit): an unreadable date is refused.
+        return $moment instanceof CarbonImmutable ? $moment : throw new FeatureChangeRefused('Enter the date and time as shown (UTC).');
     }
 }

@@ -86,16 +86,19 @@ test('S7: a scheduled deactivation to Inactive carries items that appeared since
         ->and(Identities::in($this->school, fn () => SampleModule::db()->table(SampleModule::TABLE)->where('id', $late)->value('status')))->toBe('pending');
 });
 
-test('S7: bulk deactivation to Inactive blocks a school with pending items (recorded) and changes the others', function () {
+test('S7/C-3: bulk deactivation needs a preview per school; to Inactive a school with pending items is refused, the others change', function () {
     $clean = Features::sampleSchool('fixes-clean');
     Features::activate($this->admin, $this->school);
     Features::activate($this->admin, $clean);
     Identities::in($this->school, fn () => SampleModule::add('Pending', 'pending'));
 
-    $this->service->deactivateMany($this->admin, [$this->school, $clean], 'library', FeatureState::Inactive, 'Programme ended');
+    $previews = $this->service->requestPreviews($this->admin, [$this->school, $clean], 'library', FeatureState::Inactive);
+    $results = $this->service->deactivateMany($this->admin, [$this->school, $clean], 'library', FeatureState::Inactive, 'Programme ended', $previews);
+    expect($results[$this->school->key])->toContain('1 pending item(s)')
+        ->and(fn () => $this->service->deactivateMany($this->admin, [$clean], 'library', FeatureState::Inactive, 'No preview', []))->not->toThrow(FeatureChangeRefused::class);
 
     expect(libraryState($this))->toBe(FeatureState::Active)
-        ->and(TenantFeatureStateChange::query()->where('tenant_id', $this->school->id)->where('event', 'blocked')->count())->toBe(1)
+        ->and(TenantFeatureStateChange::query()->where('tenant_id', $this->school->id)->whereIn('event', ['blocked'])->orWhere(fn ($q) => $q->where('tenant_id', $this->school->id)->where('to_state', 'inactive'))->count())->toBe(0)
         ->and(app(RuntimeFeatureGate::class)->stateFor($clean, 'library'))->toBe(FeatureState::Inactive);
 });
 
@@ -136,7 +139,7 @@ test('S4: a duplicate ApplyDeactivation does nothing; a failing cancellation is 
         ['failing:1' => ['action' => 'cancel', 'reason' => 'Closed']]))->toThrow(RuntimeException::class, 'module unavailable');
 
     expect(app(RuntimeFeatureGate::class)->stateFor($other, 'library'))->toBe(FeatureState::Active)
-        ->and(TenantFeatureStateChange::query()->where('tenant_id', $other->id)->where('event', 'blocked')->sole()->reason)->toContain('cancelling "Failing item" failed');
+        ->and(TenantFeatureStateChange::query()->where('tenant_id', $other->id)->where('event', 'blocked')->sole()->reason)->toContain('cancelling failing:1 failed');
 });
 
 test('N6: a preview built for Read-only cannot confirm a deactivation to Inactive', function () {

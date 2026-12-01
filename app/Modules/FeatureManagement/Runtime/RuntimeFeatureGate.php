@@ -44,14 +44,15 @@ final class RuntimeFeatureGate implements FeatureGate
             return true;
         }
 
-        $tenantId = $this->context->tenantId();
-        if ($tenantId !== null) {
-            return $this->stateForTenantId($tenantId, $featureKey)->permits($action);
-        }
-
+        // Unknown keys are refused for every action, archive export included (architecture review R-2).
         $feature = $this->catalog->find($featureKey);
         if ($feature === null) {
             return false;
+        }
+
+        $tenantId = $this->context->tenantId();
+        if ($tenantId !== null) {
+            return $this->stateForTenantId($tenantId, $featureKey)->permits($action);
         }
 
         return ($feature->activation_class === ActivationClass::Platform

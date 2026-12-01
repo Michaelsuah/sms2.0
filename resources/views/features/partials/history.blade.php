@@ -15,7 +15,7 @@
             <td class="p-2">{{ $h->actor_display }}</td>
             <td class="p-2">{{ $h->notice_summary ?? $h->reason }}
                 @if ($h->impact) <span class="block text-xs">Pending items: {{ $h->impact['pending_items'] ?? 0 }}; users affected: {{ $h->impact['affected_users'] ?? '—' }}</span> @endif
-                @if ($h->resolutions) <span class="block text-xs">@foreach ($h->resolutions as $res) {{ $res['label'] ?? '' }}: {{ $res['action'] ?? '' }}@if (! $loop->last); @endif @endforeach</span> @endif
+                @if ($h->resolutions) <span class="block text-xs">@foreach ($h->resolutions as $ref => $res) {{ $ref }}: {{ $res['action'] ?? '' }}@if (! $loop->last); @endif @endforeach</span> @endif
             </td>
         </tr>
     @empty

@@ -8,6 +8,9 @@ use App\Modules\FeatureManagement\Runtime\FeatureState;
 use App\Modules\Tenancy\Jobs\TenantAware;
 use App\Modules\Tenancy\Jobs\TenantAwareJob;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Support\Audit\AuditActor;
+use App\Support\Audit\AuditDomain;
+use App\Support\Audit\AuditLogger;
 use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -32,8 +35,12 @@ final class BuildImpactPreview implements ShouldQueue, TenantAwareJob
         public readonly string $target,
     ) {}
 
-    public function handle(ImpactAnalyzer $analyzer, PendingItemsRegistry $registry, PreviewStore $store): void
+    public function handle(ImpactAnalyzer $analyzer, PendingItemsRegistry $registry, PreviewStore $store, AuditLogger $audit): void
     {
+        // The school can see that AfroLandTech looked at its pending work and user counts (SEC8-S2, §9.2.1 "audited").
+        $audit->record('features.impact_preview_built', null, after: ['feature' => $this->featureKey, 'target' => $this->target, 'preview_id' => $this->previewId],
+            domain: AuditDomain::School, actor: AuditActor::system('AfroLandTech feature management'));
+
         $tenant = Tenant::query()->findOrFail($this->tenantId);
         $features = $analyzer->stoppingWith($this->featureKey);
 

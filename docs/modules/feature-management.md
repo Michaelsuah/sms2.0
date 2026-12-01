@@ -70,7 +70,7 @@ Class: B = base school record set (always active for an active school, D-49); C 
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | `platform.tenancy` | Tenant & School Management | module | — | P | platform | `platform.geography` | No | — | In development | 6 | §29.A.1, §9.3, §9.10 |
 | `platform.geography` | Global Registries & Codes | module | — | P | platform | — | No | — | In development | 1 | §29.A.1, §8.5 |
-| `platform.features` | Feature Management | module | — | P | platform | `platform.tenancy` | No | — | Pilot | 3 | §29.A.1, §8.7 |
+| `platform.features` | Feature Management | module | — | P | platform | — | No | — | Pilot | 3 | §29.A.1, §8.7 |
 | `platform.billing` | Subscription Billing & Mobile Money | module | — | P | platform | `platform.learner_identity` | No | — | In development | 7 | §29.A.1, §13 |
 | `platform.billing.automated_mobile_money` | Automated mobile money confirmation | capability | `platform.billing` | P | platform | — | No | EV-09 | In development | 0 | §13.4, §33.5, D-33 |
 | `platform.sms` | SMS Credit Allocation | module | — | P | platform | — | No | — | In development | 2 | §29.A.1, §12.5, D-29, D-31 |

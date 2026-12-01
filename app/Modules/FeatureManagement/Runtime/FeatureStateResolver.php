@@ -99,8 +99,10 @@ final class FeatureStateResolver
             return false;
         }
 
+        // A production gate stays closed in EVERY environment except local development and tests, so a host named
+        // "staging", "prod" or "pilot" can never open it by accident (security review SEC8-S1).
         return $feature->production_gate === null
-            || ! app()->environment('production')
+            || app()->environment(['local', 'testing'])
             || in_array($feature->production_gate, (array) config('alt.features.closed_external_gates'), true);
     }
 

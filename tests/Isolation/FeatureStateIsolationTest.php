@@ -3,9 +3,13 @@
 declare(strict_types=1);
 
 use App\Modules\FeatureManagement\Activation\ActivationService;
+use App\Modules\FeatureManagement\Activation\EntitlementService;
 use App\Modules\FeatureManagement\Activation\FeatureChangeRefused;
+use App\Modules\FeatureManagement\Livewire\SchoolFeatures;
 use App\Modules\FeatureManagement\Livewire\SchoolModules;
 use App\Modules\FeatureManagement\Models\FeatureChangeRequest;
+use App\Modules\FeatureManagement\Models\OverrideEffect;
+use App\Modules\FeatureManagement\Models\TenantFeatureOverride;
 use App\Modules\FeatureManagement\Models\TenantFeatureState;
 use App\Modules\FeatureManagement\Preview\PreviewStore;
 use App\Modules\FeatureManagement\Runtime\FeatureAction;
@@ -13,6 +17,7 @@ use App\Modules\FeatureManagement\Runtime\FeatureState;
 use App\Modules\FeatureManagement\Runtime\FeatureStateCache;
 use App\Modules\FeatureManagement\Runtime\RuntimeFeatureGate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Tests\Fixtures\FeatureManagement\Features;
 use Tests\Fixtures\FeatureManagement\SampleLoanJob;
@@ -108,4 +113,21 @@ test('isolation: the routes of a module active in A answer 404 in B', function (
 
     Identities::in($this->a, fn () => $this->getJson('/_p08/loans')->assertOk());
     Identities::in($this->b, fn () => $this->getJson('/_p08/loans')->assertNotFound());
+});
+
+test('isolation: an override of A cannot be revoked from B\'s school page (no IDOR through the ID)', function () {
+    app(EntitlementService::class)->override($this->admin, $this->a, 'library', OverrideEffect::Grant, 'Agreement A');
+    $overrideA = TenantFeatureOverride::query()->where('tenant_id', $this->a->id)->sole();
+
+    Livewire::actingAs($this->admin, 'platform')->test(SchoolFeatures::class, ['school' => $this->b->key])
+        ->set('revokeReason', 'Trying another school')->call('revokeOverride', $overrideA->id)->assertNotFound();
+
+    expect($overrideA->refresh()->revoked_at)->toBeNull();
+});
+
+test('isolation: the locked school and preview of a school page cannot be pointed at another school', function () {
+    $page = Livewire::actingAs($this->admin, 'platform')->test(SchoolFeatures::class, ['school' => $this->a->key]);
+
+    expect(fn () => $page->set('school', $this->b->key))->toThrow(CannotUpdateLockedPropertyException::class)
+        ->and(fn () => $page->set('previewId', 'forged'))->toThrow(CannotUpdateLockedPropertyException::class);
 });

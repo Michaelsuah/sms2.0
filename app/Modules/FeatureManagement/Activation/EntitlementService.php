@@ -32,6 +32,7 @@ final class EntitlementService
         private readonly CatalogRepository $catalog,
         private readonly FeatureStateCache $cache,
         private readonly AuditLogger $audit,
+        private readonly UsageGuard $usage,
     ) {}
 
     public function createPlan(CentralUser $actor, string $key, string $name, ?string $description = null): Plan
@@ -69,6 +70,10 @@ final class EntitlementService
         }
 
         $before = $plan->featureKeys();
+        $onPlan = Tenant::query()->where('plan_ref', $plan->key)->pluck('id')->all();
+        foreach (array_diff($before, $featureKeys) as $removed) {
+            $this->usage->refuseIfUsed($removed, 'Removing it from the plan', $onPlan, withoutGrant: true);
+        }
         $plan->getConnection()->transaction(function () use ($plan, $featureKeys, $actor) {
             PlanFeature::query()->where('plan_id', $plan->id)->whereNotIn('feature_key', $featureKeys)->delete();
             foreach ($featureKeys as $key) {
@@ -85,6 +90,13 @@ final class EntitlementService
     {
         $this->authority->require($actor, PlatformAuthority::PLANS);
         $this->requireReason($reason);
+        if (! $active) {
+            $onPlan = Tenant::query()->where('plan_ref', $plan->key)->pluck('id')->all();
+            foreach ($plan->featureKeys() as $key) {
+                $this->usage->refuseIfUsed($key, 'Making the plan not active', $onPlan, withoutGrant: true);
+            }
+        }
+
         $before = $plan->is_active;
         $plan->is_active = $active;
         $plan->save();
@@ -99,6 +111,13 @@ final class EntitlementService
         $this->requireReason($reason);
         if ($planKey !== null && ! Plan::query()->where('key', $planKey)->exists()) {
             throw new FeatureChangeRefused('Unknown plan.');
+        }
+
+        // Features the school uses that only its current plan entitles it to must be in the new plan (C-2).
+        $current = $tenant->plan_ref === null ? null : Plan::query()->where('key', $tenant->plan_ref)->where('is_active', true)->first();
+        $next = $planKey === null ? [] : (Plan::query()->where('key', $planKey)->first()?->featureKeys() ?? []);
+        foreach (array_diff($current?->featureKeys() ?? [], $next) as $lost) {
+            $this->usage->refuseIfUsed($lost, 'Changing the plan', [$tenant->id], withoutGrant: true);
         }
 
         $before = $tenant->plan_ref;
@@ -120,6 +139,9 @@ final class EntitlementService
         }
         if ($endsAt !== null && $endsAt->lessThanOrEqualTo(CarbonImmutable::now())) {
             throw new FeatureChangeRefused('The end date must be in the future.');
+        }
+        if ($effect === OverrideEffect::Withhold) {
+            $this->usage->refuseIfUsed($featureKey, 'Withholding it', [$tenant->id]);
         }
 
         $override = TenantFeatureOverride::query()->create([

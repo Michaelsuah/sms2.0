@@ -9,6 +9,7 @@ use App\Modules\FeatureManagement\Activation\FeatureChangeRefused;
 use App\Modules\FeatureManagement\Catalog\ReleaseStatus;
 use App\Modules\FeatureManagement\Models\FeatureDependency;
 use App\Modules\FeatureManagement\Models\OverrideEffect;
+use App\Modules\FeatureManagement\Models\TenantFeatureOverride;
 use App\Modules\FeatureManagement\Models\TenantFeatureState;
 use App\Modules\FeatureManagement\Models\TenantFeatureStateChange;
 use App\Modules\FeatureManagement\Runtime\FeatureState;
@@ -144,18 +145,49 @@ test('Feature Management itself and platform services cannot be activated per sc
 });
 
 test('the cache is invalidated on every change: state, override, release status, plan', function () {
-    app(EntitlementService::class)->override($this->admin, $this->school, 'library', OverrideEffect::Grant, 'Agreement');
     expect(stateOf($this, 'library'))->toBe(FeatureState::Inactive); // cached now
+    app(EntitlementService::class)->override($this->admin, $this->school, 'library', OverrideEffect::Grant, 'Agreement');
     $this->service->activate($this->admin, $this->school, 'library', 'Go live now');
     expect(stateOf($this, 'library'))->toBe(FeatureState::Active);
 
-    app(CatalogAdministration::class)->setReleaseStatus($this->admin, 'library', ReleaseStatus::InDevelopment, 'Pulled back for fixes');
-    expect(stateOf($this, 'library'))->toBe(FeatureState::Inactive);
-    app(CatalogAdministration::class)->setReleaseStatus($this->admin, 'library', ReleaseStatus::Pilot, 'Fixed');
+    // A catalog-wide change (release status) invalidates every school: a platform service becomes usable at once.
+    expect(stateOf($this, 'platform.devices'))->toBe(FeatureState::Inactive);
+    app(CatalogAdministration::class)->setReleaseStatus($this->admin, 'platform.devices', ReleaseStatus::Pilot, 'Device console ready');
+    expect(stateOf($this, 'platform.devices'))->toBe(FeatureState::Active);
+
+    // A plan change of the school is seen at once (the override is revoked, the plan entitles).
+    Features::planWith($this->school, 'library');
+    app(EntitlementService::class)->revokeOverride($this->admin, TenantFeatureOverride::query()->sole(), 'Now on a plan');
     expect(stateOf($this, 'library'))->toBe(FeatureState::Active);
 
-    app(EntitlementService::class)->override($this->admin, $this->school, 'library', OverrideEffect::Withhold, 'Withheld');
+    Features::deactivate($this->admin, $this->school, FeatureState::Inactive);
     expect(stateOf($this, 'library'))->toBe(FeatureState::Inactive);
+});
+
+test('C-2: changes that would cut off a school that uses a feature are refused until it is deactivated per school', function () {
+    Features::activate($this->admin, $this->school);
+    $plan = app(EntitlementService::class)->createPlan($this->admin, 'with-library', 'With library');
+    app(EntitlementService::class)->setPlanFeatures($this->admin, $plan, ['library'], 'Bundle');
+    app(EntitlementService::class)->assignPlan($this->admin, $this->school, 'with-library', 'Moves to a plan');
+    app(EntitlementService::class)->revokeOverride($this->admin, TenantFeatureOverride::query()->sole(), 'The plan entitles now');
+
+    $refused = fn (Closure $change) => expect($change)->toThrow(FeatureChangeRefused::class);
+    $refused(fn () => app(CatalogAdministration::class)->setReleaseStatus($this->admin, 'library', ReleaseStatus::InDevelopment, 'Pull back'));
+    $refused(fn () => app(EntitlementService::class)->override($this->admin, $this->school->refresh(), 'library', OverrideEffect::Withhold, 'Withhold it'));
+    $refused(fn () => app(EntitlementService::class)->setPlanFeatures($this->admin, $plan, [], 'Empty the plan'));
+    $refused(fn () => app(EntitlementService::class)->setPlanActive($this->admin, $plan, false, 'Retire the plan'));
+    $refused(fn () => app(EntitlementService::class)->assignPlan($this->admin, $this->school->refresh(), null, 'Remove the plan'));
+    $refused(fn () => app(CatalogAdministration::class)->addDependency($this->admin, 'library', 'communication', 'Needs the notice board'));
+    // A released base entry is never taken back (D-49).
+    Features::release(ReleaseStatus::Pilot, 'dashboard');
+    $refused(fn () => app(CatalogAdministration::class)->setReleaseStatus($this->admin, 'dashboard', ReleaseStatus::Retired, 'Retire the dashboard'));
+
+    expect(stateOf($this, 'library'))->toBe(FeatureState::Active);
+
+    // After a proper per-school deactivation the plan can change.
+    Features::deactivate($this->admin, $this->school, FeatureState::Inactive);
+    app(EntitlementService::class)->assignPlan($this->admin, $this->school->refresh(), null, 'Remove the plan');
+    expect($this->school->refresh()->plan_ref)->toBeNull();
 });
 
 test('the cached snapshot is reused within its validity and recomputed when an override ends', function () {
@@ -200,7 +232,8 @@ test('bulk activation checks each school on its own (selected schools and all sc
     $onPlan = Tenant::query()->where('plan_ref', $plan->key)->get();
     expect($onPlan->pluck('key')->all())->toBe([$entitled->key]);
 
-    $results = $this->service->deactivateMany($this->admin, $onPlan, 'library', FeatureState::ReadOnly, 'Term ended');
+    $previews = $this->service->requestPreviews($this->admin, $onPlan, 'library', FeatureState::ReadOnly);
+    $results = $this->service->deactivateMany($this->admin, $onPlan, 'library', FeatureState::ReadOnly, 'Term ended', $previews);
     expect($results)->toBe([$entitled->key => 'queued'])
         ->and(app(RuntimeFeatureGate::class)->stateFor($entitled, 'library'))->toBe(FeatureState::ReadOnly)
         ->and(TenantFeatureStateChange::query()->where('tenant_id', $entitled->id)->where('event', 'changed')->whereNotNull('batch_id')->count())->toBe(2);

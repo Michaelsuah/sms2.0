@@ -83,7 +83,13 @@ test('AC2 condition 2: without entitlement (no plan, override revoked) the reque
     Features::planWith($this->school, 'library');
     expect(sampleAllows($this, $this->librarian))->toBeTrue();
 
-    app(EntitlementService::class)->override($this->admin, $this->school->refresh(), 'library', OverrideEffect::Withhold, 'Withheld by AfroLandTech');
+    // A withhold override always wins over the plan (Entitlements); it is not applied while the school uses the
+    // feature (architecture review C-2), so the rule is checked directly here.
+    TenantFeatureOverride::query()->create([
+        'tenant_id' => $this->school->id, 'feature_key' => 'library', 'effect' => OverrideEffect::Withhold, 'reason' => 'Withheld by AfroLandTech',
+        'starts_at' => CarbonImmutable::now()->subMinute(), 'approved_by' => $this->admin->id,
+    ]);
+    Features::changed();
     expect(sampleAllows($this, $this->librarian))->toBeFalse();
 });
 

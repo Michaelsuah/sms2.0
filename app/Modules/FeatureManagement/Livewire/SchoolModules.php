@@ -58,6 +58,7 @@ final class SchoolModules extends Component
 
     public function submit(): void
     {
+        $this->requireWritable();
         $this->notice = null;
         try {
             app(ChangeRequestService::class)->submit($this->user(), $this->featureKey, $this->change, $this->reason);
@@ -73,6 +74,7 @@ final class SchoolModules extends Component
 
     public function withdraw(string $id): void
     {
+        $this->requireWritable();
         $request = FeatureChangeRequest::query()->where('tenant_id', app(TenantContext::class)->requireTenantId())->findOrFail($id);
         try {
             app(ChangeRequestService::class)->withdraw($this->user(), $request);

@@ -36,7 +36,7 @@ final class ApplyDeactivation implements ShouldQueue, TenantAwareJob
     public int $tries = 1;
 
     /**
-     * @param  array<string, array{action?: string, reason?: string, label?: string}>  $resolutions
+     * @param  array<string, array{action?: string, reason?: string}>  $resolutions
      * @param  array<string, mixed>|null  $impact
      */
     public function __construct(
@@ -74,14 +74,14 @@ final class ApplyDeactivation implements ShouldQueue, TenantAwareJob
             if ($this->carryAll && $target === FeatureState::ReadOnly) {
                 continue;
             }
-            $unresolved[$ref] = $entry['item']->label;
+            $unresolved[] = $ref;
         }
 
         $outcome = [];
         if ($unresolved !== []) {
             if (! $this->fallbackToReadOnly) {
                 $service->recordBlocked($tenant, $this->featureKey,
-                    'Not deactivated: '.count($unresolved).' pending item(s) have no decision (completed, cancelled with a reason, or carried into Read-only): '.implode('; ', $unresolved),
+                    'Not deactivated: '.count($unresolved).' pending item(s) have no decision (completed, cancelled with a reason, or carried into Read-only): '.implode(', ', $unresolved),
                     $this->actorId, $this->impact);
 
                 return;
@@ -89,8 +89,8 @@ final class ApplyDeactivation implements ShouldQueue, TenantAwareJob
 
             // A scheduled run never drops work: undecided items are carried, so the target becomes Read-only.
             $target = FeatureState::ReadOnly;
-            foreach ($unresolved as $ref => $label) {
-                $outcome[$ref] = ['action' => 'carried', 'label' => $label, 'note' => 'New since scheduling; carried into Read-only'];
+            foreach ($unresolved as $ref) {
+                $outcome[$ref] = ['action' => 'carried', 'note' => 'New since scheduling; carried into Read-only'];
             }
         }
 
@@ -113,22 +113,22 @@ final class ApplyDeactivation implements ShouldQueue, TenantAwareJob
                 } catch (Throwable $e) {
                     // Never a silent partial change (code review S4): record what was already cancelled; the state
                     // stays as it was and the administrator decides again.
-                    $service->recordBlocked($tenant, $this->featureKey, 'Not deactivated: cancelling "'.$entry['item']->label.'" failed'
-                        .($cancelled === [] ? '.' : '. Already cancelled: '.implode('; ', $cancelled).'.'), $this->actorId, $this->impact);
+                    $service->recordBlocked($tenant, $this->featureKey, 'Not deactivated: cancelling '.$ref.' failed'
+                        .($cancelled === [] ? '.' : '. Already cancelled: '.implode(', ', $cancelled).'.'), $this->actorId, $this->impact);
 
                     throw $e;
                 }
-                $cancelled[] = $entry['item']->label;
-                $outcome[$ref] = ['action' => 'cancelled', 'reason' => (string) ($decision['reason'] ?? $this->reason), 'label' => $entry['item']->label];
+                $cancelled[] = $ref;
+                $outcome[$ref] = ['action' => 'cancelled', 'reason' => (string) ($decision['reason'] ?? $this->reason)];
             } else {
-                $outcome[$ref] = ['action' => 'carried', 'label' => $entry['item']->label];
+                $outcome[$ref] = ['action' => 'carried'];
             }
         }
 
         // Items in the administrator's decisions that are no longer pending were completed in the school.
         foreach ($this->resolutions as $ref => $decision) {
             if (! isset($items[$ref])) {
-                $outcome[$ref] = ['action' => 'completed', 'label' => (string) ($decision['label'] ?? $ref)];
+                $outcome[$ref] = ['action' => 'completed'];
             }
         }
 
