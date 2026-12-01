@@ -1,3 +1,3 @@
 @if ($notice)
-    <div role="status" class="mb-4 rounded-md border-2 border-green-800 bg-white p-3 text-base"><span class="font-semibold">Done:</span> {{ $notice }}</div>
+    <x-alt.alert type="success" title="Done" class="mb-4">{{ $notice }}</x-alt.alert>
 @endif

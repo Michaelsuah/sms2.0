@@ -2,11 +2,14 @@
 
 namespace App\Providers;
 
+use App\Http\Controllers\Dev\ComponentGalleryController;
+use App\Livewire\Ui\Gallery\DemoTable;
 use App\View\Shell\ShellComposer;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -33,5 +36,9 @@ class AppServiceProvider extends ServiceProvider
         View::composer('components.alt.layout.app', ShellComposer::class);
         Paginator::defaultView('components.alt.pagination');
         Paginator::defaultSimpleView('components.alt.pagination');
+
+        if (ComponentGalleryController::enabled()) {
+            Livewire::component('ui.gallery.demo-table', DemoTable::class);
+        }
     }
 }

@@ -1,4 +1,5 @@
 @extends('errors.layout')
+@section('icon', 'triangle-alert')
 @section('title', 'Something went wrong')
 @section('message')
     <p>We could not finish what you asked for. Nothing you entered was shared.</p>

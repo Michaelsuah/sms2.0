@@ -5,6 +5,7 @@
         @foreach ($items as $i => [$label, $url])
             <li class="flex items-center gap-1">
                 @if ($i > 0)<x-alt.icon name="chevron-right" size="1em" />@endif
+                @php($url = \App\View\SafeUrl::href($url))
                 @if ($url && ! $loop->last)
                     <a href="{{ $url }}" class="alt-link font-medium">{{ $label }}</a>
                 @else

@@ -1,5 +1,6 @@
 {{-- Summary statistic (§30.2 "summary cards and key statistics"). The value is pre-formatted text from a service. --}}
 @props(['label', 'value', 'icon' => null, 'hint' => null, 'href' => null])
+@php($href = \App\View\SafeUrl::href($href))
 <div {{ $attributes->merge(['class' => 'relative flex items-start gap-3 rounded-card border border-line bg-surface p-4 shadow-card']) }}>
     @if ($icon)
         <span class="flex size-10 shrink-0 items-center justify-center rounded-control bg-brand-50 text-brand-700"><x-alt.icon :name="$icon" size="1.5rem" /></span>

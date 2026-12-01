@@ -11,7 +11,8 @@
 
 export const TOAST_TYPES = ['success', 'info', 'warning', 'error'];
 
-const DURATION = { success: 5000, info: 6000, warning: 8000, error: 10000 };
+// Errors stay until dismissed (code review N5, WCAG 2.2.1): a problem message must not vanish before it is read.
+const DURATION = { success: 5000, info: 6000, warning: 10000, error: null };
 const MAX_VISIBLE = 4;
 
 export function normaliseToast(detail) {
@@ -44,6 +45,7 @@ export function altToasts(initial = []) {
         },
 
         start(toast) {
+            if (DURATION[toast.type] === null) return;
             this.timers[toast.id] = setTimeout(() => this.dismiss(toast.id), DURATION[toast.type]);
         },
 

@@ -6,6 +6,7 @@ namespace App\Livewire\Ui;
 
 use App\Livewire\Ui\Table\BulkAction;
 use App\Livewire\Ui\Table\Column;
+use App\Livewire\Ui\Table\EnforcesTableAuthorization;
 use App\Livewire\Ui\Table\Filter;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -19,17 +20,21 @@ use Livewire\WithPagination;
  *
  * Rules for subclasses:
  * - rows() returns display-ready rows (each an array with 'id' and one value per column key) from a TENANT-SCOPED
- *   service, never a query written in the view (tests/Arch/NoDatabaseInViewsTest.php). Apply $this->search, the
+ *   service, never a query written in the view (tests/Arch/ViewsAndComponentsTest.php). Apply $this->search, the
  *   validated sort ($this->sortColumn(), $this->sortDirection) and $this->activeFilters() there.
- * - The component authorizes in mount() like every Livewire component (AuthorizesComponent / FeatureGatedComponent).
+ * - authorizeTable() (abstract) runs on mount AND every later request (EnforcesTableAuthorization, SEC9-02): check the
+ *   permission, domain and scope there. A feature-gated table also uses FeatureGatedComponent.
  * - Bulk actions fail closed: authorizeBulk() refuses unless the subclass overrides it, and handleBulk() must re-scope
- *   the selected ids through its own scoped query, because $selected comes from the browser.
+ *   the selected ids through its own scoped query, because $selected comes from the browser. A bulk action is a write:
+ *   it needs the feature to be writable (requireWritable() of FeatureGatedComponent, SEC9-03); a table without a
+ *   feature refuses bulk actions unless bulkWithoutFeature() says otherwise.
  * - The search text is never written to the URL (§24 "never place personal data in URLs": it may be a learner's name).
  *
  * @phpstan-type Row array<string, mixed>
  */
 abstract class DataTable extends Component
 {
+    use EnforcesTableAuthorization;
     use Toasts;
     use WithPagination;
 
@@ -41,13 +46,19 @@ abstract class DataTable extends Component
 
     public string $sortDirection = 'asc';
 
-    /** @var array<string, string> */
+    /** Phone sort control ("key:asc" / "key:desc"); validated against the sortable columns like the headers. */
+    public string $sortChoice = '';
+
+    /** @var array<string, mixed> browser input: only declared filters and options are ever used (activeFilters) */
     public array $filters = [];
 
-    /** @var list<string> */
+    /** @var array<int, mixed> browser input: ids are re-scoped by the subclass before any action (handleBulk) */
     public array $selected = [];
 
     public int $perPage = 15;
+
+    /** True when the current user may use this table at all (permission, domain, scope). Runs on every request. */
+    abstract protected function authorizeTable(): bool;
 
     /** @return list<Column> */
     abstract protected function columns(): array;
@@ -77,6 +88,15 @@ abstract class DataTable extends Component
     protected function emptyState(): array
     {
         return ['title' => 'Nothing here yet', 'description' => null, 'action' => null];
+    }
+
+    /**
+     * Only for tables that belong to no feature (the developer gallery). Every module table is feature-gated, and its
+     * bulk actions then require the feature to be writable (Active, §8.7.4).
+     */
+    protected function bulkWithoutFeature(): bool
+    {
+        return false;
     }
 
     /** Refuses every bulk action unless the subclass authorizes it on the server (fail closed). */
@@ -124,6 +144,22 @@ abstract class DataTable extends Component
 
         $this->sortDirection = $this->sortBy === $key && $this->sortDirection === 'asc' ? 'desc' : 'asc';
         $this->sortBy = $key;
+        $this->sortChoice = $key.':'.$this->sortDirection;
+        $this->resetPage();
+    }
+
+    public function updatedSortChoice(): void
+    {
+        [$key, $direction] = array_pad(explode(':', $this->sortChoice, 2), 2, 'asc');
+        if (! in_array($key, $this->sortableKeys(), true)) {
+            $this->sortBy = null;
+            $this->sortChoice = '';
+
+            return;
+        }
+
+        $this->sortBy = $key;
+        $this->sortDirection = $direction === 'desc' ? 'desc' : 'asc';
         $this->resetPage();
     }
 
@@ -159,6 +195,13 @@ abstract class DataTable extends Component
             $this->toast('warning', 'Select at least one '.$this->recordName().' first.');
 
             return;
+        }
+
+        // A bulk action changes data: the feature must permit writing (Read-only refuses), SEC9-03.
+        if (method_exists($this, 'requireWritable')) {
+            $this->requireWritable();
+        } elseif (! $this->bulkWithoutFeature()) {
+            throw new AuthorizationException('This action is not available.');
         }
 
         $this->authorizeBulk($action);

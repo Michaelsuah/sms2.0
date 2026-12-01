@@ -128,3 +128,46 @@ if (window.Alpine) {
 } else {
     document.addEventListener('alpine:init', () => registerAltUi(window.Alpine));
 }
+
+// Failed Livewire requests (Prompt 04 SEC-09, Prompt 09): instead of Livewire's error dialog (which shows the error
+// page in a frame), show a plain-language toast. Server errors keep the reference number from the friendly page,
+// so support can find the details in the log. Nothing technical is ever shown.
+const REFERENCE = /ERR-[2-9A-HJKMNP-Z]{10}/;
+
+export function messageForFailure(status, body = '') {
+    if (status === 403) return { title: 'Not allowed', message: 'You do not have permission to do this. Nothing was changed.' };
+    if (status === 404) return { title: 'Not found', message: 'This is not available. It may have been removed or switched off.' };
+    if (status === 419) return { title: 'Page expired', message: 'For your security the page expired. Reload the page and try again.' };
+    if (status === 429) return { title: 'Too many attempts', message: 'Please wait a few minutes, then try again.' };
+    if (status === 503) return { title: 'Temporarily unavailable', message: 'AfroLandTech SMS is being updated. Please try again shortly.' };
+    const reference = typeof body === 'string' ? body.match(REFERENCE)?.[0] : null;
+
+    return {
+        title: 'Something went wrong',
+        message: reference ? `Please try again. If it keeps happening, give support this reference number: ${reference}` : 'Please try again in a few minutes.',
+    };
+}
+
+function toastFailure(status, body) {
+    const { title, message } = messageForFailure(status, body);
+    window.dispatchEvent(new CustomEvent('alt-toast', { detail: { type: 'error', title, message } }));
+}
+
+document.addEventListener('livewire:init', () => {
+    const Livewire = window.Livewire;
+    if (typeof Livewire?.interceptRequest === 'function') {
+        Livewire.interceptRequest(({ onError }) => {
+            onError(({ response, body, preventDefault }) => {
+                preventDefault();
+                toastFailure(response?.status ?? 500, body);
+            });
+        });
+    } else {
+        Livewire?.hook?.('request', ({ fail }) => {
+            fail(({ status, content, preventDefault }) => {
+                preventDefault();
+                toastFailure(status, content);
+            });
+        });
+    }
+});

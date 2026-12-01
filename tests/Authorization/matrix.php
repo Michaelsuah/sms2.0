@@ -39,6 +39,8 @@ return [
     'GET up' => ['*' => 200],
     'default-livewire.update' => ['*' => 404],
     'files.download' => ['*' => 403],
+    // Prompt 09 component gallery: registered in local and testing only (fictional data, no sign-in); absent elsewhere.
+    'dev.components' => ['*' => 200],
     'governance.confirm' => ['guest' => 302, 'platform' => 403, 'governance' => 200, 'school' => 403, 'student' => 403, 'parent' => 403],
     'governance.home' => ['guest' => 302, 'platform' => 403, 'governance' => 200, 'school' => 403, 'student' => 403, 'parent' => 403],
     'governance.identity.administer' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],

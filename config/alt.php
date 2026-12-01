@@ -227,9 +227,9 @@ return [
         'segment_size_unicode' => 70,
     ],
 
-
     // Prompt 09 (§30, ADR 0012). Dashboard placeholder widgets ("Coming in Prompt NN") are a developer aid: shown only
-    // when this is on, which by default is the local environment only. Never enable it where users sign in.
+    // when this is on AND the environment is local or testing (WidgetVisibility::placeholdersEnabled); it has no effect
+    // anywhere else. Default: on in local only.
     'ui' => [
         'dev_placeholders' => (bool) env('ALT_UI_DEV_PLACEHOLDERS', env('APP_ENV') === 'local'),
     ],

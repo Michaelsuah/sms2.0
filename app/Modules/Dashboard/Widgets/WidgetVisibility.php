@@ -51,9 +51,10 @@ final class WidgetVisibility
         return $this->scopeCovers($user, $widget->scope, $on ?? CarbonImmutable::now('UTC'));
     }
 
+    /** Developer-only: the flag works in the local and testing environments only, whatever it is set to (SEC9-07). */
     public static function placeholdersEnabled(): bool
     {
-        return (bool) config('alt.ui.dev_placeholders', false);
+        return app()->environment(['local', 'testing']) && (bool) config('alt.ui.dev_placeholders', false);
     }
 
     private function scopeCovers(Identity $user, WidgetScope $scope, CarbonImmutable $on): bool

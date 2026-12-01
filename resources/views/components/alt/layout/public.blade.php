@@ -1,14 +1,14 @@
 {{-- Public pages (central public website, school websites, verification pages; Prompt 33). CSS only: no Livewire and
      no Alpine, so the page stays within the 100 KB budget (§24.1). The menu on phones uses <details>, which needs
      no JavaScript. Pass $nav as a list of [label, url]. --}}
-@props(['title' => null, 'description' => null, 'nav' => []])
+@props(['title' => null, 'fullTitle' => null, 'description' => null, 'nav' => []])
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     @if ($description)<meta name="description" content="{{ $description }}">@endif
-    <title>{{ $title ? $title.' — ' : '' }}AfroLandTech</title>
+    <title>{{ $fullTitle ?? (($title ? $title.' — ' : '').'AfroLandTech') }}</title>
     @vite(['resources/css/app.css'])
 </head>
 <body class="flex min-h-screen flex-col">
@@ -20,11 +20,11 @@
         </a>
         @if ($nav !== [])
             <nav aria-label="Main menu" class="hidden sm:block">
-                <ul class="flex gap-5">@foreach ($nav as [$label, $url])<li><a class="alt-link" href="{{ $url }}">{{ $label }}</a></li>@endforeach</ul>
+                <ul class="flex gap-5">@foreach ($nav as [$label, $url])<li><a class="alt-link" href="{{ \App\View\SafeUrl::href($url) ?? '#' }}">{{ $label }}</a></li>@endforeach</ul>
             </nav>
             <details class="sm:hidden">
                 <summary class="flex min-h-touch cursor-pointer items-center gap-2 rounded-control border-2 border-line-strong px-3 font-semibold"><x-alt.icon name="menu" />Menu</summary>
-                <nav aria-label="Main menu (phone)" class="mt-2"><ul class="space-y-2">@foreach ($nav as [$label, $url])<li><a class="alt-link" href="{{ $url }}">{{ $label }}</a></li>@endforeach</ul></nav>
+                <nav aria-label="Main menu (phone)" class="mt-2"><ul class="space-y-2">@foreach ($nav as [$label, $url])<li><a class="alt-link" href="{{ \App\View\SafeUrl::href($url) ?? '#' }}">{{ $label }}</a></li>@endforeach</ul></nav>
             </details>
         @endif
     </div>

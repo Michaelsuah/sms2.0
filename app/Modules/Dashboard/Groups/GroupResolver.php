@@ -10,6 +10,7 @@ use App\Modules\Identity\Contracts\Identity;
 use App\Modules\Identity\Models\CentralUser;
 use App\Modules\Identity\Models\SchoolUser;
 use App\Modules\Identity\Support\AuthGuard;
+use App\Modules\Tenancy\Support\TenantContext;
 use Carbon\CarbonImmutable;
 
 /**
@@ -43,7 +44,8 @@ final class GroupResolver
     {
         $guard = $user->authGuard();
 
-        if ($user->isSuspended()) {
+        // A school identity counts only inside its own resolved school (TEN-03, SEC9-05), as in Permissions.
+        if ($user->isSuspended() || (! $guard->isCentral() && ($user->schoolTenantId() === null || $user->schoolTenantId() !== app(TenantContext::class)->tenantId()))) {
             return [];
         }
 

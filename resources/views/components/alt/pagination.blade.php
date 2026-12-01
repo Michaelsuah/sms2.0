@@ -21,7 +21,7 @@
                 @if ($paginator->onFirstPage())
                     <span class="{{ $off }}" aria-disabled="true"><x-alt.icon name="chevron-left" /><span>Previous</span></span>
                 @elseif ($livewire)
-                    <button type="button" class="{{ $btn }}" wire:click="previousPage('{{ $pageName }}')" wire:loading.attr="disabled" rel="prev"><x-alt.icon name="chevron-left" /><span>Previous</span></button>
+                    <button type="button" class="{{ $btn }}" wire:click="previousPage('{{ $pageName }}')" wire:loading.attr="disabled"><x-alt.icon name="chevron-left" /><span>Previous</span></button>
                 @else
                     <a class="{{ $btn }}" href="{{ $paginator->previousPageUrl() }}" rel="prev"><x-alt.icon name="chevron-left" /><span>Previous</span></a>
                 @endif
@@ -49,7 +49,7 @@
                 @if (! $paginator->hasMorePages())
                     <span class="{{ $off }}" aria-disabled="true"><span>Next</span><x-alt.icon name="chevron-right" /></span>
                 @elseif ($livewire)
-                    <button type="button" class="{{ $btn }}" wire:click="nextPage('{{ $pageName }}')" wire:loading.attr="disabled" rel="next"><span>Next</span><x-alt.icon name="chevron-right" /></button>
+                    <button type="button" class="{{ $btn }}" wire:click="nextPage('{{ $pageName }}')" wire:loading.attr="disabled"><span>Next</span><x-alt.icon name="chevron-right" /></button>
                 @else
                     <a class="{{ $btn }}" href="{{ $paginator->nextPageUrl() }}" rel="next"><span>Next</span><x-alt.icon name="chevron-right" /></a>
                 @endif

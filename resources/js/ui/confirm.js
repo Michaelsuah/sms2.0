@@ -18,16 +18,23 @@ async function loadSwal() {
     return swal;
 }
 
+// SweetAlert2 renders `title`, `confirmButtonText` and `cancelButtonText` as HTML; only `titleText` and `text` are
+// plain text (security review SEC9-01). Every caption is therefore passed as text or escaped: a title may contain a
+// name a school typed ("Delete Grade 10<img …>?"), which must never run.
+export function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[c]);
+}
+
 /** Shows the dialog; resolves true only when the person pressed the confirm button. */
 export async function altAsk({ title, text, confirmText = 'Yes, continue', cancelText = 'Cancel', danger = false }) {
     const Swal = await loadSwal();
     const result = await Swal.fire({
-        title,
-        text, // text, never html: what the person reads is exactly what is passed in
+        titleText: String(title ?? ''), // plain text (never `title`, which is HTML)
+        text: String(text ?? ''), // plain text, never `html`: what the person reads is exactly what is passed in
         icon: danger ? 'warning' : 'question',
         showCancelButton: true,
-        confirmButtonText: confirmText,
-        cancelButtonText: cancelText,
+        confirmButtonText: escapeHtml(confirmText),
+        cancelButtonText: escapeHtml(cancelText),
         reverseButtons: true, // cancel first, confirm last: the same button order on every screen (§30.3)
         focusCancel: danger, // a destructive action never has the default focus
         buttonsStyling: false,
@@ -64,16 +71,17 @@ export function altConfirm() {
             if (!yes) return;
 
             this.busy = true;
-            try {
-                if (d.confirmAction) {
+            if (d.confirmAction) {
+                try {
                     const args = d.confirmArgs ? JSON.parse(d.confirmArgs) : [];
                     await this.$wire.call(d.confirmAction, ...args);
-                } else {
-                    const form = this.$el.closest('form');
-                    form?.requestSubmit ? form.requestSubmit() : form?.submit();
+                } finally {
+                    this.busy = false;
                 }
-            } finally {
-                this.busy = false;
+            } else {
+                // A form submit navigates away: stay busy so a second click cannot submit twice (code review N4).
+                const form = this.$el.closest('form');
+                form?.requestSubmit ? form.requestSubmit() : form?.submit();
             }
         },
     };

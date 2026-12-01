@@ -7,10 +7,14 @@ namespace App\Modules\Dashboard\Setup;
 use App\Modules\Authorization\Access\Permissions;
 use App\Modules\Dashboard\Models\SetupChecklistItem;
 use App\Modules\Identity\Contracts\Identity;
+use App\Modules\Identity\Models\SchoolUser;
+use App\Modules\Identity\Support\AuthGuard;
+use App\Modules\Tenancy\Support\TenantContext;
 use App\Support\Audit\AuditDomain;
 use App\Support\Audit\AuditLogger;
 use App\Support\Audit\AuditSubject;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Route;
 use InvalidArgumentException;
 
@@ -21,7 +25,7 @@ use InvalidArgumentException;
  */
 final class SetupChecklist
 {
-    public function __construct(private readonly Permissions $permissions, private readonly AuditLogger $audit) {}
+    public function __construct(private readonly Permissions $permissions, private readonly AuditLogger $audit, private readonly TenantContext $context) {}
 
     /** Creates the missing rows (provisioning hook, idempotent). */
     public function seed(): void
@@ -89,6 +93,13 @@ final class SetupChecklist
 
     private function set(string $key, string $status, Identity $actor): void
     {
+        // Only a staff member of the school being changed (security review SEC9-04): never a central identity, a
+        // student or parent, or a person of another school, whose reference would end up in this school's audit.
+        if (! $actor instanceof SchoolUser || $actor->authGuard() !== AuthGuard::School || $actor->isSuspended()
+            || $actor->schoolTenantId() === null || $actor->schoolTenantId() !== $this->context->tenantId()) {
+            throw new AuthorizationException('Only a staff member of this school can change its setup steps.');
+        }
+
         $item = SetupItems::find($key) ?? throw new InvalidArgumentException("Unknown setup step [{$key}].");
         $position = array_search($item, SetupItems::all(), false);
 

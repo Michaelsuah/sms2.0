@@ -25,6 +25,20 @@
                 </select>
             </div>
         @endforeach
+        @php($sortable = collect($columns)->filter(fn ($c) => $c->sortable))
+        @if ($sortable->isNotEmpty())
+            {{-- Phones have no column headers (cards): sorting is a select there (§30.1 responsive tables). --}}
+            <div class="md:hidden">
+                <label for="{{ $this->getId() }}-sort" class="mb-1 block text-base font-semibold text-ink">Sort by</label>
+                <select id="{{ $this->getId() }}-sort" wire:model.live="sortChoice" class="alt-control" data-table-sort-select>
+                    <option value="">Default order</option>
+                    @foreach ($sortable as $column)
+                        <option value="{{ $column->key }}:asc">{{ $column->label }} ({{ $column->type === 'number' ? 'lowest first' : 'A to Z' }})</option>
+                        <option value="{{ $column->key }}:desc">{{ $column->label }} ({{ $column->type === 'number' ? 'highest first' : 'Z to A' }})</option>
+                    @endforeach
+                </select>
+            </div>
+        @endif
         <div class="md:w-36">
             <label for="{{ $this->getId() }}-per-page" class="mb-1 block text-base font-semibold text-ink">Rows per page</label>
             <select id="{{ $this->getId() }}-per-page" wire:model.live="perPage" class="alt-control">
@@ -107,7 +121,7 @@
                                 @php($value = $row[$column->key] ?? '')
                                 @if ($column === $primary)
                                     <th scope="row" class="px-4 py-2 font-semibold text-ink">
-                                        @if (! empty($row['url']))<a href="{{ $row['url'] }}" class="alt-link">{{ $value }}</a>@else{{ $value }}@endif
+                                        @if (\App\View\SafeUrl::href($row['url'] ?? null))<a href="{{ \App\View\SafeUrl::href($row['url']) }}" class="alt-link">{{ $value }}</a>@else{{ $value }}@endif
                                     </th>
                                 @else
                                     <td class="px-4 py-2 {{ $column->type === 'number' ? 'text-right tabular-nums' : '' }}">
@@ -136,7 +150,7 @@
                         @endif
                         <div class="min-w-0 flex-1">
                             <p class="text-lg font-semibold text-ink">
-                                @if (! empty($row['url']))<a href="{{ $row['url'] }}" class="alt-link">{{ $row[$primary->key] ?? '' }}</a>@else{{ $row[$primary->key] ?? '' }}@endif
+                                @if (\App\View\SafeUrl::href($row['url'] ?? null))<a href="{{ \App\View\SafeUrl::href($row['url']) }}" class="alt-link">{{ $row[$primary->key] ?? '' }}</a>@else{{ $row[$primary->key] ?? '' }}@endif
                             </p>
                             <dl class="mt-2 grid grid-cols-1 gap-1 text-base">
                                 @foreach ($columns as $column)

@@ -9,6 +9,7 @@ use App\Modules\Authorization\Livewire\AuthorizesComponent;
 use App\Modules\Dashboard\Setup\SetupChecklist;
 use App\Modules\FeatureManagement\Runtime\FeatureGatedComponent;
 use App\Modules\Identity\Models\SchoolUser;
+use App\Modules\Tenancy\Support\TenantContext;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Lazy;
 use Livewire\Component;
@@ -33,7 +34,9 @@ final class SetupChecklistWidget extends Component
     {
         $user = auth('school')->user();
 
-        return $user instanceof SchoolUser && app(Permissions::class)->has($user, 'config.manage');
+        // The person's own resolved school only (defence in depth; Permissions also refuses elsewhere, code review N7).
+        return $user instanceof SchoolUser && $user->schoolTenantId() !== null && $user->schoolTenantId() === app(TenantContext::class)->tenantId()
+            && app(Permissions::class)->has($user, 'config.manage');
     }
 
     public function placeholder(): View

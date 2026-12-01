@@ -27,7 +27,7 @@
         </section>
     @empty
         <x-alt.empty-state icon="layout-dashboard" title="Nothing to show here yet" class="mb-8" data-dashboard-empty
-            description="Your tools will appear here as your school switches on its modules. If something you need is missing, ask your administrator." />
+            description="Your tools will appear here as they are switched on for you. If something you need is missing, ask your administrator." />
     @endforelse
 
     <section aria-labelledby="account-heading" class="mb-8" data-dashboard-account>

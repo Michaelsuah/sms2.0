@@ -2,6 +2,7 @@
      variant: primary | secondary | danger | ghost. With href it renders a link. --}}
 @props(['variant' => 'primary', 'type' => 'button', 'href' => null, 'icon' => null, 'iconRight' => null, 'size' => 'md'])
 @php
+    $href = \App\View\SafeUrl::href($href);
     $variants = [
         'primary' => 'border-brand-700 bg-brand-700 text-white hover:bg-brand-800 hover:border-brand-800',
         'secondary' => 'border-line-strong bg-surface text-ink hover:bg-neutral-bg',

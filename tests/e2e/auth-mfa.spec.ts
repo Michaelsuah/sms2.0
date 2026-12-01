@@ -43,6 +43,9 @@ test('platform staff: sign in, refused until MFA, enrol with an authenticator, t
 
     await expect(page).toHaveURL(/\/platform$/);
     await expect(page.getByText('You are signed in. Here is what needs your attention.')).toBeVisible();
+    // Prompt 09 AC4: the platform dashboard passes the accessibility gate.
+    await ready(page);
+    await expectNoSeriousA11yViolations(page, testInfo);
 
     // Only the random installation ID is kept in browser storage: never a password, code or token.
     const stored = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage)));
@@ -70,6 +73,13 @@ test('school administrator: sign in with the school code and enrol two-step logi
     await expect(page.getByTestId('recovery-codes').locator('li')).toHaveCount(10);
     await page.getByRole('button', { name: /I have saved my codes/ }).click();
     await expect(page).toHaveURL(/\/school$/);
+
+    // Prompt 09 AC2/AC3/AC4: the School Administrator dashboard shows the guided setup (lazy-loaded) and passes axe.
+    await ready(page);
+    await expect(page.getByText('Getting your school ready')).toBeVisible();
+    await expect(page.getByText(/of 7 steps done/)).toBeVisible();
+    await expect(page.getByText('Coming in Prompt')).toHaveCount(0);
+    await expectNoSeriousA11yViolations(page, testInfo);
 });
 
 test('a wrong password gets the generic message', async ({ page }) => {

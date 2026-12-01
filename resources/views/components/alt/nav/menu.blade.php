@@ -4,7 +4,7 @@
     <ul class="space-y-1" data-menu="{{ $shell->menuDomain }}">
         @foreach ($shell->menu as $item)
             <li>
-                <a href="{{ $item['url'] }}" @if ($item['active']) aria-current="page" @endif
+                <a href="{{ \App\View\SafeUrl::href($item['url']) ?? '#' }}" @if ($item['active']) aria-current="page" @endif
                    @class([
                        'flex min-h-touch items-center gap-3 rounded-control px-3 py-2 text-base font-medium',
                        'bg-brand-700 text-white' => $item['active'],

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Modules\FeatureManagement\Catalog\FeatureCatalogSync;
 use App\Modules\Identity\Models\CentralUser;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\SchoolUser;
@@ -31,6 +32,10 @@ final class E2eIdentitySeeder extends Seeder
         if (! app()->environment('testing')) {
             throw new RuntimeException('Browser-test identities are seeded only in the test stack.');
         }
+
+        // Prompt 09: the feature catalog, so the Dashboard (pilot) and Feature Management widgets are evaluated as in a
+        // real installation.
+        app(FeatureCatalogSync::class)->sync();
 
         $tenant = Tenant::findByKey('e2e-school') ?? $register('e2e-school');
         $provisioner->provision($tenant);

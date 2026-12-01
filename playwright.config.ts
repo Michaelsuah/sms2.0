@@ -6,6 +6,13 @@ const reportDir = 'docs/evidence/latest/playwright';
 
 export default defineConfig({
     testDir: 'tests/e2e',
+    // Only spec files are tests; the baseline folder can never contribute code (SEC9-09).
+    testIgnore: ['**/__snapshots__/**'],
+    // Prompt 09: committed visual baselines (gallery). The folder is the only writable part of the repository in the
+    // browser container only during `make e2e-update-snapshots` (compose.snapshots.yaml); refresh after an intended
+    // visual change.
+    snapshotPathTemplate: 'tests/e2e/__snapshots__/{testFileName}/{arg}-{projectName}{ext}',
+    expect: { toHaveScreenshot: { animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.01 } },
     outputDir: `${reportDir}/test-results`,
     fullyParallel: true,
     forbidOnly: true,
@@ -34,6 +41,8 @@ export default defineConfig({
         {
             // Low-end Android phone (§24, §30.5): 360×640 with 3G throttling applied through CDP (tests/e2e/support/test.ts).
             name: 'mobile',
+            // @desktop tests use controls that exist only from md up (table headers and rows): phones get their own tests.
+            grepInvert: /@desktop/,
             use: {
                 browserName: 'chromium',
                 viewport: { width: 360, height: 640 },

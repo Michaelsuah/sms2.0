@@ -12,7 +12,7 @@
 <x-alt.field :id="$id" :label="$label" :help="$help" :error-key="$errorKey" :required="$required">
     <div class="relative" x-data="altCombobox({ options: @js($list), value: @js($selected === null ? null : (string) $selected), name: @js($name) })"
          x-on:click.outside="close()" data-select-search="{{ $name }}">
-        <input type="hidden" name="{{ $name }}" x-bind:value="value" x-effect="value; $el.dispatchEvent(new Event('input', { bubbles: true }))" {{ $attributes->whereStartsWith('wire:model') }}>
+        <input type="hidden" name="{{ $name }}" x-bind:value="value" x-init="$watch('value', () => $el.dispatchEvent(new Event('input', { bubbles: true })))" {{ $attributes->whereStartsWith('wire:model') }}>
         <input id="{{ $id }}" type="text" role="combobox" autocomplete="off" placeholder="{{ $placeholder }}"
                aria-autocomplete="list" aria-controls="{{ $id }}-listbox" x-bind:aria-expanded="open ? 'true' : 'false'" aria-expanded="false"
                x-bind:aria-activedescendant="open && filtered.length ? optionId(active) : null"
