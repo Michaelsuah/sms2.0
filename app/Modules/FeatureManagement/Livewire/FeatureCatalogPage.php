@@ -67,7 +67,7 @@ final class FeatureCatalogPage extends PlatformScreen
         $adoption = [];
         foreach (TenantFeatureState::query()->whereIn('state', [FeatureState::Active->value, FeatureState::ReadOnly->value, FeatureState::Scheduled->value])
             ->selectRaw('feature_key, state, count(*) as schools')->groupBy('feature_key', 'state')->get() as $row) {
-            $adoption[(string) $row->getAttribute('feature_key')][(string) $row->getAttribute('state')] = (int) $row->getAttribute('schools');
+            $adoption[$row->feature_key][$row->state->value] = (int) $row->getAttribute('schools');
         }
 
         $dependencies = [];
