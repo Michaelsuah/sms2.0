@@ -120,10 +120,13 @@ final class RoleTemplates
                 'finance.view', 'finance.fees_manage', 'finance.billing_manage', 'finance.payments_record', 'finance.income_record',
                 'finance.expenditure_prepare', 'finance.category_view', 'finance.reports',
             ]),
-            // Teacher scope is further limited by class-subject assignments (§10.3.1, AUZ-03).
+            // Teacher scope is limited by assignments (§10.3.1, AUZ-03). Sponsorship is "an assignment, not a separate
+            // role" (§10.3.1, §16.1), so the template holds every grade-sheet permission and the ACTIVE assignment decides
+            // the reach: a subject teacher gets their own subject's Master sheet only (no compile), a Class Sponsor all
+            // three sheets of their class, an Assistant Sponsor only what is granted (architecture review C-1).
             'teacher' => $role('Teacher', [
                 'students.view', 'attendance.record', 'attendance.view', 'timetable.view', 'grades.enter',
-                'gradesheet.master.view', 'gradesheet.master.print', 'gradesheet.master.download', 'payroll.own_payslip',
+                ...self::GRADESHEETS_ALL, 'payroll.own_payslip',
             ]),
             'registrar' => $role('Registrar / Records Officer', [
                 'students.view', 'students.register', 'students.register_offline', 'students.edit', 'students.resolve_offline_duplicates',
@@ -145,7 +148,8 @@ final class RoleTemplates
             'inspection_followup_officer' => $role('Inspection follow-up officer', ['inspection.followup']),
             'online_learning_teacher' => $role('Online Learning Teacher', ['learning.lessons_manage', 'learning.assignments_manage', 'live.host']),
             'online_learning_student' => $role('Online Learning Student', ['learning.participate', 'live.join']),
-            'student' => $role('Student', ['portal.own_records']),
+            // §29.C "Subscription payment initiation": ST = I, PG = I (initiate only; never confirm, §13.9).
+            'student' => $role('Student', ['portal.own_records', 'subscription.initiate']),
             'parent' => $role('Parent/Guardian', ['portal.linked_students', 'subscription.initiate']),
         ];
     }

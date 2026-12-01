@@ -80,9 +80,16 @@ final class DeviceControl
             return $actor->domain === 'platform' && $this->permissions->has($actor, 'devices.control');
         }
 
-        // A school user acts only on devices of their own school's users, inside that school (TEN-03).
-        return $actor->user_type === 'staff' && $device->tenant_id !== null && $device->tenant_id === $actor->tenantId()
-            && $device->domain === 'school' && $this->permissions->has($actor, 'devices.revoke')
-            && SchoolUser::query()->where('opaque_ref', $device->user_ref)->exists();
+        // A school user acts only on devices of their own school's users, inside that school (TEN-03), and never on
+        // the devices of someone at a higher administration level (D6-2 "same or higher"; security review S7-7).
+        if ($actor->user_type !== 'staff' || $device->tenant_id === null || $device->tenant_id !== $actor->tenantId()
+            || $device->domain !== 'school' || ! $this->permissions->has($actor, 'devices.revoke')) {
+            return false;
+        }
+
+        $owner = SchoolUser::query()->where('opaque_ref', $device->user_ref)->first();
+        $levels = app(IdentityAdministration::class);
+
+        return $owner !== null && ($levels->adminLevel($actor) ?? 0) >= ($levels->adminLevel($owner) ?? 0);
     }
 }

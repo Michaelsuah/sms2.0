@@ -110,6 +110,8 @@ return [
     'authorization' => [
         // ADR 0010 [IMPL-REC]: a D-60 approval request expires after this many hours unless decided (security plan §5.1).
         'approval_ttl_hours' => 72,
+        // ADR 0010 [IMPL-REC]: an approved request must be executed within this many hours of its approval.
+        'approval_execute_within_hours' => 72,
         // Feature keys the fail-closed feature gate allows ONLY in the testing environment, until Prompt 08 wires the
         // real feature state (§8.7.3). Empty everywhere else; tests set it explicitly.
         'feature_test_allow_list' => [],

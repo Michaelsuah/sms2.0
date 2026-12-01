@@ -1,0 +1,148 @@
+ Network sms20-rtv07_backend Creating 
+ Network sms20-rtv07_backend Created 
+ Container sms20-rtv07-redis-1 Creating 
+ Container sms20-rtv07-mysql-1 Creating 
+ Container sms20-rtv07-mysql-1 Created 
+ Container sms20-rtv07-redis-1 Created 
+ Container sms20-rtv07-redis-1 Starting 
+ Container sms20-rtv07-mysql-1 Starting 
+ Container sms20-rtv07-redis-1 Started 
+ Container sms20-rtv07-mysql-1 Started 
+ Container sms20-rtv07-mysql-1 Waiting 
+ Container sms20-rtv07-redis-1 Waiting 
+ Container sms20-rtv07-redis-1 Healthy 
+ Container sms20-rtv07-mysql-1 Healthy 
+ Container sms20-rtv07-app-run-441c100b2433 Creating 
+ Container sms20-rtv07-app-run-441c100b2433 Created 
+
+   PASS  Tests\Acceptance\Prompt07\Ac1FourDomainsTest
+  ✓ AC1: every route of a domain is in that domain's route group, guard… 1.64s  
+  ✓ AC1: the public domain needs no sign-in and has no permissions       0.28s  
+  ✓ AC1: each domain has its own permission catalog, in the database to… 1.39s  
+  ✓ AC1: a permission is answered only from the identity's own domain c… 0.25s  
+  ✓ AC1: menus are built per domain from permissions; a governance menu… 0.35s  
+  ✓ AC1: only the Principal holds roles in two domains; any other secon… 1.58s  
+
+   PASS  Tests\Acceptance\Prompt07\Ac2GovernanceBlockedFromPlatformTest
+  ✓ AC2: there are platform routes to check                              0.02s  
+  ✓ AC2: every governance role gets 403 on every platform route, howeve… 0.35s  
+  ✓ AC2: every governance role gets 403 on every platform route, howeve… 0.38s  
+  ✓ AC2: every governance role gets 403 on every platform route, howeve… 0.35s  
+  ✓ AC2: every governance role gets 403 on every platform route, howeve… 0.38s  
+  ✓ AC2: platform staff are equally kept out of governance and school r… 0.33s  
+
+   PASS  Tests\Acceptance\Prompt07\Ac3PermissionAndScopeTest
+  ✓ AC3: a subject teacher needs BOTH the permission and an active clas… 1.36s  
+  ✓ AC3: access follows the ACTIVE assignment: an ended assignment gran… 1.34s  
+  ✓ AC3: a Class Sponsor sees all three grade sheets of their class onl… 1.53s  
+  ✓ AC3: the Principal's school-wide scope is an explicit permission; s… 1.30s  
+  ✓ AC3: until Prompt 08 the feature check fails closed: permission and… 1.28s  
+  ✓ AC3: a new role starts with no permissions, and its creation is aud… 1.38s  
+  ✓ AC3: only a holder of roles.manage creates roles or grants; nobody…  1.23s  
+  ✓ AC3: governance queries return only rows inside the active geograph… 1.33s  
+  ✓ AC3: acting scope needs an end date and ends on it; exports carry t… 1.22s  
+
+   PASS  Tests\Acceptance\Prompt07\Ac4SegregatedPermissionsTest
+  ✓ AC4: the document's segregated permissions are flagged segregated    0.04s  
+  ✓ AC4: no administrator template contains a segregated permission      0.02s  
+  ✓ AC4: a School Administrator of a provisioned school holds none of t… 1.24s  
+  ✓ AC4: a segregated permission is granted explicitly by another admin… 1.29s  
+  ✓ AC4: device revocation needs the segregated permission; the platfor… 2.99s  
+
+   PASS  Tests\Acceptance\Prompt07\Ac5MakerCheckerTest
+  ✓ AC5: the requester cannot approve their own request; the attempt is… 0.34s  
+  ✓ AC5: a different approver must hold the approver permission at appr… 0.28s  
+  ✓ AC5: an approval binds the exact payload and is used once            0.27s  
+  ✓ AC5: several approvers are distinct people; a rejection ends the re… 0.30s  
+  ✓ AC5: "above a threshold" — no configured threshold means two people… 0.19s  
+  ✓ AC5: an expired request can no longer be approved                    0.21s  
+  ✓ AC5: school operations are stored and decided in the school; anothe… 1.49s  
+  ✓ AC5: the register lists the ten D-60 operations with their owning p… 0.21s  
+
+   PASS  Tests\Acceptance\Prompt07\Ac6MatrixCoversAllRoutesTest
+  ✓ AC6: today every route of the application is in the matrix           0.02s  
+  ✓ AC6: a new named route that is not in the matrix is reported         0.01s  
+  ✓ AC6: a new unnamed route is reported too                             0.02s  
+  ✓ AC6: every matrix cell resolves for every role (matrix size reporte… 0.03s  
+
+   PASS  Tests\Authorization\PermissionMatrixTest
+  ✓ the matrix lists every route of the application, and nothing else    0.02s  
+  ✓ every cell of the matrix has an expected status                      0.02s  
+  ✓ every role reaches exactly what the matrix says with ('guest')       0.19s  
+  ✓ every role reaches exactly what the matrix says with ('platform:pla… 0.57s  
+  ✓ every role reaches exactly what the matrix says with ('platform:pla… 0.65s  
+  ✓ every role reaches exactly what the matrix says with ('platform:fin… 0.59s  
+  ✓ every role reaches exactly what the matrix says with ('platform:lea… 0.55s  
+  ✓ every role reaches exactly what the matrix says with ('governance:m… 0.58s  
+  ✓ every role reaches exactly what the matrix says with ('governance:c… 0.56s  
+  ✓ every role reaches exactly what the matrix says with ('governance:d… 0.57s  
+  ✓ every role reaches exactly what the matrix says with ('governance:p… 0.57s  
+  ✓ every role reaches exactly what the matrix says with ('school:schoo… 1.92s  
+  ✓ every role reaches exactly what the matrix says with ('school:princ… 1.78s  
+  ✓ every role reaches exactly what the matrix says with ('school:vice_… 1.76s  
+  ✓ every role reaches exactly what the matrix says with ('school:bursa… 1.78s  
+  ✓ every role reaches exactly what the matrix says with ('school:finan… 1.73s  
+  ✓ every role reaches exactly what the matrix says with ('school:teach… 1.70s  
+  ✓ every role reaches exactly what the matrix says with ('school:regis… 1.91s  
+  ✓ every role reaches exactly what the matrix says with ('school:payro… 1.81s  
+  ✓ every role reaches exactly what the matrix says with ('school:hr_of… 1.80s  
+  ✓ every role reaches exactly what the matrix says with ('school:disci… 2.03s  
+  ✓ every role reaches exactly what the matrix says with ('school:libra… 1.77s  
+  ✓ every role reaches exactly what the matrix says with ('school:hoste… 1.86s  
+  ✓ every role reaches exactly what the matrix says with ('school:trans… 1.76s  
+  ✓ every role reaches exactly what the matrix says with ('school:drive… 1.74s  
+  ✓ every role reaches exactly what the matrix says with ('school:clini… 1.79s  
+  ✓ every role reaches exactly what the matrix says with ('school:feedi… 1.73s  
+  ✓ every role reaches exactly what the matrix says with ('school:welfa… 1.75s  
+  ✓ every role reaches exactly what the matrix says with ('school:guida… 1.94s  
+  ✓ every role reaches exactly what the matrix says with ('school:inspe… 1.76s  
+  ✓ every role reaches exactly what the matrix says with ('school:onlin… 1.78s  
+  ✓ every role reaches exactly what the matrix says with ('school:onlin… 2.22s  
+  ✓ every role reaches exactly what the matrix says with ('student:stud… 1.83s  
+  ✓ every role reaches exactly what the matrix says with ('parent:paren… 2.01s  
+
+   PASS  Tests\Feature\Authorization\AuthorizationServicesTest
+  ✓ catalog sync is idempotent, retires removed keys and never re-grant… 2.32s  
+  ✓ a retired permission is never honoured, even while still attached    1.52s  
+  ✓ every grant and revoke is audited in the domain of the role (§16.2)  0.31s  
+  ✓ holding one platform operator permission never implies another (§16… 0.31s  
+  ✓ governance roles are managed only by platform holders of governance… 0.35s  
+  ✓ a role becomes MFA-required when it gains an MFA-flagged permission… 1.77s  
+  ✓ support access is the support.access platform permission; other pla… 1.60s  
+  ✓ a Livewire component using AuthorizesComponent is authorized on mou… 0.32s  
+  ✓ support access is read-only and never reaches welfare, clinic, disc… 1.96s  
+
+   PASS  Tests\Unit\Authorization\CatalogIntegrityTest
+  ✓ permission keys are unique per domain and well formed with (App\Sup… 0.01s  
+  ✓ permission keys are unique per domain and well formed with (App\Support\Audit\AuditDomain Enum (Governance, 'governance'))
+  ✓ permission keys are unique per domain and well formed with (App\Support\Audit\AuditDomain Enum (School, 'school'))
+  ✓ every template names only permissions of its own domain catalog with (App\Support\Audit\AuditDomain Enum (Platform, 'platform'))
+  ✓ every template names only permissions of its own domain catalog with (App\Support\Audit\AuditDomain Enum (Governance, 'governance'))
+  ✓ every template names only permissions of its own domain catalog with (App\Support\Audit\AuditDomain Enum (School, 'school'))
+  ✓ every central permission requires MFA (D-61 platform staff and governance officers)
+  ✓ the D-61 baseline school roles all exist as templates
+  ✓ MFA stays optional for teachers, registrars, students and parents (no MFA-flagged permission, Q-073) with ('teacher')
+  ✓ MFA stays optional for teachers, registrars, students and parents (no MFA-flagged permission, Q-073) with ('registrar')
+  ✓ MFA stays optional for teachers, registrars, students and parents (no MFA-flagged permission, Q-073) with ('student')
+  ✓ MFA stays optional for teachers, registrars, students and parents (no MFA-flagged permission, Q-073) with ('parent')
+  ✓ MFA stays optional for teachers, registrars, students and parents (no MFA-flagged permission, Q-073) with ('librarian')
+  ✓ MFA stays optional for teachers, registrars, students and parents (no MFA-flagged permission, Q-073) with ('driver')
+  ✓ MFA stays optional for teachers, registrars, students and parents (no MFA-flagged permission, Q-073) with ('online_learning_student')
+  ✓ the prompt's named school permissions are in the catalog
+  ✓ docs/security/permission-catalog.md is generated from the current catalog
+
+   PASS  Tests\Arch\GovernanceGeoScopeTest
+  ✓ the scan finds governance repositories (positive control)            0.01s  
+  ✓ every governance repository applies the geographic scope             0.01s  
+  ✓ the scope filter itself fails closed
+
+   PASS  Tests\Isolation\AuthorizationIsolationTest
+  ✓ a role created and granted in school A does not exist in school B    2.91s  
+  ✓ school A's administrator holds nothing while school B is resolved,…  3.05s  
+  ✓ an assignment in school A gives no scope in school B, even for the…  2.96s  
+  ✓ an approval request of school A is invisible in school B             2.86s  
+
+  Tests:    105 passed (4756 assertions)
+  Duration: 97.72s
+
+exit=0

@@ -7,6 +7,7 @@ namespace App\Modules\Authorization\Access;
 use App\Modules\Authorization\Catalog\PermissionCatalog;
 use App\Modules\Identity\Contracts\Identity;
 use App\Modules\Identity\Models\CentralUser;
+use App\Modules\Identity\Models\GovernanceIdentityLink;
 use App\Modules\Tenancy\Support\TenantContext;
 use App\Support\Audit\AuditDomain;
 
@@ -23,6 +24,18 @@ use App\Support\Audit\AuditDomain;
  */
 final class Permissions
 {
+    /**
+     * Students and parents use only their portals (§16.1, §16.2): whatever roles they are given, they hold at most
+     * these permissions (code review S2). Modules that open more portal functions add their keys here.
+     */
+    public const USER_TYPE_PERMISSIONS = [
+        'student' => ['portal.own_records', 'subscription.initiate', 'learning.participate', 'live.join'],
+        'parent' => ['portal.linked_students', 'subscription.initiate'],
+    ];
+
+    /** Governance permissions of the Principal's school-reporting function (§16.3, §8.6.3). */
+    public const SCHOOL_REPORTING_PERMISSIONS = ['reports.prepare', 'reports.submit', 'reports.respond'];
+
     /** @var array<string, array<string, true>> */
     private array $memo = [];
 
@@ -108,8 +121,26 @@ final class Permissions
 
         // Only keys of the current catalog count (a stale row of an older catalog never grants anything).
         $catalog = array_flip(array_map(fn ($d) => $d->key, PermissionCatalog::forDomain($domain)));
+        $type = $user->authGuard()->userType();
+
+        // §16.3: school reporting is the Principal's function, held only while the link to their school account is
+        // verified. Whatever role carries these permissions, they count only with a currently verified link
+        // (architecture review R-1, security review S7-2); a revoked link withdraws them at once.
+        if ($domain === AuditDomain::Governance && ! self::hasVerifiedSchoolLink($user)) {
+            $catalog = array_diff_key($catalog, array_flip(self::SCHOOL_REPORTING_PERMISSIONS));
+        }
+
+        if (isset(self::USER_TYPE_PERMISSIONS[$type])) {
+            $catalog = array_intersect_key($catalog, array_flip(self::USER_TYPE_PERMISSIONS[$type]));
+        }
 
         return $this->memo[$memoKey] = array_intersect_key($keys, $catalog);
+    }
+
+    public static function hasVerifiedSchoolLink(Identity $user): bool
+    {
+        return GovernanceIdentityLink::query()->where('central_user_id', $user->identityId())
+            ->where('status', GovernanceIdentityLink::VERIFIED)->exists();
     }
 
     /** The authorization domain an identity belongs to (§16.3). */

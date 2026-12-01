@@ -49,6 +49,15 @@ enum ApprovalOperation: string
         };
     }
 
+    /**
+     * The fewest distinct approvers an owning prompt may configure (security review S7-10). Tenant deletion needs a
+     * Super Administrator and a second holder of the deletion approval permission (D-21, §9.10.8): two.
+     */
+    public function minimumApprovals(): int
+    {
+        return $this === self::TenantDeletion ? 2 : 1;
+    }
+
     /** §18.5 wording, for the register and audit readers. */
     public function label(): string
     {

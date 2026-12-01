@@ -47,8 +47,11 @@ final class AssignmentService
         return DB::connection('tenant')->transaction(function () use ($actor, $user, $type, $academicYearRef, $classRef, $subjectRef, $from, $reason) {
             if ($type === AssignmentType::ClassSponsor) {
                 // Lock the class's sponsor rows so two administrators cannot both create the "only" sponsor.
+                // Any sponsor assignment still running on or after the new start date overlaps (code review S1).
                 $current = Assignment::query()->where('type', $type->value)->where('academic_year_ref', $academicYearRef)
-                    ->where('class_ref', $classRef)->activeOn($from)->lockForUpdate()->exists();
+                    ->where('class_ref', $classRef)
+                    ->where(fn ($q) => $q->whereNull('effective_to')->orWhere('effective_to', '>=', $from->toDateString()))
+                    ->lockForUpdate()->exists();
 
                 if ($current) {
                     throw new LogicException('This class already has an active Class Sponsor. End that assignment first.');
@@ -77,6 +80,9 @@ final class AssignmentService
 
         if ($assignment->effective_to !== null) {
             throw new LogicException('This assignment has already ended.');
+        }
+        if ($effectiveTo->lt($assignment->effective_from)) {
+            throw new InvalidArgumentException('An assignment cannot end before it starts.');
         }
 
         $assignment->forceFill(['effective_to' => $effectiveTo->toDateString()])->save();

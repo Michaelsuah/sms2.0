@@ -27,6 +27,7 @@ The in-house code is small: `Permissions` (≈120 lines), `RoleManager`, `Catalo
 
 ## 3. Roles and templates (§16, §16.1, §16.1.1, §16.2)
 
+- Teacher holds every grade-sheet permission; the active assignment decides the reach (sponsorship is an assignment, not a role, §10.3.1; architecture review C-1).
 - Templates (`RoleTemplates`): platform 4 (Super Administrator, Operator — empty, permissions granted individually, §16.1 — Finance & Billing Officer, Learner Identity Reviewer), governance 4 (Ministry, County, DEO, Principal-reporting), school 23 (§16.1 baseline + §16.1.1 school roles, Student, Parent). Contents follow each role's "typical scope" text and §29.C, with Q-077's safe default: where §29.C and a module rule differ, the module rule wins (School Administrator has no payroll; Principal has no welfare/discipline/clinic).
 - An existing template role is never changed by a sync: a school's configuration stands.
 - **New roles start empty** (§16.2). Only `RoleManager` creates roles and changes grants. Authority: school roles — school staff with `roles.manage` in the same school; platform roles — `admins.manage`; governance roles — platform staff with `governance.users_manage` (§8.4.1). Governance officers never manage governance users.
@@ -44,6 +45,15 @@ The in-house code is small: `Permissions` (≈120 lines), `RoleManager`, `Catalo
 ## 5. D-61 by permission (Q-073)
 
 A permission flagged `requires_mfa` is a D-61-category permission: every central permission; school administration (users, roles, identity administration, configuration, audit, export, device revocation); finance; payroll; HR; financial holds. A school role holding one is MFA-required. `RoleManager` keeps the role flag current, and `MfaRequirement` also checks the permissions directly, so the flag can never switch MFA off. The D-61 baseline keys stay forced on (ADR 0009 A1). Teachers, registrars, students and parents hold no flagged permission. Registrar is **not** added to D-61 (D6-2); a test enforces this.
+
+| D-61 category (§18.5) | MFA-flagged permissions |
+|---|---|
+| AfroLandTech platform staff | every platform permission |
+| Education governance officers | every governance permission |
+| School administrators, including Principals | `users.manage`, `roles.manage`, `identity.administer`, `devices.revoke`, `config.manage`, `audit.view`, `export.data` |
+| Finance users | `finance.*`; `holds.*` (financial holds, §10.6.3) |
+| Payroll users | `payroll.process`, `payroll.configure`, `payroll.reports`, `payroll.approve` (not `payroll.own_payslip`) |
+| HR users | `hr.view`, `hr.manage`, `hr.disciplinary_view` |
 
 ## 6. Domain separation, policies, Livewire
 

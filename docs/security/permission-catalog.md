@@ -105,7 +105,7 @@ Flags: **MFA** = holding the permission makes the role MFA-required (D-61 catego
 | `profile.request_change` | foundation | Request changes to the school's onboarding profile (§8.5) |  |  | school_administrator, principal |
 | `location.propose_correction` | foundation | Propose a correction of the school's location (§8.8.2) |  |  | school_administrator, principal |
 | `subscription.view` | foundation | View the AfroLandTech subscription account (§13.9) |  |  | school_administrator, principal, bursar |
-| `subscription.initiate` | foundation | Initiate a subscription payment; never confirm it (§13.9, §29.C) |  |  | school_administrator, principal, bursar, parent |
+| `subscription.initiate` | foundation | Initiate a subscription payment; never confirm it (§13.9, §29.C) |  |  | school_administrator, principal, bursar, student, parent |
 | `portal.own_records` | foundation | Student portal: own records only (§16.1) |  |  | student |
 | `portal.linked_students` | foundation | Parent portal: formally linked students only (§16.2) |  |  | parent |
 | `students.view` | students | View student records (§10.2) |  |  | school_administrator, principal, vice_principal_academics, teacher, registrar |
@@ -129,17 +129,17 @@ Flags: **MFA** = holding the permission makes the role MFA-required (D-61 catego
 | `grades.authorized_correction` | grades | Authorized Correction of a finalized grade, with reason (§10.4.9, §16.2) |  |  | principal, vice_principal_academics |
 | `grades.receive_change_alerts` | grades | Receive grade change alerts (§10.4.9, §16.1) |  |  | principal, vice_principal_academics |
 | `gradesheet.master.view` | results | Master Grade Sheet: view (§10.3.1) |  |  | school_administrator, principal, vice_principal_academics, teacher |
-| `gradesheet.master.compile` | results | Master Grade Sheet: compile (§10.3.1) |  |  | school_administrator, principal, vice_principal_academics |
+| `gradesheet.master.compile` | results | Master Grade Sheet: compile (§10.3.1) |  |  | school_administrator, principal, vice_principal_academics, teacher |
 | `gradesheet.master.print` | results | Master Grade Sheet: print (§10.3.1) |  |  | school_administrator, principal, vice_principal_academics, teacher |
 | `gradesheet.master.download` | results | Master Grade Sheet: download (§10.3.1) |  |  | school_administrator, principal, vice_principal_academics, teacher |
-| `gradesheet.periodic.view` | results | Periodic Grade Sheet/Report Card: view (§10.3.1) |  |  | school_administrator, principal, vice_principal_academics |
-| `gradesheet.periodic.compile` | results | Periodic Grade Sheet/Report Card: compile (§10.3.1) |  |  | school_administrator, principal, vice_principal_academics |
-| `gradesheet.periodic.print` | results | Periodic Grade Sheet/Report Card: print (§10.3.1) |  |  | school_administrator, principal, vice_principal_academics |
-| `gradesheet.periodic.download` | results | Periodic Grade Sheet/Report Card: download (§10.3.1) |  |  | school_administrator, principal, vice_principal_academics |
-| `gradesheet.final.view` | results | Final Yearly Grade Sheet/Report Card: view (§10.3.1) |  |  | school_administrator, principal, vice_principal_academics |
-| `gradesheet.final.compile` | results | Final Yearly Grade Sheet/Report Card: compile (§10.3.1) |  |  | school_administrator, principal, vice_principal_academics |
-| `gradesheet.final.print` | results | Final Yearly Grade Sheet/Report Card: print (§10.3.1) |  |  | school_administrator, principal, vice_principal_academics |
-| `gradesheet.final.download` | results | Final Yearly Grade Sheet/Report Card: download (§10.3.1) |  |  | school_administrator, principal, vice_principal_academics |
+| `gradesheet.periodic.view` | results | Periodic Grade Sheet/Report Card: view (§10.3.1) |  |  | school_administrator, principal, vice_principal_academics, teacher |
+| `gradesheet.periodic.compile` | results | Periodic Grade Sheet/Report Card: compile (§10.3.1) |  |  | school_administrator, principal, vice_principal_academics, teacher |
+| `gradesheet.periodic.print` | results | Periodic Grade Sheet/Report Card: print (§10.3.1) |  |  | school_administrator, principal, vice_principal_academics, teacher |
+| `gradesheet.periodic.download` | results | Periodic Grade Sheet/Report Card: download (§10.3.1) |  |  | school_administrator, principal, vice_principal_academics, teacher |
+| `gradesheet.final.view` | results | Final Yearly Grade Sheet/Report Card: view (§10.3.1) |  |  | school_administrator, principal, vice_principal_academics, teacher |
+| `gradesheet.final.compile` | results | Final Yearly Grade Sheet/Report Card: compile (§10.3.1) |  |  | school_administrator, principal, vice_principal_academics, teacher |
+| `gradesheet.final.print` | results | Final Yearly Grade Sheet/Report Card: print (§10.3.1) |  |  | school_administrator, principal, vice_principal_academics, teacher |
+| `gradesheet.final.download` | results | Final Yearly Grade Sheet/Report Card: download (§10.3.1) |  |  | school_administrator, principal, vice_principal_academics, teacher |
 | `promotion.approve` | results | Approve promotion lists (§10.4.8, §16.1) |  |  | principal, vice_principal_academics |
 | `promotion.override` | results | Override a promotion outcome with a reason (§10.4.13) |  |  | school_administrator |
 | `graduation.approve` | results | Approve graduation (§10.4.10, §16.1) |  |  | principal |
@@ -225,7 +225,7 @@ Flags: **MFA** = holding the permission makes the role MFA-required (D-61 catego
 | `vice_principal_academics` | Vice Principal (Academics) | — | 21 |
 | `bursar` | Bursar | — | 16 |
 | `finance_staff` | Finance Staff | — | 8 |
-| `teacher` | Teacher | — | 9 |
+| `teacher` | Teacher | — | 18 |
 | `registrar` | Registrar / Records Officer | — | 12 |
 | `payroll_officer` | Payroll Officer | — | 2 |
 | `hr_officer` | HR Officer | — | 3 |
@@ -241,7 +241,7 @@ Flags: **MFA** = holding the permission makes the role MFA-required (D-61 catego
 | `inspection_followup_officer` | Inspection follow-up officer | — | 1 |
 | `online_learning_teacher` | Online Learning Teacher | — | 3 |
 | `online_learning_student` | Online Learning Student | — | 2 |
-| `student` | Student | — | 1 |
+| `student` | Student | — | 2 |
 | `parent` | Parent/Guardian | — | 2 |
 
 ## D-60 maker-checker operations

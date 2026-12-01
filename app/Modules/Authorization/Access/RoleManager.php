@@ -4,18 +4,20 @@ declare(strict_types=1);
 
 namespace App\Modules\Authorization\Access;
 
+use App\Modules\Authorization\Approvals\ApprovalOperation;
 use App\Modules\Authorization\Catalog\PermissionCatalog;
 use App\Modules\Authorization\Models\CentralPermission;
 use App\Modules\Authorization\Models\Permission;
 use App\Modules\Identity\Contracts\Identity;
 use App\Modules\Identity\Models\CentralRole;
-use App\Modules\Identity\Models\GovernanceIdentityLink;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\SchoolUser;
+use App\Modules\Tenancy\Support\TenantContext;
 use App\Support\Audit\AuditActor;
 use App\Support\Audit\AuditDomain;
 use App\Support\Audit\AuditLogger;
 use App\Support\Audit\AuditSubject;
+use App\Support\Security\SecurityAlerts;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
@@ -37,8 +39,9 @@ use InvalidArgumentException;
  *     school roles exist only in school databases. The one cross-domain case is the Principal (§16.3), modelled as a
  *     linked governance identity: principal_reporting is assignable only to a governance identity with a VERIFIED
  *     link (Q-074). Every other second-domain assignment is rejected.
- *   - Nobody assigns a role to themselves, and nobody adds a segregated permission to a role they hold
- *     (self-escalation; segregated permissions are always an explicit grant by someone else, §16.2, §11.8).
+ *   - Nobody assigns a role to themselves, and nobody adds a segregated permission, a D-60 approver permission or
+ *     support access to a role they hold (self-escalation, isSelfGrantRestricted(); §16.2, §11.8, Q-102).
+ *   - Students and parents hold only portal permissions; school accounts are changed only in their own school.
  *   - Every change needs a reason (at least 5 characters).
  *   - A role's requires_mfa flag follows its permissions (Q-073); D-61 baseline roles stay flagged (Role::booted).
  */
@@ -84,8 +87,8 @@ final class RoleManager
         $definition = PermissionCatalog::get($domain, $key);
         $permission = $this->permissionRow($role, $domain, $key);
 
-        if ($definition->segregated && $this->actorHoldsRole($actor, $role)) {
-            throw new AuthorizationException('A segregated permission must be granted to your role by someone else.');
+        if (self::isSelfGrantRestricted($domain, $key) && $this->actorHoldsRole($actor, $role)) {
+            throw new AuthorizationException('This permission must be granted to your role by someone else.');
         }
 
         if ($role->permissions()->whereKey($permission->getKey())->exists()) {
@@ -94,6 +97,11 @@ final class RoleManager
 
         $role->permissions()->attach($permission->getKey(), ['granted_by' => $actor->identityId()]);
         $this->refreshMfaFlag($role);
+
+        // Every segregated grant is also a security event for review (Q-104 interim, security review S7-3).
+        if ($definition->segregated) {
+            app(SecurityAlerts::class)->raise('authorization.segregated_granted', ['domain' => $domain->value, 'permission' => $key, 'role' => $role->key]);
+        }
         $this->record('authorization.permission_granted', $role, $domain, $actor, $reason,
             after: ['permission' => $key, 'segregated' => $definition->segregated, 'requires_mfa' => (bool) $role->requires_mfa]);
     }
@@ -149,6 +157,22 @@ final class RoleManager
         $this->record('authorization.role_removed', $user->auditSubject(), $domain, $actor, $reason, before: ['role' => $role->key]);
     }
 
+    /**
+     * Permissions nobody may add to a role they hold themselves (Q-102 safe default, code review S3): segregated
+     * permissions (§16.2), every D-60 approver permission (a requester must never make themselves a checker) and
+     * support access (§16.1 "granted individually and audited").
+     */
+    public static function isSelfGrantRestricted(AuditDomain $domain, string $key): bool
+    {
+        if (PermissionCatalog::find($domain, $key)?->segregated === true) {
+            return true;
+        }
+
+        $approverKeys = array_map(fn (ApprovalOperation $op) => $op->domain()->value.':'.$op->approverPermission(), ApprovalOperation::cases());
+
+        return in_array($domain->value.':'.$key, [...$approverKeys, 'platform:billing.verify', 'platform:support.access'], true);
+    }
+
     /** May $actor manage roles of $domain? Also used by screens to decide what to offer (never the control itself). */
     public function mayManage(Identity $actor, AuditDomain $domain): bool
     {
@@ -183,8 +207,24 @@ final class RoleManager
             throw new AuthorizationException('A role can only be held in its own authorization domain (§16.3).');
         }
 
-        if ($role instanceof CentralRole && $role->key === self::GOVERNANCE_DUAL_ROLE && ! GovernanceIdentityLink::query()
-            ->where('central_user_id', $user->identityId())->where('status', GovernanceIdentityLink::VERIFIED)->exists()) {
+        // A school account is changed only inside its own resolved school (TEN-03).
+        if ($user instanceof SchoolUser && ($user->schoolTenantId() === null || $user->schoolTenantId() !== app(TenantContext::class)->tenantId())) {
+            throw new AuthorizationException('This account belongs to another school.');
+        }
+
+        // Students and parents only hold portal permissions (§16.1, §16.2; code review S2).
+        $allowed = Permissions::USER_TYPE_PERMISSIONS[$user->authGuard()->userType()] ?? null;
+
+        if ($allowed !== null && $role instanceof Role && $role->permissions()->whereNotIn('key', $allowed)->exists()) {
+            throw new AuthorizationException('Students and parents can only hold portal roles.');
+        }
+
+        // Any governance role carrying the school-reporting permissions (not only principal_reporting) needs a verified
+        // link to a school account (§16.3; security review S7-2).
+        $reporting = $role instanceof CentralRole && ($role->key === self::GOVERNANCE_DUAL_ROLE
+            || $role->permissions()->whereIn('key', Permissions::SCHOOL_REPORTING_PERMISSIONS)->exists());
+
+        if ($reporting && ! Permissions::hasVerifiedSchoolLink($user)) {
             throw new AuthorizationException('The Principal reporting role needs a verified link to the Principal\'s school account (§16.3).');
         }
     }

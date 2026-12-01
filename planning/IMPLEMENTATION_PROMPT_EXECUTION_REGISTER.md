@@ -81,3 +81,14 @@ These are deliberate fail-closed defaults, not finished features. Each is replac
 | `NoGeoAssignments` (`GeoScope::for`) | No governance assignment → every governance query returns nothing | 10 |
 | `NoGuardianLinks` (parent "own linked students" scope) | Links nobody → parents see no student record | 16 |
 | Assignment class/subject/year references | Opaque strings, no foreign keys | 15/17 |
+
+## Prompt 07 follow-ups (architecture review C-4 and later reviews)
+
+| ID | Follow-up | Prompt |
+|---|---|---|
+| P07-F1 | Public domain (§16.3 domain 4) route group with its own domain check and a test; AC1 checks the three signed-in domains and the unauthenticated public pages only | 33 |
+| P07-F2 | School-facing view of the support-access history (AUZ-05) and the role/grant screens with `identity.recent` (Q-078, P06-F3/F4) | 12 |
+| P07-F3 | D-21 tenant deletion: a Super Administrator plus a different holder of `tenant.approve_deletion`; `ApprovalService` needs per-approver qualification (architecture review R-4) | 13 |
+| P07-F4 | Feature-aware route permission check, or an arch rule that module routes also go through a policy (architecture review R-5) | 08 |
+| P07-F5 | Strengthen the governance geo-scope arch test to every query method once real repositories exist (architecture review R-2) | 14/34 |
+| P07-F6 | Reconcile catalog feature keys with the Prompt 08 feature catalog | 08 |

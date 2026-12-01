@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Authorization\Approvals;
 
 use App\Modules\Authorization\Access\Permissions;
+use App\Modules\Authorization\Catalog\PermissionCatalog;
 use App\Modules\Authorization\Models\ApprovalDecision;
 use App\Modules\Authorization\Models\ApprovalRequest;
 use App\Modules\Authorization\Models\CentralApprovalDecision;
@@ -51,6 +52,17 @@ final class ApprovalService
         return $amount->compareTo($threshold) > 0;
     }
 
+    /**
+     * What an approval is bound to (security review S7-1): the operation, the subject and the exact payload, so an
+     * approval can never be used for another operation or record with an identical payload.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public static function envelopeHash(ApprovalOperation $operation, string $subjectType, string $subjectId, array $payload): string
+    {
+        return self::payloadHash(['operation' => $operation->value, 'subject_type' => $subjectType, 'subject_id' => $subjectId, 'payload' => $payload]);
+    }
+
     /** @param array<string, mixed> $payload */
     public static function payloadHash(array $payload): string
     {
@@ -67,17 +79,22 @@ final class ApprovalService
         string $reason,
         ?Money $amount = null,
         ?Money $threshold = null,
-        int $requiredApprovals = 1,
+        ?int $requiredApprovals = null,
         ?string $approverPermission = null,
     ): ApprovalRequest|CentralApprovalRequest {
         $this->requireDomain($requester, $operation);
         $this->requireReason($reason);
+        $requiredApprovals ??= $operation->minimumApprovals();
 
         if ($requester->isSuspended()) {
             throw new AuthorizationException('A suspended account cannot request approval.');
         }
-        if ($requiredApprovals < 1 || $requiredApprovals > 5) {
-            throw new InvalidArgumentException('Between 1 and 5 approvers.');
+        // The approver permission must exist in the operation's own catalog (code review S5).
+        if ($approverPermission !== null && PermissionCatalog::find($operation->domain(), $approverPermission) === null) {
+            throw new InvalidArgumentException('Unknown approver permission for this operation.');
+        }
+        if ($requiredApprovals < $operation->minimumApprovals() || $requiredApprovals > 5) {
+            throw new InvalidArgumentException('This operation needs between '.$operation->minimumApprovals().' and 5 approvers.');
         }
         if ($amount !== null && $threshold !== null) {
             $amount->compareTo($threshold);
@@ -86,7 +103,7 @@ final class ApprovalService
         $request = $this->newRequest($operation);
         $request->forceFill([
             'operation' => $operation, 'subject_type' => $subjectType, 'subject_id' => $subjectId,
-            'payload_hash' => self::payloadHash($payload), 'requester_type' => $requester->authGuard()->domain(),
+            'payload_hash' => self::envelopeHash($operation, $subjectType, $subjectId, $payload), 'requester_type' => $requester->authGuard()->domain(),
             'requester_id' => $requester->identityId(), 'approver_permission' => $approverPermission ?? $operation->approverPermission(),
             'required_approvals' => $requiredApprovals, 'amount' => $amount?->amount(), 'currency' => $amount?->currency->code,
             'threshold' => $threshold?->amount(), 'status' => ApprovalStatus::Pending, 'reason' => $reason,
@@ -132,13 +149,27 @@ final class ApprovalService
      *
      * @param  array<string, mixed>  $payload
      */
-    public function consume(Identity $executor, ApprovalRequest|CentralApprovalRequest $request, array $payload): void
+    public function consume(Identity $executor, ApprovalRequest|CentralApprovalRequest $request, ApprovalOperation $operation, string $subjectType, string $subjectId, array $payload): void
     {
-        $this->transaction($request, function ($locked) use ($executor, $payload) {
+        $this->requireDomain($executor, $operation);
+
+        if ($executor->isSuspended()) {
+            throw new AuthorizationException('A suspended account cannot execute an approved operation.');
+        }
+
+        $this->transaction($request, function ($locked) use ($executor, $operation, $subjectType, $subjectId, $payload) {
+            if ($locked->operation !== $operation || $locked->subject_type !== $subjectType || $locked->subject_id !== $subjectId) {
+                throw new LogicException('This approval is for another operation or record.');
+            }
             if ($locked->status !== ApprovalStatus::Approved || $locked->executed_at !== null) {
                 throw new LogicException('This operation has no unused approval.');
             }
-            if (! hash_equals($locked->payload_hash, self::payloadHash($payload))) {
+            // An approval is used soon after it is given, or not at all (code review S4).
+            $window = (int) config('alt.authorization.approval_execute_within_hours');
+            if ($locked->getAttribute('decided_at') === null || $locked->getAttribute('decided_at')->addHours($window)->isPast()) {
+                throw new LogicException('This approval is too old to use; request it again.');
+            }
+            if (! hash_equals($locked->payload_hash, self::envelopeHash($operation, $subjectType, $subjectId, $payload))) {
                 throw new LogicException('The operation differs from what was approved.');
             }
 
@@ -177,7 +208,7 @@ final class ApprovalService
             if ($locked->status !== ApprovalStatus::Pending) {
                 throw new LogicException('This request is no longer pending.');
             }
-            if ($payload !== null && ! hash_equals($locked->payload_hash, self::payloadHash($payload))) {
+            if ($payload !== null && ! hash_equals($locked->payload_hash, self::envelopeHash($locked->operation, $locked->subject_type, $locked->subject_id, $payload))) {
                 throw new LogicException('The request changed after it was made; it must be requested again.');
             }
             if ($locked->decisions()->where('approver_id', $approver->identityId())->exists()) {

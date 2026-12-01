@@ -83,9 +83,12 @@ test('AC5: an approval binds the exact payload and is used once', function () {
 
     // Key order does not matter; content does.
     $service->approve($approver, $request, ['tables' => ['students', 'staff'], 'tenant' => 'ab-12'], 'Checked');
-    expect(fn () => $service->consume($requester, $request, ['tenant' => 'ab-12']))->toThrow(LogicException::class);
-    $service->consume($requester, $request, $payload);
-    expect(fn () => $service->consume($requester, $request, $payload))->toThrow(LogicException::class);
+    expect(fn () => $service->consume($requester, $request, ApprovalOperation::ManualTenantExport, 'tenant', 'ab-12', ['tenant' => 'ab-12']))->toThrow(LogicException::class);
+    // The approval is bound to its operation and subject too (security review S7-1).
+    expect(fn () => $service->consume($requester, $request, ApprovalOperation::TenantDeletion, 'tenant', 'ab-12', $payload))->toThrow(LogicException::class)
+        ->and(fn () => $service->consume($requester, $request, ApprovalOperation::ManualTenantExport, 'tenant', 'zz-99', $payload))->toThrow(LogicException::class);
+    $service->consume($requester, $request, ApprovalOperation::ManualTenantExport, 'tenant', 'ab-12', $payload);
+    expect(fn () => $service->consume($requester, $request, ApprovalOperation::ManualTenantExport, 'tenant', 'ab-12', $payload))->toThrow(LogicException::class);
 });
 
 test('AC5: several approvers are distinct people; a rejection ends the request', function () {
@@ -93,7 +96,12 @@ test('AC5: several approvers are distinct people; a rejection ends the request',
     $first = platformWith('tenant.approve_deletion');
     $second = platformWith('tenant.approve_deletion');
     $service = app(ApprovalService::class);
-    $request = $service->open($requester, ApprovalOperation::TenantDeletion, 'tenant', 'ab-12', ['tenant' => 'ab-12'], 'Retention period ended', requiredApprovals: 2);
+    // D-21: tenant deletion needs at least two approvers; fewer cannot be configured (security review S7-10).
+    expect(fn () => $service->open($requester, ApprovalOperation::TenantDeletion, 'tenant', 'ab-12', ['tenant' => 'ab-12'], 'Retention period ended', requiredApprovals: 1))
+        ->toThrow(InvalidArgumentException::class)
+        ->and(fn () => $service->open($requester, ApprovalOperation::TenantDeletion, 'tenant', 'ab-12', ['tenant' => 'ab-12'], 'Retention period ended', approverPermission: 'no.such_permission'))
+        ->toThrow(InvalidArgumentException::class);
+    $request = $service->open($requester, ApprovalOperation::TenantDeletion, 'tenant', 'ab-12', ['tenant' => 'ab-12'], 'Retention period ended');
 
     $service->approve($first, $request, ['tenant' => 'ab-12'], 'First approval');
     expect($request->refresh()->status)->toBe(ApprovalStatus::Pending)
@@ -101,8 +109,9 @@ test('AC5: several approvers are distinct people; a rejection ends the request',
     $service->approve($second, $request, ['tenant' => 'ab-12'], 'Second approval');
     expect($request->refresh()->status)->toBe(ApprovalStatus::Approved);
 
-    $other = $service->open($requester, ApprovalOperation::TenantDeletion, 'tenant', 'cd-34', ['tenant' => 'cd-34'], 'Retention period ended');
-    $service->reject($first, $other, 'Export not confirmed yet');
+    $other = $service->open($requester, ApprovalOperation::ManualTenantExport, 'tenant', 'cd-34', ['tenant' => 'cd-34'], 'Copy for the school');
+    $exporter = platformWith('tenant.export_approve');
+    $service->reject($exporter, $other, 'Written request missing');
     expect($other->refresh()->status)->toBe(ApprovalStatus::Rejected);
 });
 

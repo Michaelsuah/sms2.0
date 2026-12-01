@@ -88,21 +88,20 @@ test('AC3: access follows the ACTIVE assignment: an ended assignment grants noth
 });
 
 test('AC3: a Class Sponsor sees all three grade sheets of their class only; an Assistant only what is granted', function () {
+    // Seeded Teacher template only: sponsorship is an assignment, not a role (§10.3.1, §16.1).
     $sponsor = Identities::schoolUser($this->school, [], ['teacher' => null]);
     $assistant = Identities::schoolUser($this->school, [], ['teacher' => null]);
+    $plain = Identities::schoolUser($this->school, [], ['teacher' => null]);
 
-    inSchool($this, function () use ($sponsor, $assistant) {
+    inSchool($this, function () use ($sponsor, $assistant, $plain) {
         $service = app(AssignmentService::class);
         $policy = app(GradeSheetPolicy::class);
-        // The teacher template lacks the periodic/final permissions: give the sponsoring teachers a role with them.
-        $role = app(RoleManager::class)->createRole($this->admin, AuditDomain::School, 'class_sponsor_reports', 'Class sponsor reports', 'Sponsors compile reports');
-        foreach (['periodic', 'final', 'master'] as $type) {
-            foreach (ReportType::ACTIONS as $action) {
-                app(RoleManager::class)->grantPermission($this->admin, $role, "gradesheet.{$type}.{$action}", 'Sponsor report access');
-            }
+
+        // The permission alone (every teacher holds it) gives no class-wide reporting without an assignment.
+        foreach (ReportType::cases() as $type) {
+            expect($policy->act($plain, ScopeTarget::gradeSheet('AY-2026', 'G10A', $type, 'view')))->toBeFalse()
+                ->and($policy->act($plain, ScopeTarget::gradeSheet('AY-2026', 'G10A', $type, 'compile', 'MATH')))->toBeFalse();
         }
-        app(RoleManager::class)->assignRole($this->admin, $sponsor, $role, 'Sponsor of 10A');
-        app(RoleManager::class)->assignRole($this->admin, $assistant, $role, 'Assistant sponsor of 10A');
 
         $service->assign($this->admin, $sponsor, AssignmentType::ClassSponsor, 'AY-2026', 'G10A', null, CarbonImmutable::today(), 'Sponsor 2026');
         $assist = $service->assign($this->admin, $assistant, AssignmentType::AssistantSponsor, 'AY-2026', 'G10A', null, CarbonImmutable::today(), 'Assistant 2026');

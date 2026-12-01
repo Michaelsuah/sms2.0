@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Console;
 
+use App\Modules\Authorization\Access\Permissions;
+use App\Modules\Authorization\Access\RoleManager;
 use App\Modules\Identity\Models\CentralRole;
 use App\Modules\Identity\Models\CentralUser;
 use App\Modules\Identity\Models\Role;
@@ -71,9 +73,24 @@ final class CreateUserCommand extends Command
                 return self::FAILURE;
             }
 
+            // §16.3: school-reporting roles need a verified link, which a new account cannot have (code review S8).
+            $reporting = CentralRole::query()->whereIn('key', $roles)->where('domain', $domain)
+                ->where(fn ($q) => $q->where('key', RoleManager::GOVERNANCE_DUAL_ROLE)
+                    ->orWhereHas('permissions', fn ($p) => $p->whereIn('key', Permissions::SCHOOL_REPORTING_PERMISSIONS)))->pluck('key')->all();
+
+            if ($reporting !== []) {
+                $this->error('These roles need a verified link to a school account first: '.implode(', ', $reporting).'.');
+
+                return self::FAILURE;
+            }
+
             $user = CentralUser::query()->create([...$attributes, 'domain' => $domain]);
             $roleIds = CentralRole::query()->whereIn('key', $roles)->where('domain', $domain)->pluck('id');
             $user->roles()->sync($roleIds);
+            foreach (CentralRole::query()->whereIn('id', $roleIds)->pluck('key') as $key) {
+                $audit->record('authorization.role_assigned', $user, after: ['role' => $key], reason: 'Created with identity:create-user',
+                    domain: $user->authGuard()->auditDomain(), actor: AuditActor::system('Console'));
+            }
             $audit->record('identity.account.created', $user, after: ['domain' => $domain, 'roles' => $roles], domain: $user->authGuard()->auditDomain(), actor: AuditActor::system('Console'));
             $this->info("Created {$domain} account {$user->id}. MFA set-up is required at first sign-in.");
 
@@ -91,7 +108,18 @@ final class CreateUserCommand extends Command
         $result = $schools->run($tenant, function () use ($attributes, $roles, $audit) {
             $user = SchoolUser::query()->create([...$attributes, 'user_type' => (string) $this->option('type'), 'username' => $this->option('username')]);
             $roleIds = Role::query()->whereIn('key', $roles)->pluck('id');
+            $allowed = Permissions::USER_TYPE_PERMISSIONS[$user->user_type] ?? null;
+
+            // Students and parents hold portal roles only (code review S2).
+            if ($allowed !== null && Role::query()->whereIn('id', $roleIds)->whereHas('permissions', fn ($p) => $p->whereNotIn('key', $allowed))->exists()) {
+                throw new \InvalidArgumentException('Students and parents can only hold portal roles.');
+            }
+
             $user->roles()->sync($roleIds);
+            foreach (Role::query()->whereIn('id', $roleIds)->pluck('key') as $key) {
+                $audit->record('authorization.role_assigned', $user, after: ['role' => $key], reason: 'Created with identity:create-user',
+                    domain: $user->authGuard()->auditDomain(), actor: AuditActor::system('Console'));
+            }
             $audit->record('identity.account.created', $user, after: ['type' => $user->user_type, 'roles' => $roles], domain: $user->authGuard()->auditDomain(), actor: AuditActor::system('Console'));
 
             return [$user->id, $roleIds->count() === count($roles)];

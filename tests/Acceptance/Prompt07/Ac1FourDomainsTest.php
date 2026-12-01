@@ -119,5 +119,11 @@ test('AC1: only the Principal holds roles in two domains; any other second-domai
         'status' => GovernanceIdentityLink::VERIFIED, 'requested_by' => $super->id, 'verified_by' => $staff->id]);
     $roles->assignRole($super, $officer, $principalRole, 'Principal reporting for the linked school');
 
-    expect($officer->roles()->pluck('key')->all())->toBe(['principal_reporting']);
+    expect($officer->roles()->pluck('key')->all())->toBe(['principal_reporting'])
+        ->and(app(Permissions::class)->has($officer, 'reports.submit'))->toBeTrue();
+
+    // The role counts only while the link is verified: revoking the link withdraws it at once.
+    GovernanceIdentityLink::query()->where('central_user_id', $officer->id)->update(['status' => GovernanceIdentityLink::REVOKED]);
+    app(Permissions::class)->flush();
+    expect(app(Permissions::class)->has($officer, 'reports.submit'))->toBeFalse();
 });
