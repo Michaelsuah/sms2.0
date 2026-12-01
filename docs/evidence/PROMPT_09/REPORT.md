@@ -2,7 +2,7 @@
 
 **Status:** Passed with recorded deferrals. All six acceptance criteria pass. The deferrals are follow-ups with named owners (P09-F1–F7) and one manual check by a person (§13, P09-F6). None is EV-gated.
 
-**Branch/PR/commit:** `prompt/09-design-system-ui` (from `main` dfcda52). The PR is opened after this report is committed; its link is added to the register.
+**Branch/PR/commit:** `prompt/09-design-system-ui` (from `main` dfcda52), code commit 89b14db, PR #10 https://github.com/Michaelsuah/sms2.0/pull/10 (awaiting CI and AfroLandTech approval).
 
 ## Current state found at start
 
