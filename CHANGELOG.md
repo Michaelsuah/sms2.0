@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Developer tooling
+- `make demo-accounts` (`php artisan demo:accounts`, local development only): one demo sign-in per main role in the platform, governance and demo1/demo2 domains, with one password typed by the developer (never stored); gives demo schools a school code and a local platform role holding `features.activate` and `plans.manage`. Safe to run again (`--reset-passwords`). README "Try it in a browser".
+- App image: dated `APK_SECURITY_REFRESH` build argument so `apk upgrade` re-runs when Alpine publishes a fix (openssl 3.5.9-r2, CVE-2026-124709).
+
 ### Prompt 08 — Central feature catalog and activation framework
 - Feature Management module `app/Modules/FeatureManagement` (ADR 0011): complete catalog from §29.A (81 entries: 65 modules, 11 submodules, 5 capabilities; B/C/P classes; foundations kept out) with §21/§21.1 dependencies, release status, production gates (EV-02, EV-03, EV-09, EV-14), jobs and default permissions; `features:sync`, `features:catalog-doc` (table in `docs/modules/feature-management.md`).
 - Central tables `features`, `feature_dependencies`, `plans`, `plan_features`, `tenant_feature_overrides`, `tenant_feature_states`, append-only `tenant_feature_state_history`, `feature_change_requests`.
