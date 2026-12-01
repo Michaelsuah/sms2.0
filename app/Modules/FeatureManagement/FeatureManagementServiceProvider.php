@@ -65,12 +65,12 @@ final class FeatureManagementServiceProvider extends ModuleServiceProvider
         Route::group([], base_path('routes/features.php'));
 
         $menu = $this->app->make(DomainMenu::class);
-        $menu->register(new MenuItem(AuthGuard::Platform, 'Feature catalog', 'platform.features.catalog', 'features.activate'));
-        $menu->register(new MenuItem(AuthGuard::Platform, 'School features', 'platform.features.schools', 'features.activate'));
-        $menu->register(new MenuItem(AuthGuard::Platform, 'Bulk activation', 'platform.features.bulk', 'features.activate'));
-        $menu->register(new MenuItem(AuthGuard::Platform, 'Feature history and requests', 'platform.features.history', 'features.activate'));
-        $menu->register(new MenuItem(AuthGuard::Platform, 'Plans and entitlements', 'platform.features.plans', 'plans.manage'));
-        $menu->register(new MenuItem(AuthGuard::School, 'Our modules', 'school.features', 'features.request'));
+        $menu->register(new MenuItem(AuthGuard::Platform, 'Feature catalog', 'platform.features.catalog', 'features.activate', icon: 'toggle-right'));
+        $menu->register(new MenuItem(AuthGuard::Platform, 'School features', 'platform.features.schools', 'features.activate', icon: 'school'));
+        $menu->register(new MenuItem(AuthGuard::Platform, 'Bulk activation', 'platform.features.bulk', 'features.activate', icon: 'layers'));
+        $menu->register(new MenuItem(AuthGuard::Platform, 'Feature history and requests', 'platform.features.history', 'features.activate', icon: 'history'));
+        $menu->register(new MenuItem(AuthGuard::Platform, 'Plans and entitlements', 'platform.features.plans', 'plans.manage', icon: 'clipboard-list'));
+        $menu->register(new MenuItem(AuthGuard::School, 'Our modules', 'school.features', 'features.request', icon: 'toggle-right'));
 
         if ($this->app->runningInConsole()) {
             $this->commands([SyncFeaturesCommand::class, ApplySchedulesCommand::class, CatalogDocumentCommand::class]);

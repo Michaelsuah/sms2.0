@@ -106,9 +106,14 @@ test('AC1: foundations are not catalog entries (§8.7.4, §29.A.6, FEA-06)', fun
         ->and(Feature::query()->where('key', 'like', 'foundation%')->count())->toBe(0);
 });
 
-test('AC1: modules not yet built start "in development"; only Feature Management (this prompt) is released', function () {
-    expect(Feature::query()->where('release_status', '!=', ReleaseStatus::InDevelopment->value)->pluck('key')->all())->toBe(['platform.features'])
-        ->and(Feature::query()->where('key', 'platform.features')->sole()->release_status)->toBe(ReleaseStatus::Pilot);
+// Decision D9-1 (docs/decisions/2026-12-01-prompt-09-decisions.md): "the prompt that builds a module moves it to pilot".
+// The released entries are exactly those whose building prompt has passed; any other released entry still fails.
+test('AC1: modules not yet built start "in development"; only modules whose prompt has passed are released (pilot)', function () {
+    $released = ['platform.features', 'dashboard']; // Prompt 08, Prompt 09
+    expect(Feature::query()->where('release_status', '!=', ReleaseStatus::InDevelopment->value)->orderBy('key')->pluck('key')->all())->toBe(collect($released)->sort()->values()->all());
+    foreach ($released as $key) {
+        expect(Feature::query()->where('key', $key)->sole()->release_status)->toBe(ReleaseStatus::Pilot);
+    }
 });
 
 test('AC1: every permission of the three catalogs names a catalog entry or a foundation (P07-F6)', function () {

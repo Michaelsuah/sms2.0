@@ -85,6 +85,22 @@ final class DomainSwitch
         $this->audit->record('identity.governance_link.verified', $link, reason: $reason, domain: AuditDomain::Platform, tenant: $tenant->tenantKey(), actor: AuditActor::fromUser($verifier));
     }
 
+    /**
+     * Which domain this identity may switch to now ('governance' or 'school'), or null (§16.3). Only a currently
+     * verified link counts. Used to offer the switch; the switch itself checks again (toGovernance / toSchool).
+     */
+    public function availableTarget(AuthGuard $guard, Identity $user): ?string
+    {
+        return match (true) {
+            $guard === AuthGuard::School && $user instanceof SchoolUser => GovernanceIdentityLink::query()
+                ->where('tenant_id', $user->tenantId())->where('school_user_ref', $user->opaqueRef())
+                ->where('status', GovernanceIdentityLink::VERIFIED)->exists() ? 'governance' : null,
+            $guard === AuthGuard::Governance => GovernanceIdentityLink::query()
+                ->where('central_user_id', $user->identityId())->where('status', GovernanceIdentityLink::VERIFIED)->exists() ? 'school' : null,
+            default => null,
+        };
+    }
+
     /** School (Principal) → governance. Runs inside the Principal's school. */
     public function toGovernance(Request $request, SchoolUser $principal): LoginResult
     {

@@ -13,4 +13,9 @@ final class NoGuardianLinks implements GuardianLinks
     {
         return false;
     }
+
+    public function hasAnyLink(SchoolUser $parent): bool
+    {
+        return false;
+    }
 }

@@ -42,7 +42,7 @@ test('platform staff: sign in, refused until MFA, enrol with an authenticator, t
     await page.getByRole('button', { name: /I have saved my codes/ }).click();
 
     await expect(page).toHaveURL(/\/platform$/);
-    await expect(page.getByText('You are signed in. Your dashboard will appear here.')).toBeVisible();
+    await expect(page.getByText('You are signed in. Here is what needs your attention.')).toBeVisible();
 
     // Only the random installation ID is kept in browser storage: never a password, code or token.
     const stored = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage)));

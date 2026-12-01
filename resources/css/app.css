@@ -1,5 +1,175 @@
+/* AfroLandTech design tokens and base styles (Prompt 09, §30, §24.1, D-06). Documented in docs/design/tokens.md.
+   Light theme first. Colour pairs used for text are checked for WCAG AA by tests/Unit/Ui/ContrastTokensTest.php.
+   The brand palette is PROVISIONAL until AfroLandTech supplies its brand colours (open question Q-113): change the
+   --color-brand-* values here only; every component uses the tokens, never raw hex values. */
 @import 'tailwindcss';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
-@source '../views/identity/**/*.blade.php';
+@source '../views/**/*.blade.php';
+@source '../../app/View/**/*.php';
+@source '../../app/Livewire/**/*.php';
+@source '../../app/Modules/**/*.php';
+@source '../js/**/*.js';
+
+@theme {
+    /* System fonts only: no web-font download on expensive mobile data (§5, §24.1). */
+    --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+
+    /* Brand (provisional, Q-113). 600+ are text-safe on white; 700 is the primary action colour. */
+    --color-brand-50: #eef7f8;
+    --color-brand-100: #d5ecef;
+    --color-brand-200: #aed9df;
+    --color-brand-300: #7cc0c9;
+    --color-brand-400: #3f9eab;
+    --color-brand-500: #1f7f8d;
+    --color-brand-600: #146876;
+    --color-brand-700: #115563;
+    --color-brand-800: #0f4551;
+    --color-brand-900: #0c3842;
+    --color-brand-950: #07232a;
+
+    /* Neutral roles. */
+    --color-ink: #0f172a;
+    --color-ink-muted: #475569;
+    --color-surface: #ffffff;
+    --color-canvas: #f6f7f9;
+    --color-line: #cbd5e1;
+    --color-line-strong: #64748b;
+
+    /* Status roles: always paired with text and an icon, never colour alone (§30.5). */
+    --color-success-fg: #166534;
+    --color-success-bg: #f0fdf4;
+    --color-success-line: #15803d;
+    --color-warning-fg: #92400e;
+    --color-warning-bg: #fffbeb;
+    --color-warning-line: #b45309;
+    --color-danger-fg: #b91c1c;
+    --color-danger-bg: #fef2f2;
+    --color-danger-line: #dc2626;
+    --color-info-fg: #1e40af;
+    --color-info-bg: #eff6ff;
+    --color-info-line: #2563eb;
+    --color-neutral-fg: #334155;
+    --color-neutral-bg: #f1f5f9;
+    --color-neutral-line: #64748b;
+
+    /* Radius and shadows: restrained, so screens never feel crowded (§30). */
+    --radius-control: 0.5rem;
+    --radius-card: 0.75rem;
+    --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.06), 0 1px 3px 0 rgb(15 23 42 / 0.08);
+    --shadow-overlay: 0 10px 25px -5px rgb(15 23 42 / 0.25), 0 8px 10px -6px rgb(15 23 42 / 0.15);
+
+    /* Touch target (§30.5 "touch-friendly controls"): 44px minimum. */
+    --spacing-touch: 2.75rem;
+}
+
+@layer base {
+    html {
+        /* Readable base of 16px on every device (§30.5); text never shrinks below 14px (text-sm). */
+        font-size: 100%;
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+        @apply bg-canvas font-sans text-base leading-relaxed text-ink antialiased;
+    }
+
+    /* One visible focus style everywhere (§30.5): 3px brand outline with a gap, never removed. */
+    :focus-visible {
+        outline: 3px solid var(--color-brand-700);
+        outline-offset: 2px;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+@layer components {
+    /* Shared control look for inputs, selects and textareas (used by x-alt.field.*). */
+    .alt-control {
+        @apply block min-h-touch w-full rounded-control border-2 border-line-strong bg-surface px-3 py-2 text-base text-ink placeholder:text-ink-muted;
+    }
+
+    .alt-control:focus-visible {
+        @apply border-brand-700;
+    }
+
+    .alt-control[aria-invalid='true'] {
+        @apply border-danger-line;
+    }
+
+    .alt-control:disabled {
+        @apply cursor-not-allowed bg-neutral-bg text-ink-muted;
+    }
+
+    /* SweetAlert2 dialogs themed with the tokens (resources/js/ui/confirm.js, buttonsStyling: false). */
+    .alt-swal {
+        @apply rounded-card font-sans text-ink;
+    }
+
+    .alt-swal-actions {
+        @apply flex flex-wrap justify-center gap-3;
+    }
+
+    .alt-swal-button {
+        @apply inline-flex min-h-touch items-center justify-center rounded-control border-2 px-4 py-2 text-base font-semibold;
+    }
+
+    .alt-swal-primary {
+        @apply border-brand-700 bg-brand-700 text-white hover:bg-brand-800;
+    }
+
+    .alt-swal-danger {
+        @apply border-danger-fg bg-danger-fg text-white hover:bg-red-800;
+    }
+
+    .alt-swal-secondary {
+        @apply border-line-strong bg-surface text-ink hover:bg-neutral-bg;
+    }
+
+    .alt-link {
+        @apply font-semibold text-brand-700 underline decoration-2 underline-offset-2 hover:text-brand-900;
+    }
+}
+
+/* Print-friendly pages (§30.5): hide navigation and controls, keep content readable in black on white. */
+@page {
+    size: A4;
+    margin: 15mm;
+}
+
+@media print {
+    body {
+        background: #fff;
+        color: #000;
+    }
+
+    [data-print='hide'] {
+        display: none !important;
+    }
+
+    [data-print='full'] {
+        margin: 0 !important;
+        padding: 0 !important;
+        max-width: none !important;
+        box-shadow: none !important;
+    }
+
+    a[href]::after {
+        content: '';
+    }
+}

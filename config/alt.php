@@ -3,6 +3,8 @@
 declare(strict_types=1);
 use App\Modules\Authorization\AuthorizationServiceProvider;
 use App\Modules\Authorization\Catalog\CatalogSync;
+use App\Modules\Dashboard\DashboardServiceProvider;
+use App\Modules\Dashboard\Setup\SetupChecklistSeeder;
 use App\Modules\FeatureManagement\FeatureManagementServiceProvider;
 use App\Modules\Identity\IdentityServiceProvider;
 use App\Modules\Tenancy\TenancyServiceProvider;
@@ -26,6 +28,7 @@ return [
         IdentityServiceProvider::class,
         AuthorizationServiceProvider::class,
         FeatureManagementServiceProvider::class,
+        DashboardServiceProvider::class,
     ],
 
     'tenancy' => [
@@ -39,9 +42,9 @@ return [
         'user_host' => env('TENANT_DB_USER_HOST', '%'),
         'migrations_path' => 'database/migrations/tenant',
         // Default seeders run on every new school database: the school permission catalog and role templates (Prompt 07,
-        // CatalogSync), academic defaults
+        // CatalogSync), the guided-setup checklist (Prompt 09, SetupChecklistSeeder), academic defaults
         // (Prompt 15). Each class has a run() method and runs inside the school's resolved context.
-        'seeders' => [CatalogSync::class],
+        'seeders' => [CatalogSync::class, SetupChecklistSeeder::class],
         // ADR 0008 [REC]: AUZ-05 support access is time-limited. Technical defaults, not product decisions.
         'support_access_default_minutes' => 30,
         'support_access_max_minutes' => 120,
@@ -224,4 +227,10 @@ return [
         'segment_size_unicode' => 70,
     ],
 
+
+    // Prompt 09 (§30, ADR 0012). Dashboard placeholder widgets ("Coming in Prompt NN") are a developer aid: shown only
+    // when this is on, which by default is the local environment only. Never enable it where users sign in.
+    'ui' => [
+        'dev_placeholders' => (bool) env('ALT_UI_DEV_PLACEHOLDERS', env('APP_ENV') === 'local'),
+    ],
 ];
