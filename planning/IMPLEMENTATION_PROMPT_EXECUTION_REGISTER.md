@@ -12,7 +12,7 @@ A prompt may be marked `Passed` only when every acceptance criterion has evidenc
 | 04 | Application foundation: modular structure, audit log, storage, idempotency, money, errors, exports | Passed | 2026-11-26 | 2026-11-27 | prompt/04-application-foundation, PR #3 (https://github.com/Michaelsuah/sms2.0/pull/3), merged to main 2026-11-27 | docs/evidence/PROMPT_04/REPORT.md | AC1–AC8 pass; CI green (run 45956834111). None EV-gated. Q-096 answered (D4-1). Follow-ups P04-F1–F17 (docs/decisions/2026-11-26-prompt-04-decisions.md); school-file download partial until Prompt 05 |
 | 05 | Database-per-school multi-tenancy, resolver, provisioning, tenant-aware queues and isolation suite | Passed | 2026-11-27 | 2026-11-27 | prompt/05-multi-tenancy, PR #4 (https://github.com/Michaelsuah/sms2.0/pull/4), merged to main 2026-11-27 | docs/evidence/PROMPT_05/REPORT.md | AC1–AC6 pass; isolation 57/57; CI green (run 45971609130). None EV-gated. D5-1 and D5-2 (Q-099) answered and confirmed by PR approval; Q-097, Q-098 open with safe defaults. Follow-ups P05-F1–F14 (docs/decisions/2026-11-27-prompt-05-decisions.md) |
 | 06 | Authentication, mandatory MFA, sessions and device registration | Passed | 2026-11-27 | 2026-11-27 | prompt/06-authentication-mfa (code 8aa2d94), PR #6 (https://github.com/Michaelsuah/sms2.0/pull/6), awaiting CI and AfroLandTech approval | docs/evidence/PROMPT_06/REPORT.md | AC1–AC6 pass; isolation 68/68; E2E 17/17. Partial requirements: AUT-02 SMS delivery gated by EV-10 (fake gateway, SMS hidden outside local/testing); AUT-04 console in Prompt 30. Decisions D6-1–D6-5 answered in session; follow-ups P06-F1–F17 (docs/decisions/2026-11-27-prompt-06-decisions.md). Manual authenticator-app check (§13) for a person |
-| 07 | Four authorization domains, permission catalogs, assignment and geographic scope | Not started | | | | docs/evidence/PROMPT_07/ | |
+| 07 | Four authorization domains, permission catalogs, assignment and geographic scope | Passed | 2026-11-27 | 2026-12-01 | prompt/07-authorization-domains (code d9a154a), PR #7 (https://github.com/Michaelsuah/sms2.0/pull/7), awaiting CI and AfroLandTech approval | docs/evidence/PROMPT_07/REPORT.md | AC1–AC6 pass; matrix 32 roles × 61 routes = 1,952 cells; isolation 72/72; E2E 17/17. Partial requirements with named owners: AUZ-03 (16/15/17), AUZ-04 (10/14/34), AUZ-05 (12), SEC-06 (D-60 wiring in 13–34). Fail-closed stubs wired in 08/10/16. Questions Q-100–Q-104 (Q-104 needs a decision); Q-075/Q-077 safe defaults applied. Follow-ups P07-F1–F10. Manual §13 check for a person |
 | 08 | Central feature catalog and activation framework | Not started | | | | docs/evidence/PROMPT_08/ | |
 | 09 | AfroLandTech design system, component library and dashboard layouts | Not started | | | | docs/evidence/PROMPT_09/ | |
 | 10 | County/district/school registries, permanent codes and governance assignments | Not started | | | | docs/evidence/PROMPT_10/ | |
@@ -53,3 +53,46 @@ A prompt may be marked `Passed` only when every acceptance criterion has evidenc
 | 45 | Phase 7 advanced intelligence and expansion (trigger-driven) | Not started | | | | docs/evidence/PROMPT_45/ | |
 | 46 | Documentation and handover | Not started | | | | docs/evidence/PROMPT_46/ | |
 | 47 | Final system acceptance and production readiness | Not started | | | | docs/evidence/PROMPT_47/ | |
+
+## D-60 maker-checker wiring
+
+Prompt 07 (AC5) built the reusable framework: `App\Modules\Authorization\Approvals\ApprovalService`, `ApprovalOperation`, central `central_approval_requests` and per-school `approval_requests` (ADR 0010 §7). The requester can never approve; the approver holds the approver permission at approval time; the request is bound to its exact payload, expires, and is used once; no configured threshold means two people always. Each owning prompt wires its operation to its module and adds its own requester ≠ approver test (security plan §5.4). Status is updated by the owning prompt.
+
+| # | Operation (§18.5, D-60) | Key | Owning prompt | Default approver permission | Status |
+|---|---|---|---|---|---|
+| 1 | Tenant deletion | `tenant_deletion` | 13 | platform `tenant.approve_deletion` (with a Super Administrator, D-21) | Framework ready; wiring in 13 |
+| 2 | Manual tenant export | `manual_tenant_export` | 13 | platform `tenant.export_approve` | Framework ready; wiring in 13 |
+| 3 | Learner identity merge/correction | `learner_identity_change` | 16 | platform `learner_identity.manage` | Framework ready; wiring in 16 |
+| 4 | Subscription refunds, reversals and manual payment verification above a threshold | `subscription_payment_control` | 26 | platform `billing.refund` (verification: `billing.verify`) | Framework ready; wiring in 26 |
+| 5 | Restricted-fund transfers | `restricted_fund_transfer` | 24 | school `finance.fund_transfer` | Framework ready; wiring in 24 |
+| 6 | School payments above a threshold | `school_payment` | 24 | school `finance.expenditure_approve` | Framework ready; wiring in 24 |
+| 7 | Transcript, diploma and transfer-certificate issuance and reissue | `academic_document_issuance` | 27 | school `documents.approve` | Framework ready; wiring in 27 |
+| 8 | Location verification (capturer cannot verify) | `location_verification` | 14 | platform `location.verify` | Framework ready; wiring in 14 |
+| 9 | Grants of identifiable-record access to governance users | `identifiable_record_grant` | 34 | platform `governance.grant_records` | Framework ready; wiring in 34 |
+| 10 | Changes to locked academic structures | `locked_structure_change` | 15 | school `academic.structure_correction_approve` | Framework ready; wiring in 15 |
+
+## Prompt 07 fail-closed stubs ("wired in NN")
+
+These are deliberate fail-closed defaults, not finished features. Each is replaced by its owning prompt.
+
+| Stub | Behaviour now | Wired in |
+|---|---|---|
+| `FailClosedFeatureGate` (`ModulePolicy::featureAllows`) | Denies every feature (test-only allow-list in the testing environment) | 08 |
+| `NoGeoAssignments` (`GeoScope::for`) | No governance assignment → every governance query returns nothing | 10 |
+| `NoGuardianLinks` (parent "own linked students" scope) | Links nobody → parents see no student record | 16 |
+| Assignment class/subject/year references | Opaque strings, no foreign keys | 15/17 |
+
+## Prompt 07 follow-ups (architecture review C-4 and later reviews)
+
+| ID | Follow-up | Prompt |
+|---|---|---|
+| P07-F1 | Public domain (§16.3 domain 4) route group with its own domain check and a test; AC1 checks the three signed-in domains and the unauthenticated public pages only | 33 |
+| P07-F2 | School-facing view of the support-access history (AUZ-05) and the role/grant screens with `identity.recent` (Q-078, P06-F3/F4) | 12 |
+| P07-F3 | D-21 tenant deletion: a Super Administrator plus a different holder of `tenant.approve_deletion`; `ApprovalService` needs per-approver qualification (architecture review R-4) | 13 |
+| P07-F4 | Feature-aware route permission check, or an arch rule that module routes also go through a policy (architecture review R-5) | 08 |
+| P07-F5 | Strengthen the governance geo-scope arch test to every query method once real repositories exist (architecture review R-2) | 14/34 |
+| P07-F6 | Reconcile catalog feature keys with the Prompt 08 feature catalog | 08 |
+| P07-F7 | Memoise `ScopeEvaluator::covers()` per request (or batch scope queries) before list pages run a policy per row; index `PermissionCatalog` lookups by key (code review N1, N2) | 17/21 |
+| P07-F8 | Restrict who may build a `GeoScope` directly (`GeoScope::of()`), with an arch rule, once governance repositories exist (security review S7-9, code review N5) | 34 |
+| P07-F9 | Approver routes add MFA and `identity.recent`; each owning prompt checks the requester's own permission before `ApprovalService::open()` (security review S7-11, code review N8) | 13–34 |
+| P07-F10 | Decide Q-104 (segregation per person); if (a), add the operation to the maker-checker framework | 12/38 |

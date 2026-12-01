@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Fixtures\Identity;
 
+use App\Modules\Authorization\Catalog\CatalogSync;
+use App\Modules\Authorization\Models\CentralPermission;
+use App\Modules\Authorization\Models\Permission;
 use App\Modules\Identity\Contracts\Identity;
 use App\Modules\Identity\Livewire\Login;
 use App\Modules\Identity\Livewire\MfaChallenge;
@@ -13,6 +16,7 @@ use App\Modules\Identity\Models\CentralRole;
 use App\Modules\Identity\Models\CentralUser;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\SchoolUser;
+use App\Modules\Identity\Sessions\AuthSession;
 use App\Modules\Identity\Support\AuthGuard;
 use App\Modules\Tenancy\Actions\RegisterTenant;
 use App\Modules\Tenancy\Actions\TenantProvisioner;
@@ -68,6 +72,10 @@ final class Identities
     }
 
     /**
+     * Roles are the school's baseline templates when the key is one (seeded at provisioning since Prompt 07), otherwise
+     * a new role. The role gets the given admin level, as when Prompt 06 created it; a non-null level makes it an
+     * identity administrator, so since Prompt 07 the identity.administer permission is attached too (N7-2).
+     *
      * @param  array<string, mixed>  $attributes
      * @param  array<string, int|null>  $roles  role key => admin_level
      */
@@ -79,11 +87,27 @@ final class Identities
             foreach ($roles as $key => $level) {
                 // requires_mfa is explicitly false: the D-61 lock must still force it on (§22.1).
                 $role = Role::query()->firstOrCreate(['key' => $key], ['name' => Str::headline($key), 'requires_mfa' => false, 'admin_level' => $level]);
+
+                // The requested level always wins (as when Prompt 06 created the role), also over a template's level.
+                $role->forceFill(['admin_level' => $level])->save();
+
+                if ($level !== null) {
+                    $role->permissions()->syncWithoutDetaching([Permission::query()->where('key', 'identity.administer')->value('id')]);
+                }
+
                 $user->roles()->attach($role->id);
             }
 
             return $user;
         });
+    }
+
+    /** The platform and governance catalogs and templates (Prompt 07); idempotent, cheap when already present. */
+    public static function centralCatalog(): void
+    {
+        if (CentralPermission::query()->doesntExist()) {
+            app(CatalogSync::class)->syncCentral();
+        }
     }
 
     /**
@@ -94,7 +118,12 @@ final class Identities
         $user = CentralUser::factory()->create(['domain' => $domain, ...$attributes]);
 
         if ($adminLevel !== null) {
+            // Prompt 06's "administrator of the domain" (N7-2): the level plus, since Prompt 07, the domain's
+            // administration permissions (platform: also device control and governance links, as in Prompt 06).
+            self::centralCatalog();
             $role = CentralRole::query()->create(['key' => $domain.'_admin_'.Str::lower(Str::random(6)), 'domain' => $domain, 'name' => 'Administrator', 'admin_level' => $adminLevel]);
+            $keys = $domain === 'platform' ? ['identity.administer', 'devices.control', 'governance.links_manage'] : ['identity.administer'];
+            $role->permissions()->attach(CentralPermission::query()->where('domain', $domain)->whereIn('key', $keys)->pluck('id')->all());
             $user->roles()->attach($role->id);
         }
 
@@ -196,6 +225,18 @@ final class Identities
         }
 
         return self::enrolTotp($user, $school);
+    }
+
+    /**
+     * Prompt 07 permission matrix: signs in through the real password step, then marks the second factor as passed and
+     * the identity as recently confirmed. MFA itself is proven by the Prompt 06 acceptance suite; the matrix tests
+     * what a fully signed-in identity of each role may reach.
+     */
+    public static function fullySignedIn(Identity $user, ?Tenant $tenant = null): void
+    {
+        self::login($user, $tenant)->assertHasNoErrors();
+        AuthSession::for(app('session')->driver())->markMfaVerified($user->authGuard());
+        self::fresh();
     }
 
     /** Forgets cached guards so the next request loads the user again through its provider. */

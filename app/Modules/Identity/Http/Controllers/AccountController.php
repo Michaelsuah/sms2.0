@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Http\Controllers;
 
+use App\Modules\Authorization\Menus\DomainMenu;
 use App\Modules\Identity\Admin\DomainSwitch;
 use App\Modules\Identity\Admin\IdentityAdministration;
 use App\Modules\Identity\Contracts\Identity;
@@ -23,14 +24,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Signed-in pages and actions shared by every guard (ADR 0009): a provisional home page (dashboards come with
- * Prompts 07/09/12), sign-out, the session list with "sign out other sessions" (AUT-03), administrator actions on
+ * Signed-in pages and actions shared by every guard (ADR 0009): a provisional home page with the domain menu (Prompt 07;
+ * dashboards come with Prompts 09/12), sign-out, the session list with "sign out other sessions" (AUT-03), administrator actions on
  * other accounts (AC2) and the Principal's domain switch (§16.3). Authorization is in the routes' middleware
  * (auth, tenant, session, device, MFA, recent re-authentication) and in IdentityAdministration.
  */
 final class AccountController
 {
-    public function home(Request $request, string $guard, MfaRequirement $mfa): View
+    public function home(Request $request, string $guard, MfaRequirement $mfa, DomainMenu $menu): View
     {
         $guard = AuthGuard::from($guard);
         $user = $this->user($guard);
@@ -38,6 +39,7 @@ final class AccountController
         return view('identity::home', [
             'guard' => $guard,
             'user' => $user,
+            'menu' => $menu->for($guard, $user),
             'offerMfa' => ! $mfa->hasConfirmedFactor($user),
             'switchTo' => $this->switchTarget($guard, $user),
         ]);

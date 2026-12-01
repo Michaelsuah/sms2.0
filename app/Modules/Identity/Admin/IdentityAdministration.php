@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Admin;
 
+use App\Modules\Authorization\Access\Permissions;
 use App\Modules\Identity\Contracts\Identity;
 use App\Modules\Identity\Mfa\SafeSend;
 use App\Modules\Identity\Sessions\SessionTracker;
@@ -21,13 +22,14 @@ use InvalidArgumentException;
  * account's sessions where access changes, and tells the user.
  *
  * Who may act (Q-073, answered 27 Nov 2026): a DIFFERENT administrator of the SAME domain (and the same school for
- * school accounts) whose administration level is at least the target's. Interim until Prompt 07: "administrator"
- * means holding a role with an admin_level; Prompt 07 adds the identity-management permission to this check. With
- * no roles seeded nobody qualifies, so the rule fails closed. Routes add MFA and recent re-authentication.
+ * school accounts) who holds the identity.administer permission of that domain's catalog (Prompt 07, ADR 0010) AND
+ * whose administration level is at least the target's (D6-2 "same or a higher level"). Nobody holds the permission
+ * unless granted, so the rule fails closed. Routes add MFA, recent re-authentication and authz.permission.
  */
 final class IdentityAdministration
 {
     public function __construct(
+        private readonly Permissions $permissions,
         private readonly SessionTracker $sessions,
         private readonly AuditLogger $audit,
         private readonly SecurityMessenger $messenger,
@@ -52,9 +54,13 @@ final class IdentityAdministration
             return false;
         }
 
+        if ($actor->isSuspended() || ! $this->permissions->has($actor, 'identity.administer')) {
+            return false;
+        }
+
         $level = $this->adminLevel($actor);
 
-        return $level !== null && $level >= ($this->adminLevel($target) ?? 0) && ! $actor->isSuspended();
+        return $level !== null && $level >= ($this->adminLevel($target) ?? 0);
     }
 
     /** Removes every second factor and recovery code; the user must enrol again at the next sign-in. */

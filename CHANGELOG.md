@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Prompt 07 — Four authorization domains, permission catalogs, assignment and geographic scope
+- Authorization module `app/Modules/Authorization` (ADR 0010, in-house): platform (32), governance (25) and school (121) permission catalogs as versioned data with `requires_mfa` and `segregated` flags; 31 baseline role templates; `authorization:sync [--tenants]`, `authorization:catalog-doc` (generates `docs/security/permission-catalog.md`). Every new school gets the school catalog and templates at provisioning.
+- `Permissions` answers only from the identity's own domain catalog (no wildcards, no implication, retired keys ignored). `RoleManager`: new roles start empty; authorized, reasoned, audited grants; no self-assignment; no self-granted segregated permission; `principal_reporting` only with a verified governance link.
+- Domain separation: `authz.domain` (403 on every route of a domain for a session of another domain, before authentication), `authz.permission`, per-domain menus. The governance-on-platform-route check is now 403, no longer a redirect to sign-in.
+- Scope: assignments (class-subject, Class Sponsor, Assistant Sponsor per-report grants), own records, explicit school-wide academic scope; `GeoScope` with a mandatory `withinGeoScope` query macro and acting-scope end dates. `ModulePolicy` = feature + permission + scope; the feature check **fails closed until Prompt 08**; geo assignments (Prompt 10) and guardian links (Prompt 16) fail closed too.
+- D-60 maker-checker framework (`ApprovalService`): no self-approval, approver permission at decision time, payload-bound, expiring, single use; wiring table of the ten operations in the execution register.
+- Prompt 06 follow-ups: MFA derived from MFA-flagged permissions (Q-073); identity administration, device control (platform `devices.control`, school-side `devices.revoke`) and governance links need permissions instead of `admin_level` alone; the identity screens authorize on mount and every update.
+- Support access: gate is the `support.access` permission; Q-075 safe default applied (read-only, sensitive modules excluded).
+- Tests: Prompt 07 acceptance suite, permission matrix (32 roles × 61 routes), isolation, arch, unit and feature tests. New Pest group `authorization`.
+- **Existing dev database:** run `make migrate`, `make artisan cmd="tenants:migrate"` and `make artisan cmd="authorization:sync --tenants"`.
+- Docs: ADR 0010, `docs/security/permission-catalog.md`, `docs/decisions/2026-11-27-prompt-07-decisions.md`, open questions Q-100–Q-102.
+
 ### Prompt 06 — Authentication, mandatory MFA, sessions and device registration
 - Identity module `app/Modules/Identity` (ADR 0009): guards `platform`, `governance` (central `central_users`) and `school`, `student`, `parent` (each school's own `users`); school sign-in with a school code (Q-074). `App\Models\User` and the default `users`/`password_reset_tokens` tables are removed; the merged default `web` guard loads nobody.
 - Mandatory, server-enforced MFA for the D-61 roles: TOTP with QR enrolment (encrypted secret, replay-protected), SMS fallback only where an administrator allows it (fake gateway until Prompt 18; platform allocation, Q-057), 10 hashed single-use recovery codes, `identity.mfa` on every signed-in route, no self-service disable, administrator reset with reason, audit and notice. No remember-device.

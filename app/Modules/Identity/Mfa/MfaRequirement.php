@@ -11,7 +11,8 @@ use App\Modules\Identity\Contracts\Identity;
  *
  * - Every central identity (AfroLandTech platform staff, education governance officers): always.
  * - A school identity: when it holds any role flagged requires_mfa. The D-61 baseline school roles are always
- *   flagged (Role::isD61Key); Prompt 07 flags every role holding a privileged permission (Q-073).
+ *   flagged (Role::isD61Key); so is every role holding a current MFA-flagged permission of the catalog (Q-073,
+ *   Prompt 07), checked here directly against the permissions as well as through the role flag.
  * - Everyone else (teachers, students, parents): optional. They may enrol; once enrolled they are challenged.
  *
  * Privileged identities (those for whom MFA is required) also get the shorter session timeouts (§18.5).
@@ -26,7 +27,9 @@ final class MfaRequirement
 
         // The D-61 keys are matched directly too, so a raw update of the flag can never switch MFA off (C-6).
         return $user->roles()
-            ->where(fn ($q) => $q->where('requires_mfa', true)->orWhereIn('key', (array) config('alt.auth.mfa.d61_school_role_keys')))
+            ->where(fn ($q) => $q->where('requires_mfa', true)
+                ->orWhereIn('key', (array) config('alt.auth.mfa.d61_school_role_keys'))
+                ->orWhereHas('permissions', fn ($p) => $p->where('requires_mfa', true)->whereNull('retired_at')))
             ->exists();
     }
 

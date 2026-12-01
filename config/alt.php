@@ -1,6 +1,8 @@
 <?php
 
 declare(strict_types=1);
+use App\Modules\Authorization\AuthorizationServiceProvider;
+use App\Modules\Authorization\Catalog\CatalogSync;
 use App\Modules\Identity\IdentityServiceProvider;
 use App\Modules\Tenancy\TenancyServiceProvider;
 
@@ -21,6 +23,7 @@ return [
     'modules' => [
         TenancyServiceProvider::class,
         IdentityServiceProvider::class,
+        AuthorizationServiceProvider::class,
     ],
 
     'tenancy' => [
@@ -33,9 +36,10 @@ return [
         // MySQL host part of each school user. Production narrows it to the application server (Prompt 43 runbook).
         'user_host' => env('TENANT_DB_USER_HOST', '%'),
         'migrations_path' => 'database/migrations/tenant',
-        // Default seeders run on every new school database: roles and permissions (Prompt 07), academic defaults
+        // Default seeders run on every new school database: the school permission catalog and role templates (Prompt 07,
+        // CatalogSync), academic defaults
         // (Prompt 15). Each class has a run() method and runs inside the school's resolved context.
-        'seeders' => [],
+        'seeders' => [CatalogSync::class],
         // ADR 0008 [REC]: AUZ-05 support access is time-limited. Technical defaults, not product decisions.
         'support_access_default_minutes' => 30,
         'support_access_max_minutes' => 120,
@@ -101,6 +105,16 @@ return [
             // Active-day and session counters are updated at most once per this many seconds per device.
             'touch_interval_seconds' => 300,
         ],
+    ],
+
+    'authorization' => [
+        // ADR 0010 [IMPL-REC]: a D-60 approval request expires after this many hours unless decided (security plan §5.1).
+        'approval_ttl_hours' => 72,
+        // ADR 0010 [IMPL-REC]: an approved request must be executed within this many hours of its approval.
+        'approval_execute_within_hours' => 72,
+        // Feature keys the fail-closed feature gate allows ONLY in the testing environment, until Prompt 08 wires the
+        // real feature state (§8.7.3). Empty everywhere else; tests set it explicitly.
+        'feature_test_allow_list' => [],
     ],
 
     'money' => [

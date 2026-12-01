@@ -56,9 +56,11 @@ test('the Principal switches explicitly to governance; it is audited in both log
     expect(AuditEvent::query()->where('action', 'identity.domain_switch')->where('domain', 'governance')->count())->toBe(1)
         ->and(Identities::in($this->school, fn () => TenantAuditEvent::query()->where('action', 'identity.domain_switch')->count()))->toBe(1);
 
-    // Only the destination identity is signed in after a switch (architecture review A-5).
+    // Only the destination identity is signed in after a switch (architecture review A-5): the school sign-in is gone
+    // from the session, and since Prompt 07 the governance session is refused on school routes (403, §16.3; N7-5).
     Identities::fresh();
-    $this->get(route('school.home'))->assertRedirect(route('school.login'));
+    expect(session()->has(auth()->guard('school')->getName()))->toBeFalse();
+    $this->get(route('school.home'))->assertForbidden();
 
     Identities::enrolTotp($this->governance);
     Identities::fresh();

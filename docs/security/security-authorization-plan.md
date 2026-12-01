@@ -7,13 +7,27 @@
 | Source of truth | `docs/architecture/AfroLandTech_SMS_2.0_Requirements_Architecture_v1.4.docx` (v1.4, 24 Nov 2026, SHA-256 `4a06202e…62e3`) |
 | Audience | Engineers implementing Prompts 04–42 |
 | Requirement IDs | AUT-01…04, AUZ-01…06, AUD-01, SEC-01…09, FEA-03, VER-01/02, TRF-01…04, RPT-04, OFF-06, EXP-01, LID-04, MAP-01, ACS-05, FIN-05/06, SUB-05, DEV-01, IR-01, IR-03 |
-| Status | Plan only. No code. Nothing in this file is implemented yet. |
+| Status | Plan written in Prompt 01. **Sections 1–3 and 5 (framework) implemented by Prompt 07: see ADR 0010 and `docs/security/permission-catalog.md`**; section 4 by Prompt 06 (ADR 0009). Where the code differs from this plan, the ADRs are current. |
 
 **How to read this file**
 - **DOC** means the architecture document states it, with the § given.
 - **IMPL-REC** means an implementation recommendation from this plan. It is not a product decision and must be recorded in an ADR before it is built (governance rule 2).
 - **"Not specified: configuration value, AfroLandTech to set"** means the document is silent. Never hardcode a number in that case. Read it from configuration; the safe default is listed only where a fail-closed default exists.
 - N-numbers (N1–N44, F1–F9) are the lead reviewer's candidate questions in the Prompt 01 review notes. New items from this plan are **SN-01…** (section 9). All of them go to `docs/decisions/open-questions.md` through the lead.
+
+## Implementation status (Prompt 07, 27 Nov 2026)
+
+| Plan item | Implemented as | Notes |
+|---|---|---|
+| §1 domains, §1.4 negative route tests | `authz.domain` middleware, guards (Prompt 06), `tests/Authorization/matrix.php` (32 roles × 61 routes) | 403 for a session of another domain on every route, sign-in pages included |
+| §2.2 evaluation order, steps 1, 11, 12 | `EnsureDomain`; `Permissions`; `ScopeEvaluator` / `GeoScope` | Steps 8–10 (feature state) wired in Prompt 08 |
+| §2.3 / SN-03 fail-closed feature stub | `FailClosedFeatureGate` denies everything (test-only allow-list) | Resolved as this plan recommended |
+| §3 catalog skeleton | `PermissionCatalog` (key names differ slightly, e.g. `support.access`, `tenant.export`, `payroll.process`; domain is a column) | Generated catalog: `docs/security/permission-catalog.md` |
+| §3.5 scope types | Assignments, assistant grants, own record, linked student (fails closed until 16), geographic (assignments in 10), support session | Named designees, D-58 grants: Prompts 34/35 |
+| §3.6 segregated | `segregated` flag; no administrator template holds one; no self-grant (Q-102) | |
+| §4.1 D-61 by permission (SN-05) | `requires_mfa` on permissions; role flag derived; `MfaRequirement` checks permissions too | Registrar and clinic/welfare not added (D6-2) |
+| §5 maker-checker | `ApprovalService`; wiring table in the execution register | Each owning prompt adds its tests (§5.4) |
+| SN-07 / Q-075 support access | Safe default: `SupportAccessPolicy` | Q-075 still open |
 
 ---
 

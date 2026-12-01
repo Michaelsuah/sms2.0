@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+| Prompt 07 permission matrix (task 10, AC6, §16.3, §33.6 "authorization tests per domain"): every route of the
+| application × every role → the HTTP status expected for a fully signed-in identity holding exactly that role.
+|
+| Roles are every baseline template of every domain (tests/Authorization/Support/MatrixRunner::roles(), currently
+| 31) plus "guest": 32 roles × 61 routes = 1,952 cells at the end of Prompt 07. Statuses are looked up most specific first: "<bucket>:<role key>", then "<bucket>", then "*".
+| Buckets are the guard a role signs in with: platform, governance, school (staff), student, parent.
+|
+| The rules the entries follow:
+|   - A session of ANOTHER domain gets 403 on every route of a domain, sign-in pages included (§16.3, D-03).
+|   - Guests and sessions of another guard of the same domain see sign-in/password pages (200) and are sent to
+|     sign-in (302) from everything else.
+|   - The identity's own pages answer 200; mfa.challenge without a confirmed factor redirects to enrolment (302);
+|     sign-out and "sign out other sessions" redirect (302).
+|   - identity.administer needs the identity.administer permission: 403 without it; with it the request passes
+|     authorization and the (non-existent) account is not found (404).
+|   - switch-domain is refused (403) for every template: none has a verified governance link.
+|   - Framework routes (Livewire, health, signed file links) answer the same for everyone ("*").
+|
+| tests/Authorization/PermissionMatrixTest.php fails when a route is missing here, when an entry names a route that no
+| longer exists, or when any cell differs. Every later prompt adds its routes to this file.
+*/
+
+return [
+    'GET /' => ['*' => 200],
+    'GET livewire-*/css/{component}.css' => ['*' => 404],
+    'GET livewire-*/css/{component}.global.css' => ['*' => 404],
+    'GET livewire-*/js/{component}.js' => ['*' => 404],
+    'GET livewire-*/livewire.csp.min.js.map' => ['*' => 200],
+    'GET livewire-*/livewire.js' => ['*' => 200],
+    'GET livewire-*/livewire.min.js.map' => ['*' => 200],
+    'GET up' => ['*' => 200],
+    'default-livewire.update' => ['*' => 404],
+    'files.download' => ['*' => 403],
+    'governance.confirm' => ['guest' => 302, 'platform' => 403, 'governance' => 200, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'governance.home' => ['guest' => 302, 'platform' => 403, 'governance' => 200, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'governance.identity.administer' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'governance.login' => ['guest' => 200, 'platform' => 403, 'governance' => 200, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'governance.logout' => ['guest' => 302, 'platform' => 403, 'governance' => 302, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'governance.mfa.challenge' => ['guest' => 302, 'platform' => 403, 'governance' => 302, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'governance.mfa.enrol' => ['guest' => 302, 'platform' => 403, 'governance' => 200, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'governance.password.request' => ['guest' => 200, 'platform' => 403, 'governance' => 200, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'governance.password.reset' => ['guest' => 200, 'platform' => 403, 'governance' => 200, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'governance.sessions' => ['guest' => 302, 'platform' => 403, 'governance' => 200, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'governance.sessions.others' => ['guest' => 302, 'platform' => 403, 'governance' => 302, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'governance.switch-domain' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'livewire.preview-file' => ['*' => 401],
+    'livewire.upload-file' => ['*' => 401],
+    'parent.confirm' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 302, 'student' => 302, 'parent' => 200],
+    'parent.home' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 302, 'student' => 302, 'parent' => 200],
+    'parent.logout' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 302, 'student' => 302, 'parent' => 302],
+    'parent.mfa.challenge' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 302, 'student' => 302, 'parent' => 302],
+    'parent.mfa.enrol' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 302, 'student' => 302, 'parent' => 200],
+    'parent.sessions' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 302, 'student' => 302, 'parent' => 200],
+    'parent.sessions.others' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 302, 'student' => 302, 'parent' => 302],
+    'platform.confirm' => ['guest' => 302, 'platform' => 200, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.home' => ['guest' => 302, 'platform' => 200, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.identity.administer' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403, 'platform:platform_super_administrator' => 404],
+    'platform.login' => ['guest' => 200, 'platform' => 200, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.logout' => ['guest' => 302, 'platform' => 302, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.mfa.challenge' => ['guest' => 302, 'platform' => 302, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.mfa.enrol' => ['guest' => 302, 'platform' => 200, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.password.request' => ['guest' => 200, 'platform' => 200, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.password.reset' => ['guest' => 200, 'platform' => 200, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.sessions' => ['guest' => 302, 'platform' => 200, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.sessions.others' => ['guest' => 302, 'platform' => 302, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'school.confirm' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 200, 'student' => 302, 'parent' => 302],
+    'school.home' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 200, 'student' => 302, 'parent' => 302],
+    'school.identity.administer' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 404],
+    'school.login' => ['guest' => 200, 'platform' => 403, 'governance' => 403, 'school' => 200, 'student' => 200, 'parent' => 200],
+    'school.logout' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 302, 'student' => 302, 'parent' => 302],
+    'school.mfa.challenge' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 302, 'student' => 302, 'parent' => 302],
+    'school.mfa.enrol' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 200, 'student' => 302, 'parent' => 302],
+    'school.password.request' => ['guest' => 200, 'platform' => 403, 'governance' => 403, 'school' => 200, 'student' => 200, 'parent' => 200],
+    'school.password.reset' => ['guest' => 200, 'platform' => 403, 'governance' => 403, 'school' => 200, 'student' => 200, 'parent' => 200],
+    'school.sessions' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 200, 'student' => 302, 'parent' => 302],
+    'school.sessions.others' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 302, 'student' => 302, 'parent' => 302],
+    'school.switch-domain' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302],
+    'student.confirm' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 302, 'student' => 200, 'parent' => 302],
+    'student.home' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 302, 'student' => 200, 'parent' => 302],
+    'student.logout' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 302, 'student' => 302, 'parent' => 302],
+    'student.mfa.challenge' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 302, 'student' => 302, 'parent' => 302],
+    'student.mfa.enrol' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 302, 'student' => 200, 'parent' => 302],
+    'student.sessions' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 302, 'student' => 200, 'parent' => 302],
+    'student.sessions.others' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 302, 'student' => 302, 'parent' => 302],
+];

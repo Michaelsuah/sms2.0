@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Models;
 
+use App\Modules\Authorization\Models\Permission;
 use App\Support\Database\TenantModel;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
- * A school role (minimal form; Prompt 07 adds permissions, templates and custom roles).
+ * A school role: a baseline template (§16.1) or a custom role, which starts with no permissions (§16.2). Grants are
+ * changed only through App\Modules\Authorization\Access\RoleManager (authorized, audited; ADR 0010).
  *
  * requires_mfa is the flag mechanism of D-61 (Prompt 06 task 4): any role flagged requires MFA from its holders.
  * The D-61 baseline roles (config('alt.auth.mfa.d61_school_role_keys')) are always flagged; neither the school nor
@@ -22,7 +25,7 @@ final class Role extends TenantModel
     protected $table = 'roles';
 
     /** @var list<string> */
-    protected $fillable = ['key', 'name', 'requires_mfa', 'admin_level'];
+    protected $fillable = ['key', 'name', 'description', 'requires_mfa', 'admin_level', 'is_template'];
 
     protected static function booted(): void
     {
@@ -38,9 +41,15 @@ final class Role extends TenantModel
         return in_array($key, (array) config('alt.auth.mfa.d61_school_role_keys'), true);
     }
 
+    /** @return BelongsToMany<Permission, $this> */
+    public function permissions(): BelongsToMany
+    {
+        return $this->belongsToMany(Permission::class, 'role_permissions', 'role_id', 'permission_id')->withPivot('granted_by')->withTimestamps();
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['requires_mfa' => 'boolean', 'admin_level' => 'integer'];
+        return ['requires_mfa' => 'boolean', 'admin_level' => 'integer', 'is_template' => 'boolean'];
     }
 }

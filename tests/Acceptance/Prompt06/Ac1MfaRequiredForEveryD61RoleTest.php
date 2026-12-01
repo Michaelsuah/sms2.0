@@ -86,7 +86,8 @@ test('AC1: at the next sign-in the second factor is challenged and access is ref
 
 test('AC1: neither the school nor anyone else can switch MFA off for a D-61 role', function () {
     Identities::in($this->school, function () {
-        $role = Role::query()->create(['key' => 'bursar', 'name' => 'Bursar', 'requires_mfa' => false]);
+        // Since Prompt 07 the Bursar template is seeded at provisioning (N7-3, docs/decisions/2026-11-27-prompt-07-decisions.md).
+        $role = Role::query()->firstOrCreate(['key' => 'bursar'], ['name' => 'Bursar', 'requires_mfa' => false]);
         $role->forceFill(['requires_mfa' => false])->save();
 
         expect($role->refresh()->requires_mfa)->toBeTrue();

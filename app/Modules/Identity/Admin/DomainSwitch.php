@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Admin;
 
+use App\Modules\Authorization\Access\Permissions;
 use App\Modules\Identity\Contracts\Identity;
 use App\Modules\Identity\Devices\DeviceInfo;
 use App\Modules\Identity\Login\LoginEvents;
@@ -35,6 +36,7 @@ use Illuminate\Http\Request;
  * Switching domain is explicit (the user presses "Switch to ...") and audited in both the school and the central
  * audit log. It needs a fully signed-in, recently confirmed session in the current domain, and the destination
  * identity must still pass its own second factor (D-61): the switch only replaces the password step.
+ * Link management needs the platform permission governance.links_manage (Prompt 07, ADR 0010).
  */
 final class DomainSwitch
 {
@@ -45,6 +47,7 @@ final class DomainSwitch
         private readonly LoginEvents $events,
         private readonly SessionTracker $sessions,
         private readonly AuthFactory $auth,
+        private readonly Permissions $permissions,
     ) {}
 
     public function requestLink(CentralUser $requester, CentralUser $governanceUser, Tenant $tenant, string $schoolUserRef): GovernanceIdentityLink
@@ -190,7 +193,7 @@ final class DomainSwitch
 
     private function requirePlatformAdmin(CentralUser $user): void
     {
-        if ($user->domain !== 'platform' || $user->isSuspended() || $user->roles()->whereNotNull('admin_level')->doesntExist()) {
+        if ($user->domain !== 'platform' || $user->isSuspended() || ! $this->permissions->has($user, 'governance.links_manage')) {
             throw new AuthorizationException('Only an authorized platform user can manage governance links.');
         }
     }

@@ -37,6 +37,12 @@ const CENTRAL_TABLES = [
     'devices' => '§9.2 "device registry (Section 14.6)", §14.6.1 (opaque user reference)',
     'device_status_history' => '§14.6.1 device status history, §14.6.3',
     'governance_identity_links' => '§16.3 Principal dual role link',
+    // Prompt 07 authorization (ADR 0010): the permission catalog is platform-level (§16); platform and governance
+    // grants are central records; maker-checker for central operations (D-60). School copies live in each school DB.
+    'central_permissions' => '§16 platform-level permission catalog (platform + governance domains, §16.3)',
+    'central_role_permissions' => '§16.1.1 grants of platform/governance roles',
+    'central_approval_requests' => '§18.5 D-60 maker-checker for central operations',
+    'central_approval_decisions' => '§18.5 D-60 approver decisions for central operations',
 ];
 
 test('every table created by a central migration is on the central allow-list', function () {
