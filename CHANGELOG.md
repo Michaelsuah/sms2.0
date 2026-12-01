@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Prompt 09 — AfroLandTech design system, component library and dashboard layouts
+- Design tokens in `resources/css/app.css` (Tailwind v4 `@theme`): provisional brand palette (Q-113), status colour triples, 44px touch size, system fonts, a single visible focus style, reduced motion, print rules; AA contrast checked by a unit test (`docs/design/tokens.md`).
+- `x-alt.*` component library (`resources/views/components/alt/`, ADR 0012): app/auth/public/print layouts, responsive sidebar, topbar, domain switcher, breadcrumbs, page header, card, stat card, badge (text + icon), alert, empty state, skeleton, tabs, dropdown, modal and drawer (focus trap and restore), stepper, timeline, pagination, form fields (searchable select, date, money as text, file with limits, choice groups), Lucide icon component (vendored SVGs, `make icons`), SweetAlert2 confirmation (lazy-loaded; the server authorizes again), and AfroLandTech's own Toastr-style toasts (D9-2: toastr needs jQuery). Flux UI not used (licence "proprietary", Q-114).
+- Livewire `App\Livewire\Ui\DataTable` base: debounced search (never in the URL), validated sort and filters, rows per page, pagination, server-side select-all, fail-closed bulk actions, card view on phones, arrow-key row navigation.
+- Dashboard module `app/Modules/Dashboard`: the home of every domain is the role dashboard for the 12 §30.2 groups (plus a neutral fallback); widgets need permission + feature state + assignment/geographic scope; placeholders "Coming in Prompt NN" only in local (`ALT_UI_DEV_PLACEHOLDERS`). Dashboard catalog entry moved to pilot (catalog v2, D9-1; Prompt 08 AC1 amended accordingly).
+- Guided setup (§30.3): tenant table `setup_checklist_items`, seeded at provisioning; `SetupChecklist::complete()` for owning modules (audited); lazy widget with progress and "do this next".
+- Restyled: sign-in, two-step login, password and sessions screens, feature-management screens, error pages (self-contained, with icons), the welcome page (public layout, CSS only). Failed Livewire requests show a toast instead of the error dialog.
+- `/dev/components` gallery (local and testing only). Browser tests: axe on gallery, sign-in, dashboards and error pages; keyboard (modal trap/restore, table rows, tabs, dropdown, confirmation); visual snapshots at 1280 and 360 (`make e2e-update-snapshots`); page-weight budgets. Arch tests: no database calls or authorization decisions in views/components, no inline event handlers.
+- **Existing dev database:** run `make artisan cmd="tenants:migrate"`, then `make artisan cmd="features:sync"`, and set Dashboard to Pilot on the catalog screen (an existing installation keeps the release status an administrator set).
+- Docs: ADR 0012, `docs/design/{tokens,components,dashboards}.md`, `docs/decisions/2026-12-01-prompt-09-decisions.md`, open questions Q-112–Q-114.
+
 ### Prompt 08 — Central feature catalog and activation framework
 - Feature Management module `app/Modules/FeatureManagement` (ADR 0011): complete catalog from §29.A (81 entries: 65 modules, 11 submodules, 5 capabilities; B/C/P classes; foundations kept out) with §21/§21.1 dependencies, release status, production gates (EV-02, EV-03, EV-09, EV-14), jobs and default permissions; `features:sync`, `features:catalog-doc` (table in `docs/modules/feature-management.md`).
 - Central tables `features`, `feature_dependencies`, `plans`, `plan_features`, `tenant_feature_overrides`, `tenant_feature_states`, append-only `tenant_feature_state_history`, `feature_change_requests`.

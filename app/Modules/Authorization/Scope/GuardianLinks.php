@@ -14,4 +14,7 @@ use App\Modules\Identity\Models\SchoolUser;
 interface GuardianLinks
 {
     public function isLinked(SchoolUser $parent, string $studentRef): bool;
+
+    /** Whether the parent is formally linked to at least one student (Prompt 09: parent dashboard widgets). */
+    public function hasAnyLink(SchoolUser $parent): bool;
 }

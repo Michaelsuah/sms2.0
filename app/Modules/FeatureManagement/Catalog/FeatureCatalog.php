@@ -22,7 +22,7 @@ use InvalidArgumentException;
  * be cycles. Those links are named in the description instead (ADR 0011 §2).
  *
  * Every entry starts "in development" (Prompt 08 task 1) except Feature Management itself, built and accepted in this
- * prompt (pilot). The prompt that builds a module moves it to pilot. Keys are PERMANENT: a removed entry is retired,
+ * prompt (pilot), and Dashboard (Prompt 09). The prompt that builds a module moves it to pilot. Keys are PERMANENT: a removed entry is retired,
  * never reused. Changing this file is a catalog change: bump VERSION.
  *
  * Decisions D8-2 (Enrollment is part of the base Student record set) and D8-3 (governance modules without a school
@@ -30,7 +30,7 @@ use InvalidArgumentException;
  */
 final class FeatureCatalog
 {
-    public const VERSION = 1;
+    public const VERSION = 2;
 
     private const P = 'platform';
 
@@ -72,7 +72,8 @@ final class FeatureCatalog
         'governance.inspection' => ['School Inspection & Supervision', 'module', null, 'central', self::G, 'Visits, findings, follow-up', '§29.A.2, §11.13', ['governance.assignments', 'infrastructure']],
 
         // ── §29.A.3 School Management: base school record set (B, D-49, §29.B) ─────────────────────────────────
-        'dashboard' => ['Dashboard', 'module', null, 'base', self::S, 'Role-specific landing view', '§29.A.3, §10.1', []],
+        // Prompt 09 built the role dashboard shells and moved this entry to pilot (catalog version 2).
+        'dashboard' => ['Dashboard', 'module', null, 'base', self::S, 'Role-specific landing view', '§29.A.3, §10.1', [], ['release' => 'pilot']],
         'school_configuration' => ['School Configuration', 'module', null, 'base', self::S, 'Base administration: terminology, branding, preferences', '§29.A.3, §22', []],
         'users_roles' => ['Users & Roles', 'module', null, 'base', self::S, 'School user accounts, roles and permission grants', '§29.A.3, §10.1, §16.2', []],
         'students' => ['Student Management', 'module', null, 'base', self::S, 'Core records, identity references', '§29.A.3, §10.2', ['platform.learner_identity']],

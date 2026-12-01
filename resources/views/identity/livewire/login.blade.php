@@ -1,6 +1,6 @@
 <div>
-    <h1 class="mb-2 text-2xl font-semibold">{{ $title }}</h1>
-    <p class="mb-6 text-base text-slate-700">
+    <h1 class="mb-2 text-2xl font-bold text-ink sm:text-3xl">{{ $title }}</h1>
+    <p class="mb-6 text-base text-ink-muted">
         @if ($isSchool)
             Enter your school code, then your username (or email) and password.
         @else
@@ -21,5 +21,5 @@
         @include('identity::partials.button', ['text' => 'Sign in'])
     </form>
 
-    <p class="mt-6 text-base"><a href="{{ $forgotUrl }}" class="font-semibold text-blue-800 underline focus:outline-none focus:ring-2 focus:ring-blue-800">Forgot your password?</a></p>
+    <p class="mt-6 text-base"><a href="{{ $forgotUrl }}" class="alt-link">Forgot your password?</a></p>
 </div>

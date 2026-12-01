@@ -1,1 +1,1 @@
-<button type="button" wire:click="{{ $click }}" wire:loading.attr="disabled" class="{{ ($secondary ?? false) ? 'border-2 border-slate-700 bg-white text-slate-900' : 'bg-blue-800 text-white' }} min-h-11 rounded-md px-4 py-2 text-base font-semibold focus:outline-none focus:ring-4 focus:ring-blue-300">{{ $text }}</button>
+<x-alt.button :variant="($secondary ?? false) ? 'secondary' : 'primary'" wire:click="{{ $click }}" wire:loading.attr="disabled">{{ $text }}</x-alt.button>

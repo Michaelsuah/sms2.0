@@ -1,6 +1,6 @@
 <div>
-    <h1 class="mb-2 text-2xl font-semibold">Choose a new password</h1>
-    <p class="mb-4 text-base text-slate-700">Use at least {{ $minLength }} characters. A short sentence that only you would know works well.</p>
+    <h1 class="mb-2 text-2xl font-bold text-ink sm:text-3xl">Choose a new password</h1>
+    <p class="mb-4 text-base text-ink-muted">Use at least {{ $minLength }} characters. A short sentence that only you would know works well.</p>
     @include('identity::partials.form-error')
     <form wire:submit="submit" novalidate>
         @include('identity::partials.field', ['name' => 'password', 'label' => 'New password', 'type' => 'password', 'autocomplete' => 'new-password'])

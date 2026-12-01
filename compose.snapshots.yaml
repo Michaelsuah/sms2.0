@@ -1,0 +1,7 @@
+# Used only by `make e2e-update-snapshots` (Prompt 09, security review SEC9-09): makes the visual-baseline folder
+# writable in the browser container while baselines are re-recorded. Normal `make e2e` runs keep the whole
+# repository read-only, so a browser run can never plant files that later runs would execute.
+services:
+  playwright:
+    volumes:
+      - "./tests/e2e/__snapshots__:/work/tests/e2e/__snapshots__"

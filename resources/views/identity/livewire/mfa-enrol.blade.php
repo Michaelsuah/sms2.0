@@ -1,19 +1,19 @@
 <div>
     @if ($recoveryCodes !== [])
-        <h1 class="mb-2 text-2xl font-semibold">Save your recovery codes</h1>
-        <p class="mb-4 text-base text-slate-700">
+        <h1 class="mb-2 text-2xl font-bold text-ink sm:text-3xl">Save your recovery codes</h1>
+        <p class="mb-4 text-base text-ink-muted">
             Two-step login is now on. If you lose your phone, each of these codes lets you sign in once.
             Write them down or print them and keep them somewhere safe. <strong>They are shown only this one time.</strong>
         </p>
-        <ul class="mb-6 grid grid-cols-2 gap-2 rounded-md border-2 border-slate-700 bg-white p-4 font-mono text-lg" aria-label="Recovery codes" data-testid="recovery-codes">
+        <ul class="mb-6 grid grid-cols-2 gap-2 rounded-control border-2 border-line-strong bg-surface p-4 font-mono text-lg" aria-label="Recovery codes" data-testid="recovery-codes">
             @foreach ($recoveryCodes as $recoveryCode)
                 <li>{{ $recoveryCode }}</li>
             @endforeach
         </ul>
         @include('identity::partials.button', ['type' => 'button', 'click' => 'finish', 'text' => 'I have saved my codes — continue'])
     @else
-        <h1 class="mb-2 text-2xl font-semibold">Set up two-step login</h1>
-        <p class="mb-4 text-base text-slate-700">
+        <h1 class="mb-2 text-2xl font-bold text-ink sm:text-3xl">Set up two-step login</h1>
+        <p class="mb-4 text-base text-ink-muted">
             @if ($required)
                 Your role needs two-step login. You must set it up before you can continue.
             @else
@@ -28,7 +28,7 @@
         </ol>
 
         @if ($qr)
-            <figure class="mb-4 rounded-md border-2 border-slate-300 bg-white p-4">
+            <figure class="mb-4 rounded-control border-2 border-line bg-surface p-4">
                 <div class="mx-auto w-48" role="img" aria-label="QR code for your authenticator app">{!! $qr !!}</div>
                 <figcaption class="mt-3 text-center text-sm">Key: <span class="font-mono text-base tracking-wider" data-testid="manual-key">{{ $manualKey }}</span></figcaption>
             </figure>
@@ -40,7 +40,7 @@
         </form>
 
         @if ($smsAvailable)
-            <div class="mt-6 border-t-2 border-slate-200 pt-4">
+            <div class="mt-6 border-t-2 border-line pt-4">
                 <p class="mb-2 text-base">No smartphone? Your administrator allows codes by text message.</p>
                 @if ($smsSent)
                     <p role="status" class="mb-2 text-base">We sent a code to the phone number on your account. Enter it in the box above.</p>
@@ -52,10 +52,10 @@
 
         <div class="mt-6 flex flex-col gap-3">
             @unless ($required)
-                <a href="{{ $homeUrl }}" class="text-base font-semibold text-blue-800 underline">Skip for now</a>
+                <a href="{{ $homeUrl }}" class="alt-link text-base">Skip for now</a>
             @endunless
             <form method="POST" action="{{ $logoutUrl }}">@csrf
-                <button type="submit" class="text-base font-semibold text-blue-800 underline">Sign out</button>
+                <button type="submit" class="alt-link text-base">Sign out</button>
             </form>
         </div>
     @endif

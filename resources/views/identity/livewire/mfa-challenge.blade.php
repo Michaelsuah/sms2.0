@@ -1,6 +1,6 @@
 <div>
-    <h1 class="mb-2 text-2xl font-semibold">Two-step login</h1>
-    <p class="mb-4 text-base text-slate-700">
+    <h1 class="mb-2 text-2xl font-bold text-ink sm:text-3xl">Two-step login</h1>
+    <p class="mb-4 text-base text-ink-muted">
         @if ($useRecovery)
             Enter one of your recovery codes. Each code works only once.
         @else
@@ -16,8 +16,8 @@
     </form>
 
     <div class="mt-6 flex flex-col gap-3 text-base">
-        <label class="inline-flex items-center gap-2">
-            <input type="checkbox" wire:model.live="useRecovery" class="h-5 w-5">
+        <label class="inline-flex min-h-touch cursor-pointer items-center gap-3">
+            <input type="checkbox" wire:model.live="useRecovery" class="size-6 rounded border-2 border-line-strong accent-brand-700">
             I lost my phone — use a recovery code
         </label>
         @if ($smsAvailable && ! $useRecovery)
@@ -29,7 +29,7 @@
         @endif
         <p>No phone and no recovery code? Ask your administrator to reset your two-step login.</p>
         <form method="POST" action="{{ $logoutUrl }}">@csrf
-            <button type="submit" class="font-semibold text-blue-800 underline">Sign out</button>
+            <button type="submit" class="alt-link">Sign out</button>
         </form>
     </div>
 </div>

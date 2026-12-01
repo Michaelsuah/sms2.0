@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Dashboard\Http\DashboardController;
 use App\Modules\Identity\Http\Controllers\AccountController;
 use App\Modules\Identity\Livewire\ConfirmIdentity;
 use App\Modules\Identity\Livewire\ForgotPassword;
@@ -76,7 +77,7 @@ Route::middleware('web')->group(function () use ($signedIn) {
             });
 
             Route::middleware([...$normal, 'identity.mfa:'.$g])->group(function () use ($g, $guard) {
-                Route::get('/', [AccountController::class, 'home'])->defaults('guard', $g)->name('home');
+                Route::get('/', DashboardController::class)->defaults('guard', $g)->name('home');
 
                 // Administrator actions on other accounts of the same domain (AC2). Not for students or parents.
                 if ($guard !== AuthGuard::Student && $guard !== AuthGuard::Parent) {

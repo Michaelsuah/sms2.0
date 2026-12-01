@@ -1,0 +1,22 @@
+{
+  "measuredAt": "2026-12-01T21:07:48.201Z",
+  "project": "mobile",
+  "budget": {
+    "signedIn": 204800,
+    "public": 102400
+  },
+  "signedIn": {
+    "total": 142932,
+    "files": {
+      "/build/assets/app-CNoPuB1P.js": 3688,
+      "/build/assets/app-YiKNAFaY.css": 11009,
+      "/livewire-e08e7a14/livewire.js": 128235
+    }
+  },
+  "public": {
+    "total": 11009,
+    "files": {
+      "/build/assets/app-YiKNAFaY.css": 11009
+    }
+  }
+}

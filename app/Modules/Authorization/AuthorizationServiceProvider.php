@@ -79,8 +79,8 @@ final class AuthorizationServiceProvider extends ModuleServiceProvider
 
         $menu = $this->app->make(DomainMenu::class);
         foreach (AuthGuard::cases() as $guard) {
-            $menu->register(new MenuItem($guard, 'Home', $guard->homeRoute()));
-            $menu->register(new MenuItem($guard, 'Where you are signed in', $guard->route('sessions')));
+            $menu->register(new MenuItem($guard, 'Home', $guard->homeRoute(), icon: 'house'));
+            $menu->register(new MenuItem($guard, 'Where you are signed in', $guard->route('sessions'), icon: 'monitor-smartphone'));
         }
 
         if ($this->app->runningInConsole()) {

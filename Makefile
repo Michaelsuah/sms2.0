@@ -25,7 +25,7 @@ IN_STACK   := trap '$(TEST) down >/dev/null 2>&1' EXIT; $(TEST) run --rm
 OFFLINE    := $(TEST) run --rm --no-deps
 
 .DEFAULT_GOAL := help
-.PHONY: help init check-init deps up down build ps logs shell artisan composer npm npm-build migrate tenancy-accounts test test-fast lint stan pest isolation docs-integrity deps-policy test-hooks test-hooks-live e2e scan git-hooks evidence verify tools fresh-dev
+.PHONY: help init check-init deps up down build ps logs shell artisan composer npm npm-build migrate tenancy-accounts test test-fast lint stan pest isolation e2e-update-snapshots icons docs-integrity deps-policy test-hooks test-hooks-live e2e scan git-hooks evidence verify tools fresh-dev
 
 help: ## List targets
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-11s %s\n", $$1, $$2}'
@@ -137,6 +137,17 @@ e2e: check-init ## Browser tests: Playwright + axe, desktop and throttled mobile
 	@trap '$(TEST) --profile browser down >/dev/null 2>&1' EXIT; \
 		$(TEST) run --rm app sh -c 'php artisan migrate --force --quiet && php artisan db:seed --class=E2eIdentitySeeder --force --quiet' && \
 		$(TEST) --profile browser run --rm --quiet-pull playwright
+
+e2e-update-snapshots: check-init ## Re-record the Playwright visual baselines (after an intended visual change)
+	@$(IMAGE)
+	@$(MAKE) --no-print-directory deps
+	@mkdir -p tests/e2e/__snapshots__ $(LATEST)/playwright
+	@trap '$(TEST) -f compose.snapshots.yaml --profile browser down >/dev/null 2>&1' EXIT; \
+		$(TEST) run --rm app sh -c 'php artisan migrate --force --quiet && php artisan db:seed --class=E2eIdentitySeeder --force --quiet' && \
+		$(TEST) -f compose.snapshots.yaml --profile browser run --rm --quiet-pull playwright npx playwright test tests/e2e/ui/gallery-snapshots.spec.ts --update-snapshots
+
+icons: ## Copy the Lucide icons listed in scripts/sync-lucide-icons.mjs into resources/icons/lucide (D-64)
+	$(DEV) run --rm --no-deps vite sh -c 'bin/npm-ensure.sh && node scripts/sync-lucide-icons.mjs'
 
 scan: check-init ## Security scanners: Gitleaks, Trivy fs/config/image, composer and npm audit (needs internet)
 	@$(IMAGE)

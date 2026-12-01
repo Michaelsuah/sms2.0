@@ -25,8 +25,8 @@ use Throwable;
  * - Every reported exception gets a reference number, written to the log with the request ID.
  * - Users get a plain-language page (or problem+json for APIs) with that reference. Never a stack trace, class
  *   name, SQL or file path — whatever APP_DEBUG says for JSON, and for HTML whenever APP_DEBUG is false.
- * - Livewire requests receive the same friendly page, which Livewire shows in its error dialog. Prompt 09 replaces
- *   that with the design-system toast.
+ * - Livewire requests receive the same friendly page; since Prompt 09 the browser shows a plain-language toast
+ *   instead of Livewire's error dialog, with the reference number for server errors (resources/js/ui/index.js).
  */
 final class FriendlyErrors
 {

@@ -7,7 +7,8 @@ use Symfony\Component\Finder\Finder;
 
 // Prompt 08 security review SEC8-S3 (§33.1 "born feature-gated"): a Livewire request re-runs only the page's view
 // check, so every public action of a feature-gated component must refuse writes in Read-only itself:
-// requireWritable(), or attempt() of the platform screens (which calls it). Lifecycle hooks are exempt.
+// requireWritable(), or attempt() of the platform screens (which calls it). Lifecycle hooks are exempt, and so is the
+// lazy-loading placeholder() (Prompt 09): it only returns the loading skeleton and runs after the mount/hydrate checks.
 
 test('every public action of a FeatureGatedComponent checks writability first', function () {
     $root = dirname(__DIR__, 2);
@@ -24,7 +25,7 @@ test('every public action of a FeatureGatedComponent checks writability first', 
             foreach ((new ReflectionClass($class))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
                 $name = $method->getName();
                 if ($method->getDeclaringClass()->getName() !== $class || $method->isStatic()
-                    || preg_match('/^(render|mount|boot|hydrate|dehydrate|updating|updated|rendering|rendered|exception)/', $name) === 1) {
+                    || preg_match('/^(render|mount|boot|hydrate|dehydrate|updating|updated|rendering|rendered|exception|placeholder$)/', $name) === 1) {
                     continue;
                 }
 

@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Http\Controllers;
 
-use App\Modules\Authorization\Menus\DomainMenu;
 use App\Modules\Identity\Admin\DomainSwitch;
 use App\Modules\Identity\Admin\IdentityAdministration;
 use App\Modules\Identity\Contracts\Identity;
 use App\Modules\Identity\Login\SignOut;
-use App\Modules\Identity\Mfa\MfaRequirement;
 use App\Modules\Identity\Models\CentralUser;
-use App\Modules\Identity\Models\GovernanceIdentityLink;
 use App\Modules\Identity\Models\SchoolUser;
 use App\Modules\Identity\Sessions\AuthSession;
 use App\Modules\Identity\Sessions\RequestSession;
@@ -24,27 +21,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Signed-in pages and actions shared by every guard (ADR 0009): a provisional home page with the domain menu (Prompt 07;
- * dashboards come with Prompts 09/12), sign-out, the session list with "sign out other sessions" (AUT-03), administrator actions on
+ * Signed-in pages and actions shared by every guard (ADR 0009): sign-out (the home page is the role dashboard,
+ * App\Modules\Dashboard\Http\DashboardController, Prompt 09), the session list with "sign out other sessions" (AUT-03), administrator actions on
  * other accounts (AC2) and the Principal's domain switch (§16.3). Authorization is in the routes' middleware
  * (auth, tenant, session, device, MFA, recent re-authentication) and in IdentityAdministration.
  */
 final class AccountController
 {
-    public function home(Request $request, string $guard, MfaRequirement $mfa, DomainMenu $menu): View
-    {
-        $guard = AuthGuard::from($guard);
-        $user = $this->user($guard);
-
-        return view('identity::home', [
-            'guard' => $guard,
-            'user' => $user,
-            'menu' => $menu->for($guard, $user),
-            'offerMfa' => ! $mfa->hasConfirmedFactor($user),
-            'switchTo' => $this->switchTarget($guard, $user),
-        ]);
-    }
-
     public function logout(Request $request, string $guard, SignOut $signOut): RedirectResponse
     {
         $guard = AuthGuard::from($guard);
@@ -112,18 +95,6 @@ final class AccountController
         }
 
         return redirect()->to((string) $result->redirectTo);
-    }
-
-    private function switchTarget(AuthGuard $guard, Identity $user): ?string
-    {
-        return match (true) {
-            $guard === AuthGuard::School && $user instanceof SchoolUser => GovernanceIdentityLink::query()
-                ->where('tenant_id', $user->tenantId())->where('school_user_ref', $user->opaqueRef())
-                ->where('status', GovernanceIdentityLink::VERIFIED)->exists() ? 'governance' : null,
-            $guard === AuthGuard::Governance => GovernanceIdentityLink::query()
-                ->where('central_user_id', $user->identityId())->where('status', GovernanceIdentityLink::VERIFIED)->exists() ? 'school' : null,
-            default => null,
-        };
     }
 
     private function user(AuthGuard $guard): Identity
