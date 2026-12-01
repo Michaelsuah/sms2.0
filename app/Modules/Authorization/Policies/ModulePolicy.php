@@ -37,7 +37,7 @@ abstract class ModulePolicy
         return $this->scopes->covers($user, $target);
     }
 
-    /** Feature state permits the action (§8.7.3). Until Prompt 08 this fails closed (FailClosedFeatureGate). */
+    /** Feature state permits the action (§8.7.3): released, entitled, activation state (Prompt 08 RuntimeFeatureGate). */
     protected function featureAllows(string $featureKey, string $action): bool
     {
         return $this->features->allows($featureKey, $action);

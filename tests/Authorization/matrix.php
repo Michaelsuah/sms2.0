@@ -9,6 +9,9 @@ declare(strict_types=1);
 | Roles are every baseline template of every domain (tests/Authorization/Support/MatrixRunner::roles(), currently
 | 31) plus "guest": 32 roles × 61 routes = 1,952 cells at the end of Prompt 07. Statuses are looked up most specific first: "<bucket>:<role key>", then "<bucket>", then "*".
 | Buckets are the guard a role signs in with: platform, governance, school (staff), student, parent.
+| Prompt 08: feature-management routes. No platform template holds features.activate or plans.manage (granted
+| individually, §16.1), so every platform role gets 403; the school page needs features.request (School Administrator and
+| Principal templates). The real feature catalog is seeded for every cell (Feature Management is released: pilot).
 |
 | The rules the entries follow:
 |   - A session of ANOTHER domain gets 403 on every route of a domain, sign-in pages included (§16.3, D-03).
@@ -58,6 +61,12 @@ return [
     'parent.sessions' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 302, 'student' => 302, 'parent' => 200],
     'parent.sessions.others' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 302, 'student' => 302, 'parent' => 302],
     'platform.confirm' => ['guest' => 302, 'platform' => 200, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.features.bulk' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.features.catalog' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.features.history' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.features.plans' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.features.school' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.features.schools' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
     'platform.home' => ['guest' => 302, 'platform' => 200, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
     'platform.identity.administer' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403, 'platform:platform_super_administrator' => 404],
     'platform.login' => ['guest' => 200, 'platform' => 200, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
@@ -69,6 +78,7 @@ return [
     'platform.sessions' => ['guest' => 302, 'platform' => 200, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
     'platform.sessions.others' => ['guest' => 302, 'platform' => 302, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
     'school.confirm' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 200, 'student' => 302, 'parent' => 302],
+    'school.features' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'school:school_administrator' => 200, 'school:principal' => 200, 'student' => 302, 'parent' => 302],
     'school.home' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 200, 'student' => 302, 'parent' => 302],
     'school.identity.administer' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 404],
     'school.login' => ['guest' => 200, 'platform' => 403, 'governance' => 403, 'school' => 200, 'student' => 200, 'parent' => 200],

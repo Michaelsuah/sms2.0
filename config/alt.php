@@ -3,6 +3,7 @@
 declare(strict_types=1);
 use App\Modules\Authorization\AuthorizationServiceProvider;
 use App\Modules\Authorization\Catalog\CatalogSync;
+use App\Modules\FeatureManagement\FeatureManagementServiceProvider;
 use App\Modules\Identity\IdentityServiceProvider;
 use App\Modules\Tenancy\TenancyServiceProvider;
 
@@ -24,6 +25,7 @@ return [
         TenancyServiceProvider::class,
         IdentityServiceProvider::class,
         AuthorizationServiceProvider::class,
+        FeatureManagementServiceProvider::class,
     ],
 
     'tenancy' => [
@@ -112,9 +114,17 @@ return [
         'approval_ttl_hours' => 72,
         // ADR 0010 [IMPL-REC]: an approved request must be executed within this many hours of its approval.
         'approval_execute_within_hours' => 72,
-        // Feature keys the fail-closed feature gate allows ONLY in the testing environment, until Prompt 08 wires the
-        // real feature state (§8.7.3). Empty everywhere else; tests set it explicitly.
-        'feature_test_allow_list' => [],
+    ],
+
+    // Prompt 08 (FEA-01–FEA-06, ADR 0011): central feature activation.
+    'features' => [
+        // External validations (EV IDs, planning/risk-register) that AfroLandTech has closed. A catalog entry with a
+        // production gate (financial holds EV-02, recordings EV-03, automated mobile money EV-09, live classes EV-14)
+        // is refused in production until its EV ID is listed here. Listing one needs the AfroLandTech record that
+        // closes it. Empty: every gate is open.
+        'closed_external_gates' => [],
+        // How long a computed impact preview is kept for the administrator to confirm (minutes).
+        'preview_ttl_minutes' => 30,
     ],
 
     'money' => [

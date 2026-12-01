@@ -1,0 +1,121 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\FeatureManagement\Activation;
+
+use App\Modules\FeatureManagement\Catalog\ActivationClass;
+use App\Modules\FeatureManagement\Catalog\CatalogRepository;
+use App\Modules\FeatureManagement\Catalog\FeatureCatalog;
+use App\Modules\FeatureManagement\Catalog\ReleaseStatus;
+use App\Modules\FeatureManagement\Models\FeatureDependency;
+use App\Modules\FeatureManagement\Runtime\FeatureStateCache;
+use App\Modules\Identity\Models\CentralUser;
+use App\Support\Audit\AuditActor;
+use App\Support\Audit\AuditLogger;
+
+/**
+ * Release status and configured dependencies (§8.7.1, §8.7.2 "Configure dependencies", FEA-01). Catalog dependencies
+ * from the document cannot be removed here; administrators add (and remove) their own. Changes invalidate every
+ * school's cached feature states.
+ */
+final class CatalogAdministration
+{
+    public function __construct(
+        private readonly PlatformAuthority $authority,
+        private readonly CatalogRepository $catalog,
+        private readonly FeatureStateCache $cache,
+        private readonly AuditLogger $audit,
+    ) {}
+
+    public function setReleaseStatus(CentralUser $actor, string $key, ReleaseStatus $status, string $reason): void
+    {
+        $this->authority->require($actor);
+        $feature = $this->catalog->find($key) ?? throw new FeatureChangeRefused('This feature is not in the catalog.');
+        if (FeatureCatalog::isFixed($key)) {
+            throw new FeatureChangeRefused('The release status of '.$feature->name.' is fixed.');
+        }
+        $this->requireReason($reason);
+
+        $before = $feature->release_status;
+        $feature->release_status = $status;
+        $feature->save();
+        $this->changed();
+        $this->audit->record('features.release_status_changed', $feature, before: ['release_status' => $before->value], after: ['release_status' => $status->value],
+            reason: trim($reason), actor: AuditActor::fromUser($actor));
+    }
+
+    public function addDependency(CentralUser $actor, string $key, string $requires, string $reason): FeatureDependency
+    {
+        $this->authority->require($actor);
+        $this->requireReason($reason);
+        $feature = $this->catalog->find($key) ?? throw new FeatureChangeRefused('This feature is not in the catalog.');
+        $required = $this->catalog->find($requires) ?? throw new FeatureChangeRefused('The required feature is not in the catalog.');
+
+        if ($key === $requires || $this->reaches($requires, $key)) {
+            throw new FeatureChangeRefused('This dependency would create a cycle.');
+        }
+        if ($feature->activation_class === ActivationClass::Base && $required->activation_class === ActivationClass::Central) {
+            throw new FeatureChangeRefused('A base record feature is always active, so it cannot depend on a centrally activated one (D-49).');
+        }
+        if (FeatureDependency::query()->where('feature_key', $key)->where('requires_key', $requires)->exists()) {
+            throw new FeatureChangeRefused('This dependency already exists.');
+        }
+
+        $dependency = FeatureDependency::query()->create([
+            'feature_key' => $key, 'requires_key' => $requires, 'source' => FeatureDependency::SOURCE_ADMIN, 'created_by' => $actor->id,
+        ]);
+        $this->changed();
+        $this->audit->record('features.dependency_added', $dependency, after: ['feature' => $key, 'requires' => $requires], reason: trim($reason), actor: AuditActor::fromUser($actor));
+
+        return $dependency;
+    }
+
+    public function removeDependency(CentralUser $actor, FeatureDependency $dependency, string $reason): void
+    {
+        $this->authority->require($actor);
+        $this->requireReason($reason);
+        if ($dependency->source !== FeatureDependency::SOURCE_ADMIN) {
+            throw new FeatureChangeRefused('Dependencies from the architecture catalog cannot be removed.');
+        }
+
+        $this->audit->record('features.dependency_removed', $dependency, before: ['feature' => $dependency->feature_key, 'requires' => $dependency->requires_key],
+            reason: trim($reason), actor: AuditActor::fromUser($actor));
+        $dependency->delete();
+        $this->changed();
+    }
+
+    /** Whether $to is reachable from $from through dependencies and parents. */
+    private function reaches(string $from, string $to): bool
+    {
+        $stack = [$from];
+        $seen = [];
+        while ($stack !== []) {
+            $key = array_pop($stack);
+            if ($key === $to) {
+                return true;
+            }
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            $parent = $this->catalog->find($key)?->parent_key;
+            $stack = [...$stack, ...$this->catalog->requires($key), ...($parent !== null ? [$parent] : [])];
+        }
+
+        return false;
+    }
+
+    private function changed(): void
+    {
+        $this->catalog->refresh();
+        $this->cache->bumpCatalog();
+    }
+
+    private function requireReason(string $reason): void
+    {
+        if (mb_strlen(trim($reason)) < 5) {
+            throw new FeatureChangeRefused('Give a reason (at least 5 characters).');
+        }
+    }
+}

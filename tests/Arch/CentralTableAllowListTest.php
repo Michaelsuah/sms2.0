@@ -43,6 +43,16 @@ const CENTRAL_TABLES = [
     'central_role_permissions' => '§16.1.1 grants of platform/governance roles',
     'central_approval_requests' => '§18.5 D-60 maker-checker for central operations',
     'central_approval_decisions' => '§18.5 D-60 approver decisions for central operations',
+    // Prompt 08 feature management (ADR 0011): the catalog and per-school activation states are platform registry
+    // records (§9.2 tenant registry, §21.1 "Central feature activation: feature catalog and tenant registry", §8.7).
+    'features' => '§8.7.1 feature catalog (FEA-01)',
+    'feature_dependencies' => '§8.7.1/§8.7.2 catalog dependencies',
+    'plans' => '§8.7.2 plan entitlements (prices: Prompt 26)',
+    'plan_features' => '§8.7.2 features included in each plan',
+    'tenant_feature_overrides' => '§8.7.2 school-level grant/withhold overrides',
+    'tenant_feature_states' => '§8.7.4 D-66 per-school activation states',
+    'tenant_feature_state_history' => '§8.7.2 activation history (append-only)',
+    'feature_change_requests' => '§8.4.1 school requests for feature changes (no personal data; requester ID only)',
 ];
 
 test('every table created by a central migration is on the central allow-list', function () {
