@@ -58,7 +58,7 @@ final class FeatureCatalog
         'platform.mapping' => ['School Network Mapping', 'module', null, 'platform', self::P, 'Coordinates, verification, tiles', '§29.A.1, §8.8', ['platform.tenancy']],
         'platform.learner_identity' => ['Learner Identity Service', 'module', null, 'platform', self::P, 'Learner IDs, duplicate review, merges (serves Student Management)', '§29.A.1, §10.2.2', []],
         'platform.transfer_verification' => ['Transfer Verification Service', 'module', null, 'platform', self::P, 'Cross-school packet release (serves Student Transfers)', '§29.A.1, §10.9.5', []],
-        'platform.tenant_export' => ['Tenant Database Export', 'module', null, 'platform', self::P, 'Backup, moves, offboarding', '§29.A.1, §19.1, §9.10.5', ['platform.tenancy']],
+        'platform.tenant_export' => ['Tenant Database Export', 'module', null, 'platform', self::P, 'Backup, moves, offboarding (depends on the resolver, part of the tenancy foundation)', '§29.A.1, §19.1, §9.10.5', []],
         'platform.devices' => ['Device & Installation Management', 'module', null, 'platform', self::P, 'Registry, block/revoke', '§29.A.1, §14.6', []],
         'platform.learning_services' => ['Online Learning Service Allocation', 'module', null, 'platform', self::P, 'Media config, quotas, health (serves Online Learning)', '§29.A.1, §10.11.9', []],
 

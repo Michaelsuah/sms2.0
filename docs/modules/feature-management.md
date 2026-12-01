@@ -77,7 +77,7 @@ Class: B = base school record set (always active for an active school, D-49); C 
 | `platform.mapping` | School Network Mapping | module | — | P | platform | `platform.tenancy` | No | — | In development | 3 | §29.A.1, §8.8 |
 | `platform.learner_identity` | Learner Identity Service | module | — | P | platform | — | No | — | In development | 2 | §29.A.1, §10.2.2 |
 | `platform.transfer_verification` | Transfer Verification Service | module | — | P | platform | — | No | — | In development | 0 | §29.A.1, §10.9.5 |
-| `platform.tenant_export` | Tenant Database Export | module | — | P | platform | `platform.tenancy` | No | — | In development | 1 | §29.A.1, §19.1, §9.10.5 |
+| `platform.tenant_export` | Tenant Database Export | module | — | P | platform | — | No | — | In development | 1 | §29.A.1, §19.1, §9.10.5 |
 | `platform.devices` | Device & Installation Management | module | — | P | platform | — | No | — | In development | 3 | §29.A.1, §14.6 |
 | `platform.learning_services` | Online Learning Service Allocation | module | — | P | platform | — | No | — | In development | 0 | §29.A.1, §10.11.9 |
 | `governance.assignments` | Governance Assignments | module | — | P | governance | `platform.geography` | No | — | In development | 5 | §29.A.2, §8.6.4 |

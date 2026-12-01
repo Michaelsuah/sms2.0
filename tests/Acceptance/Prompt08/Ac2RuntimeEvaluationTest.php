@@ -7,6 +7,7 @@ use App\Modules\Authorization\Scope\AssignmentType;
 use App\Modules\Authorization\Scope\ScopeTarget;
 use App\Modules\FeatureManagement\Activation\ActivationService;
 use App\Modules\FeatureManagement\Activation\EntitlementService;
+use App\Modules\FeatureManagement\Activation\FeatureChangeRefused;
 use App\Modules\FeatureManagement\Catalog\ReleaseStatus;
 use App\Modules\FeatureManagement\Models\OverrideEffect;
 use App\Modules\FeatureManagement\Models\TenantFeatureOverride;
@@ -63,23 +64,35 @@ test('AC2 condition 1: a production-gated capability is refused in production wh
 
     expect($gate())->toBeTrue();
 
-    app()->detectEnvironment(fn () => 'production');
-    Features::changed();
-    expect($gate())->toBeFalse();
+    // The environment is restored even when an expectation fails (security review SEC8-N11).
+    try {
+        app()->detectEnvironment(fn () => 'production');
+        Features::changed();
+        expect($gate())->toBeFalse();
 
-    config(['alt.features.closed_external_gates' => ['EV-02']]);
-    Features::changed();
-    expect($gate())->toBeTrue();
-    app()->detectEnvironment(fn () => 'testing');
+        config(['alt.features.closed_external_gates' => ['EV-02']]);
+        Features::changed();
+        expect($gate())->toBeTrue();
+    } finally {
+        app()->detectEnvironment(fn () => 'testing');
+        Features::changed();
+    }
 });
 
-test('AC2 condition 2: without entitlement (no plan, override revoked) the request is refused (D8-4)', function () {
+test('AC2 condition 2: without entitlement (no plan, no grant in force) the request is refused (D8-4)', function () {
     $override = TenantFeatureOverride::query()->where('tenant_id', $this->school->id)->where('feature_key', 'library')->sole();
-    app(EntitlementService::class)->revokeOverride($this->admin, $override, 'Agreement ended');
 
+    // Revoking the only entitlement of a school that uses the feature is refused (architecture review C-2a) …
+    expect(fn () => app(EntitlementService::class)->revokeOverride($this->admin, $override, 'Agreement ended'))
+        ->toThrow(FeatureChangeRefused::class);
+
+    // … but when an entitlement ends by itself (D8-4: here the grant's end date passes), every request is refused.
+    $override->forceFill(['ends_at' => CarbonImmutable::now()->addMinute()])->save();
+    Features::changed();
+    $this->travel(2)->minutes();
     expect(sampleAllows($this, $this->librarian))->toBeFalse()->and(sampleAllows($this, $this->librarian, 'view'))->toBeFalse();
 
-    // A plan that includes it entitles the school again; a withhold override always wins over the plan.
+    // A plan that includes it entitles the school again.
     Features::planWith($this->school, 'library');
     expect(sampleAllows($this, $this->librarian))->toBeTrue();
 

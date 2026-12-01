@@ -52,6 +52,13 @@ final class CatalogAdministration
             if ($feature->activation_class === ActivationClass::Central) {
                 $this->usage->refuseIfUsed($key, 'Taking it back from release');
             }
+            // Everything that requires it stops too (code review R2): a platform service such as SMS, or a central
+            // module, cannot be taken back while a school uses a centrally activated feature that needs it.
+            foreach ($this->allDependents($key) as $dependent) {
+                if ($this->catalog->find($dependent)?->activation_class === ActivationClass::Central) {
+                    $this->usage->refuseIfUsed($dependent, 'Taking '.$feature->name.' back from release');
+                }
+            }
         }
 
         $before = $feature->release_status;
@@ -60,6 +67,23 @@ final class CatalogAdministration
         $this->changed();
         $this->audit->record('features.release_status_changed', $feature, before: ['release_status' => $before->value], after: ['release_status' => $status->value],
             reason: trim($reason), actor: AuditActor::fromUser($actor));
+    }
+
+    /** @return list<string> every feature that requires $key, directly or through others (parents included) */
+    private function allDependents(string $key): array
+    {
+        $seen = [];
+        $queue = [$key];
+        while ($queue !== []) {
+            foreach ($this->catalog->dependents(array_shift($queue)) as $dependent) {
+                if (! isset($seen[$dependent])) {
+                    $seen[$dependent] = true;
+                    $queue[] = $dependent;
+                }
+            }
+        }
+
+        return array_keys($seen);
     }
 
     public function addDependency(CentralUser $actor, string $key, string $requires, string $reason): FeatureDependency

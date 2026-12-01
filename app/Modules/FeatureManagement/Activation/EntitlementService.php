@@ -115,7 +115,8 @@ final class EntitlementService
 
         // Features the school uses that only its current plan entitles it to must be in the new plan (C-2).
         $current = $tenant->plan_ref === null ? null : Plan::query()->where('key', $tenant->plan_ref)->where('is_active', true)->first();
-        $next = $planKey === null ? [] : (Plan::query()->where('key', $planKey)->first()?->featureKeys() ?? []);
+        // An inactive plan entitles nothing, so moving onto one loses all of the current plan's features (SEC8-S4 re-verification).
+        $next = $planKey === null ? [] : (Plan::query()->where('key', $planKey)->where('is_active', true)->first()?->featureKeys() ?? []);
         foreach (array_diff($current?->featureKeys() ?? [], $next) as $lost) {
             $this->usage->refuseIfUsed($lost, 'Changing the plan', [$tenant->id], withoutGrant: true);
         }
@@ -168,12 +169,23 @@ final class EntitlementService
             throw new FeatureChangeRefused('This override is already revoked.');
         }
 
+        // Architecture review C-2a: revoking the grant that entitles a school that uses the feature would cut it off
+        // without the §8.7.4 safeguards. Allowed when its plan or another grant still entitles it.
+        $tenant = Tenant::query()->findOrFail($override->tenant_id);
+        if ($override->effect === OverrideEffect::Grant) {
+            $plan = $tenant->plan_ref === null ? null : Plan::query()->where('key', $tenant->plan_ref)->where('is_active', true)->first();
+            $otherGrant = TenantFeatureOverride::query()->inForce(CarbonImmutable::now())->where('tenant_id', $tenant->id)
+                ->where('feature_key', $override->feature_key)->where('effect', OverrideEffect::Grant->value)->whereKeyNot($override->id)->exists();
+            if (! $otherGrant && ! in_array($override->feature_key, $plan?->featureKeys() ?? [], true)) {
+                $this->usage->refuseIfUsed($override->feature_key, 'Revoking the grant', [$tenant->id]);
+            }
+        }
+
         $override->revoked_at = CarbonImmutable::now();
         $override->revoked_by = $actor->id;
         $override->revoke_reason = trim($reason);
         $override->save();
 
-        $tenant = Tenant::query()->findOrFail($override->tenant_id);
         $this->recordOverride($actor, $tenant, $override->feature_key, TenantFeatureStateChange::OVERRIDE_REVOKED, trim($reason), $override);
     }
 

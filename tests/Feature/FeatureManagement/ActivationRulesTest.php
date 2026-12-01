@@ -178,6 +178,10 @@ test('C-2: changes that would cut off a school that uses a feature are refused u
     $refused(fn () => app(EntitlementService::class)->setPlanActive($this->admin, $plan, false, 'Retire the plan'));
     $refused(fn () => app(EntitlementService::class)->assignPlan($this->admin, $this->school->refresh(), null, 'Remove the plan'));
     $refused(fn () => app(CatalogAdministration::class)->addDependency($this->admin, 'library', 'communication', 'Needs the notice board'));
+    // C-2a: revoking the only grant of a school that uses the feature (and whose plan does not include it).
+    $other = Features::sampleSchool('rules-grant');
+    Features::activate($this->admin, $other);
+    $refused(fn () => app(EntitlementService::class)->revokeOverride($this->admin, TenantFeatureOverride::query()->where('tenant_id', $other->id)->sole(), 'End the grant'));
     // A released base entry is never taken back (D-49).
     Features::release(ReleaseStatus::Pilot, 'dashboard');
     $refused(fn () => app(CatalogAdministration::class)->setReleaseStatus($this->admin, 'dashboard', ReleaseStatus::Retired, 'Retire the dashboard'));

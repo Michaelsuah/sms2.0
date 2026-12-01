@@ -202,3 +202,54 @@ The rule says "Every new … Livewire action … gets an A-vs-B isolation test".
 | SEC8-S5 | Should-fix | laravel-backend-engineer | In progress (uncommitted working tree) |
 | SEC8-S6 | Should-fix | laravel-backend-engineer | Open |
 | SEC8-N1 to N11 | Nit | laravel-backend-engineer | Open |
+
+## 7. Re-verification (e7358eb)
+
+- **Date:** 1 December 2026.
+- **Range reviewed:** `git diff f235747..e7358eb` (commits c72ce9e, e7358eb). The working tree was clean at e7358eb when the tests ran.
+- **Tests (test stack):** `php artisan test tests/Isolation/FeatureStateIsolationTest.php tests/Feature/FeatureManagement tests/Acceptance/Prompt08 tests/Unit/FeatureManagement tests/Arch` gave **176 passed (1058 assertions)**, 163 s.
+- **Shared test stack:** a first attempt failed with `migrations`/`jobs` table collisions because another agent's test run was using the same `sms20-test` stack at the same time. That was an environment collision, not a code fault. The run above was made after the other run had finished.
+- **Code changed by this re-verification:** none.
+
+### Per finding
+
+| ID | Status | Evidence / remaining gap |
+|---|---|---|
+| SEC8-S1 | **Resolved** (test gap remains) | `FeatureStateResolver::released()` now opens a gate only when `app()->environment(['local', 'testing'])` or the EV is listed in `closed_external_gates`. `staging`, `prod` and `pilot` all keep the gates closed. No test covers a non-production, non-testing name such as `staging`, and `Ac2RuntimeEvaluationTest.php:60-74` still tests only `production`. **Follow-up (Low):** add a `staging` case and restore the environment in `finally` (N11). |
+| SEC8-S2 | **Resolved** (test gap remains) | `ActivationService::requestPreview` records `features.impact_preview_requested` (Platform domain, school key, actor, feature, target, preview ID). `BuildImpactPreview::handle` records `features.impact_preview_built` in the school's own log, as the system actor "AfroLandTech feature management", before reading. No test asserts either event. **Follow-up (Low):** assert both events in Ac3. |
+| SEC8-S3 | **Resolved** | `tests/Arch/FeatureGatedComponentsTest.php` reflects over `app/Modules` and `tests/Fixtures`. Every public, non-lifecycle, non-static method declared on a `FeatureGatedComponent` class must contain `requireWritable(` or `$this->attempt(`, and the test asserts that more than 10 methods were checked, so it cannot pass vacuously. `SchoolModules::submit/withdraw` now call `requireWritable()`. It is a textual check, so a conditional call would satisfy it; that is acceptable as a guard against forgetting. Deny-by-default (a `call` hook) remains the stronger option for a later prompt. |
+| SEC8-S4 | **Resolved; residual gaps (Low)** | `CatalogAdministration::setReleaseStatus` refuses un-releasing a released base entry (D-49; Q-110 recorded with option (a)) and refuses un-releasing a central entry while a school uses it. `UsageGuard` also refuses `addDependency` that would cut a using school, `setPlanFeatures` removals, `setPlanActive(false)`, `assignPlan` losses and withhold overrides while a school uses the feature. Refusing the change, rather than adding history and a notice, is the stronger control. Tested in `ActivationRulesTest` "C-2". **Gaps:** (1) `EntitlementService::revokeOverride` is not guarded. Revoking the grant that is a school's only entitlement still cuts an Active feature at once, with no preview or notice. This is D8-4 behaviour, but it is an admin action, not a lapse. (2) `assignPlan` reads the new plan's features without `is_active`, so moving a school onto an inactive plan that lists the feature passes the guard but removes entitlement. Both are bounded to one school and audited, and neither is a confidentiality issue. Fix in a follow-up: guard `revokeOverride` like a withhold, and filter `is_active` in `assignPlan`. |
+| SEC8-S5 | **Resolved; mass-update bypass accepted as a deferral** | `FeatureStateCache` keys are now `t:{id}:features:{stamp}:{generation}`. The key is taken before compute and the generation is bumped after commit, so a stale put lands on an orphaned key. The `Tenant::updated` listener forgets the cache `afterCommit` when `status` or `plan_ref` change. Tested: `ReviewFixesTest` S2 (interleaving) and S3 (through `ChangeTenantStatus`, no manual flush). **Mass updates (`Tenant::query()->update([...])`):** no such call exists in `app/` today (grep). Lifecycle changes go through `ChangeTenantStatus` (`forceFill()->save()`) and plan changes through `EntitlementService` (`save()`). A future mass update would leave a stale state for at most `TTL_SECONDS` = 600 s, fail-stale rather than cross-tenant. I judge this an **acceptable deferral**, with a recommended low-cost guard: an arch test forbidding `->update(` with `status`/`plan_ref` on the `Tenant` query builder outside these two services, or a `TenantStatusChanged` event when Prompt 13 adds lifecycle bulk operations. |
+| SEC8-S6 | **Resolved** | `FeatureStateIsolationTest`: revoking A's override from B's page returns 404 and leaves it unrevoked. `set('school')` and `set('previewId')` throw `CannotUpdateLockedPropertyException`. `ScreensAndRequestsTest`: withdraw by another user of the same school is forbidden, and the owner succeeds. A permission not in the catalog is refused (the test expects **403**, from the permission check, which runs before the catalog lookup; my original wording said 404 — either way the request is refused). An unknown feature key is refused even for `ArchiveExport`. `previewKey`/`previewTarget` tamper is not asserted, but the attribute is the same and the service now also binds the preview's target (`ActivationService::deactivate`, N6 of the code review). |
+| SEC8-N1 | Resolved | `PlatformScreen::moment()` refuses anything that is not a `CarbonImmutable`, so it never falls back to "now". |
+| SEC8-N2 | Open (Nit) | The notice still appends the admin's reason verbatim. |
+| SEC8-N3 | Open (Nit) | The school's request reason is still copied into the platform audit event. |
+| SEC8-N4 / N5 | Improved | Central history and schedule resolutions no longer store module labels (`validResolutions` keeps action and reason only; `recordBlocked` uses refs). Labels live only in the short-lived per-tenant preview. Job payloads still carry the admin's reasons, which is acceptable. |
+| SEC8-N6 | Open (Nit) | `SendFeatureNotice` still writes the `notice_sent` history row without an audit event. |
+| SEC8-N7 to N11 | Open (Nit) | No change. N10 (scheduled changes fire as system) is not stated in ADR 0011. |
+
+### New code checked in this range
+
+- **`BulkActivation`.** The new `previews` map and `previewFor` are `#[Locked]`. `deactivateMany` re-reads each preview under that school's own key and checks feature and target, and to Inactive it refuses schools with pending items. No cross-tenant use of a preview is possible.
+- **`ActivationService::applyDueSchedules`.** It re-checks each candidate under the row lock and claims a deactivation before queueing it. There is one pending schedule per feature and school, and `pendingNotices` is reset per `locked()`.
+- **`ApplyDeactivation`.** A duplicate job returns early. A failed cancellation is recorded with refs only and rethrown.
+
+### Final verdict
+
+**APPROVED from a security and privacy standpoint (re-verified at e7358eb).**
+- All six Should-fix findings are resolved. SEC8-S5's mass-update path is an accepted deferral, with a recommended arch guard.
+- Remaining follow-ups are Low and need not block merge:
+  - tests for S1 (`staging`) and S2 (audit events);
+  - the two S4 edge cases (`revokeOverride` of a sole grant; `assignPlan` to an inactive plan);
+  - Nits N2, N3, N6 to N11.
+- **AfroLandTech confirmation still needed:** Q-110 (taking back a released base entry; code implements option (a), refuse) and Q-111 (D8-3 scope; code implements the stricter option (a)).
+
+| ID | Status after re-verification |
+|---|---|
+| SEC8-S1, S2 | Resolved (add tests: Low) |
+| SEC8-S3, S6 | Resolved |
+| SEC8-S4 | Resolved; two Low residual gaps tracked |
+| SEC8-S5 | Resolved; mass-update bypass accepted deferral |
+| SEC8-N1 | Resolved |
+| SEC8-N4/N5 | Improved |
+| SEC8-N2, N3, N6 to N11 | Open (Nit) |

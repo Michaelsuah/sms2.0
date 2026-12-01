@@ -27,6 +27,7 @@ Each was asked with a recommended option; AfroLandTech chose the recommended opt
 | N8-8 | **No extra table.** The impact preview lives in the cache (`t:{tenant_id}:feature-preview:{id}`, 30 minutes) and its summary is copied into `tenant_feature_state_history.impact`. History is append-only (model + database triggers); "notice sent" is its own history row |
 | N8-9 | **Dev database incident (local only).** The first run of the new migration failed half-way (an index name over MySQL's 64 characters; MySQL DDL is not transactional) and left seven empty tables of this migration. They were checked empty and dropped, the index names were shortened, and the migration ran cleanly. No other table was touched |
 | N8-10 | **Released = Pilot or Generally available.** Every entry starts In development except Feature Management (Pilot). The prompt that builds a module moves its entry to Pilot. In local development an administrator can change a release status on the catalog screen (audited) |
+| N8-11 | **Prompt 08 acceptance tests changed during review (code review R3, `.claude/rules/50-testing.md`).** The tests were written in this prompt and are not yet merged. `Ac2RuntimeEvaluationTest` "condition 2" first revoked the grant override to show lost entitlement. Revoking a grant that a school depends on is now refused (architecture review C-2a), so the test asserts that refusal **and** shows lost entitlement through the grant's end date passing, which is the D8-4 case the condition covers. The production-gate test restores the environment in `finally` (SEC8-N11). Nothing asserted before is dropped or loosened: every request is still refused without entitlement, and a plan still entitles again |
 
 ## Follow-ups
 
@@ -39,3 +40,4 @@ Each was asked with a recommended option; AfroLandTech chose the recommended opt
 | P08-F5 | Usage reports beyond adoption counts (§8.7.2 "usage and adoption reports") | 37 |
 | P08-F6 | Restyle the feature screens with the component library; add them to the Playwright + axe suite | 09 |
 | P08-F7 | Governance requests that concern a specific school evaluate that school's state (D8-3) | 34 |
+| P08-F8 | Manual §13 check (demo1/demo2) by a person: `docs/evidence/PROMPT_08/MANUAL_CHECK.md` | AfroLandTech |

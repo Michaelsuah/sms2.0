@@ -165,6 +165,7 @@ final class ActivationService
             });
         }
 
+        $this->assertNothingScheduled($tenant, $key); // code review R1: never silently replaces a scheduled change
         $this->queueDeactivation($tenant, $key, $target, $reason, $resolutions, $actor->id, $preview->summary(), null, false, false);
 
         return 'queued';
@@ -215,6 +216,7 @@ final class ActivationService
                 }
                 $this->assertNoBlockingDependents($tenant, $key, $target);
                 $this->assertCurrentStateAllows($tenant, $key, $target, false);
+                $this->assertNothingScheduled($tenant, $key);
                 $this->queueDeactivation($tenant, $key, $target, $reason, [], $actor->id, $preview->summary(), $batch, $target === FeatureState::ReadOnly, false);
                 $results[$tenant->key] = 'queued';
             } catch (FeatureChangeRefused $refused) {
@@ -242,6 +244,13 @@ final class ActivationService
             $from = $row->state;
             if ($from->rank() <= $target->rank()) {
                 return null; // Already at (or below) the target: nothing to do, nothing recorded twice.
+            }
+
+            // A schedule made after this change was queued is not dropped silently (code review R1): it is recorded
+            // as cancelled by this change. (A scheduled run clears its own schedule before it is queued.)
+            if ($row->deactivate_at !== null) {
+                $this->history($tenant, $feature, TenantFeatureStateChange::SCHEDULE_CANCELLED, $from, $from, $actor, $actorRef,
+                    'Replaced by an immediate deactivation: '.$reason);
             }
 
             $row->state = $target;
@@ -504,6 +513,14 @@ final class ActivationService
      * One pending schedule per feature and school (code review B1): an activation and a deactivation never share the
      * schedule columns, and nothing scheduled is ever silently replaced or dropped. Cancel the first one to change it.
      */
+    private function assertNothingScheduled(Tenant $tenant, string $key): void
+    {
+        $row = TenantFeatureState::query()->where('tenant_id', $tenant->id)->where('feature_key', $key)->first();
+        if ($row !== null) {
+            $this->assertNoPendingSchedule($row);
+        }
+    }
+
     private function assertNoPendingSchedule(TenantFeatureState $row): void
     {
         if ($row->activate_at !== null || $row->deactivate_at !== null) {

@@ -163,3 +163,57 @@ The existing tests are not vacuous: they assert row counts, states, history rows
 S1 to S4 are correctness issues in locking and caching that should be fixed in this prompt. S5 and S6 need either a fix or a recorded AfroLandTech answer. S7 and S8 are needed before the prompt can be marked Passed.
 
 Prompt 08 is a critical component (authorization). After the fixes it also needs the security-engineer review (governance rule 9).
+
+## Re-verification (e7358eb)
+
+Scope: `git diff f235747..e7358eb` (c72ce9e, e7358eb). HEAD was e7358eb and the working tree was clean apart from untracked files.
+
+**Gates.**
+- I ran `tests/Acceptance/Prompt08`, `tests/Feature/FeatureManagement`, `tests/Unit/FeatureManagement`, `tests/Arch`, `tests/Acceptance/Prompt07` and `tests/Authorization`: **240 passed (5994 assertions)**.
+- The `--group=isolation` run had **80 passed (235 assertions)**.
+- PHPStan reported **no errors**.
+
+I ran these in an isolated compose project (`-p sms20-review`). Two earlier runs on the shared `sms20-test` project failed with PDO connection errors. Another agent was running the same stack at the same time and its `down` removed the MySQL container. The code was not the cause.
+
+| Finding | Status | Evidence |
+|---|---|---|
+| B1 one schedule slot for two schedules; scheduled deactivation silently dropped | **Resolved** | `assertNoPendingSchedule()` is called in `schedule()` and in the scheduled `deactivate()` path. `assertCurrentStateAllows()` now also applies to scheduled deactivations, so a Scheduled row is refused. `applyActivation()` refuses while a deactivation is scheduled. The misleading comment is gone. Test: `ReviewFixesTest` "B1 …", which covers both orders and asserts the reason. See residual R1. |
+| S1 due schedules not re-checked under the lock | **Resolved** | Both loops re-check `activate_at`/`deactivate_at` against `$now` inside `locked()`. A deactivation is queued only by the run that claimed it, and all schedule fields are cleared. Test: "S1 … running twice applies once". |
+| S2 stale snapshot re-cached after invalidation | **Resolved** | The key now includes a per-school generation. The key is taken before the snapshot is computed. `forgetTenant()` writes a new generation, so a late `put()` lands on an orphaned key. Test: "S2 …". |
+| S3 tenant status does not invalidate the cache | **Resolved** | `Tenant::updated` listener (status, plan_ref) calls `forgetTenant` in `afterCommit`. Test "S3 …" goes through `ChangeTenantStatus` with no manual flush. Caveat: query-builder `Tenant::query()->update()` bypasses model events. No such call exists in `app/` today. |
+| S4 ApplyDeactivation partial or duplicate runs | **Resolved** (accepted residual) | Returns early when the stored state is already at or below the target. A failing cancellation writes a `blocked` row listing what was already cancelled, then rethrows. Test: "S4 …". Residual, acceptable with `tries=1`: the state check is not under a lock, so two jobs running at the same moment on two workers could both cancel. |
+| S5 the no-school gate ignores requirements | **Resolved** | `releasedWithRequirements()` checks transitively. P services also combine their P requirements in the resolver. The Ac2 assertion was strengthened (district reporting refused until its chain is released). |
+| S6 catalog and entitlement changes cut off schools silently | **Resolved** | `UsageGuard` refuses: a release rollback of a C entry while it is used; any rollback of a released B entry; a withhold; removing a feature from a plan; deactivating a plan; reassigning a plan; and `addDependency` where a using school lacks the requirement. Test: `ActivationRulesTest` "C-2 …". See residual R2. |
+| S7 test gaps | **Resolved** | Tests now cover B1, S1, S2, S3, S4, the scheduled fallback carrying new items into Read-only, bulk to Inactive with pending items, and N6. |
+| S8 docs and records | **Partly resolved** | ADR 0011, the Prompt 08 decisions file, the CHANGELOG entry, the skill (`feature:<key>,read\|write`, `requireWritable()`, `FeatureAwareJob`) and prose in `docs/modules/feature-management.md` are now committed. **Open:** `planning/IMPLEMENTATION_PROMPT_EXECUTION_REGISTER.md:80` still lists `FailClosedFeatureGate` as the active stub "wired in 08"; `docs/evidence/PROMPT_08/` does not exist yet. |
+| N1 pending-notice list left over after an exception | **Resolved** | `locked()` resets the list first. |
+| N3 reason checks missing | **Resolved** | `requireReason()` is now used in every EntitlementService mutation. |
+| N6 preview target not compared | **Resolved** | The target is stored in the preview and compared in `deactivate()` and `deactivateMany()`. |
+| N2, N4, N5, N7, N8, N9 | **Partly resolved; rest accepted as non-blocking** | N2: the scheduled paths now clear all schedule fields. N8: Feature Management's dependency on `platform.tenancy` was removed, and P→P requirements are combined. N9: `SchoolModules` actions call `requireWritable()`, and the skill documents it. N4, N5 and N7 remain open as nits. |
+
+### New or residual items
+
+- **R1 (should-fix, not blocking). An immediate deactivation silently clears a pending scheduled deactivation.**
+  - The non-scheduled path of `ActivationService::deactivate()` (and `deactivateMany()`) does not call `assertNoPendingSchedule()`. `recordDeactivation()` (`ActivationService.php:236-256`) nulls `deactivate_at`, `deactivate_to` and `scheduled_*`.
+  - Scenario: library is Active with Inactive scheduled for Apr 1. The admin moves it to Read-only now. The Apr 1 schedule disappears without a `schedule_cancelled` row.
+  - This is less serious than B1 because an explicit administrator change to the same feature is recorded. Fix: refuse while a schedule is pending, as `applyActivation()` now does, and add a test.
+- **R2 (nit). Taking back the release of a platform (P) service is not guarded.**
+  - Example: retiring `platform.sms` switches off the C module `sms` for every school that uses it, because C entries combine their P requirements.
+  - `UsageGuard` checks only the feature's own states. Extend `refuseIfUsed` to C dependents of a P service, or record this as an AfroLandTech decision.
+- **R3 (nit, rule 50). The Prompt 08 acceptance test changed without a decision record.**
+  - `tests/Acceptance/Prompt08/Ac2RuntimeEvaluationTest.php` now inserts the withhold override directly, because the service refuses it under C-2. The assertion that a withhold wins over the plan is unchanged, so nothing was weakened.
+  - However, `.claude/rules/50-testing.md` requires a recorded decision for acceptance-test edits. Add an N8-x entry to `docs/decisions/2026-12-01-prompt-08-decisions.md`.
+- **R4 (nit). An unrelated file was committed on the Prompt 08 branch.**
+  - c72ce9e adds `docs/evidence/PROMPT_16/requirement-verification.md`. Move it to the Prompt 16 branch, or state why it belongs here.
+
+### Re-verification verdict
+
+**APPROVED for merge from the code-review side, with conditions.** B1 and S1 to S7 are resolved, with tests that assert the fixed behaviour. No blocking items remain.
+
+Before Prompt 08 is marked **Passed**:
+- Close R1 (or record a decision to accept it).
+- Update the register's stub row (S8).
+- Store `docs/evidence/PROMPT_08/`.
+- Record R3.
+
+The security-engineer and chief-architect re-reviews of e7358eb are still required (governance rule 9).
