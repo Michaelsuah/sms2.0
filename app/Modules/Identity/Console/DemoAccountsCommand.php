@@ -114,7 +114,7 @@ final class DemoAccountsCommand extends Command
         $this->table(['Sign in at', 'School code', 'Email / username', 'Roles'], $this->rows);
         $this->line('Every account uses the password you typed. Platform, governance and school administrator, principal');
         $this->line('and bursar accounts set up an authenticator app (MFA) at first sign-in. Use a separate browser profile');
-        $this->line('or private window per domain (platform, governance, school). Emails: http://localhost:8025');
+        $this->line('or private window per domain (platform, governance, school). Emails: http://127.0.0.1:8025');
 
         return self::SUCCESS;
     }
@@ -165,7 +165,7 @@ final class DemoAccountsCommand extends Command
                 domain: $user->authGuard()->auditDomain(), actor: AuditActor::system('Console'));
         }
 
-        $this->rows[] = ["http://localhost:8080/{$domain}/login", '—', $email, implode(', ', $roles).($created ? '' : ' (existed)')];
+        $this->rows[] = ["http://127.0.0.1:8080/{$domain}/login", '—', $email, implode(', ', $roles).($created ? '' : ' (existed)')];
     }
 
     /** @return true */
@@ -184,7 +184,7 @@ final class DemoAccountsCommand extends Command
                     domain: $user->authGuard()->auditDomain(), actor: AuditActor::system('Console'));
             }
 
-            $this->rows[] = ['http://localhost:8080/school/login', $code, $username, implode(', ', $roles).($created ? '' : ' (existed)')];
+            $this->rows[] = ['http://127.0.0.1:8080/school/login', $code, $username, implode(', ', $roles).($created ? '' : ' (existed)')];
         }
 
         return true;

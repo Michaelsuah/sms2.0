@@ -32,7 +32,8 @@ make up
 make demo-accounts   # migrates, seeds the catalogs and demo schools, then asks for ONE password used by every demo account
 ```
 
-It prints a table of sign-ins. Platform `admin@demo.local` (with the feature-management permissions), governance
+It prints a table of sign-ins. Open the app at **http://127.0.0.1:8080** (the address the development setup is
+configured for). Platform `admin@demo.local` (with the feature-management permissions), governance
 `ministry@demo.local` and `county@demo.local` sign in at `/platform/login` and `/governance/login`. School users
 `admin`, `principal`, `teacher`, `bursar`, `registrar`, `librarian`, `student` and `parent` sign in at `/school/login`
 with school code `DEMO1` or `DEMO2`.
