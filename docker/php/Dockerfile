@@ -9,10 +9,15 @@ FROM php:8.4.28-fpm-alpine@sha256:c0e41e0c856bf97b2e749f40a804031ce938d0d496c4c7
 ARG UID=1000
 ARG GID=1000
 ARG PHPREDIS_VERSION=6.3.0
+# Date of the last Alpine security refresh. Changing it rebuilds the layer below, so `apk upgrade` really runs instead of
+# a cached layer being reused (CI layer cache). Bump it when the Trivy image gate reports a fixed Alpine package
+# (2026-12-01: openssl/libssl3/libcrypto3 3.5.9-r2, CVE-2026-124709).
+ARG APK_SECURITY_REFRESH=2026-12-01
 # apk upgrade applies Alpine security fixes released after the base image was published (Trivy image gate).
 # bash: make shell; procps: pgrep for the queue/scheduler health checks; icu-data-full: ICU data for every locale
 # (Alpine ships English-only ICU data by default; code review S-7).
 RUN set -eux; \
+    echo "Alpine security refresh ${APK_SECURITY_REFRESH}"; \
     apk upgrade --no-cache; \
     apk add --no-cache bash git unzip procps libzip icu-libs icu-data-full libpng libjpeg-turbo freetype; \
     apk add --no-cache --virtual .build-deps $PHPIZE_DEPS libzip-dev icu-dev libpng-dev libjpeg-turbo-dev freetype-dev linux-headers; \
