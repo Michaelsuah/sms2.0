@@ -36,4 +36,6 @@ Branch `prompt/07-authorization-domains`. Final code and test commit **d9a154a**
 
 ## Prompt 07 §13 manual verification
 
-"Log in as a DEO test user and paste a `/platform/...` URL; confirm 403 and no platform menu." The automated equivalent passes (AC2: every governance template, signed in through the real password step, gets 403 on every platform URL, with no platform menu). **The manual check by a person in a browser is still to be done by AfroLandTech** (as for Prompt 06 §13).
+"Log in as a DEO test user and paste a `/platform/...` URL; confirm 403 and no platform menu." The automated equivalent passes (AC2: every governance template, signed in through the real password step, gets 403 on every platform URL, with no platform menu).
+
+**Manual check: PASS (1 December 2026, AfroLandTech, local development stack).** A local test account `deo.test@example.test` with the `district_education_officer` role signed in at `/governance/login` with password and MFA set-up. In the same browser window, `/platform`, `/platform/sessions` and `/platform/login` each showed 403 with no platform menu.

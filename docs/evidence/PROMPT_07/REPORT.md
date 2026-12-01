@@ -138,6 +138,6 @@ Deviations / open issues / questions for AfroLandTech:
   - **Q-104:** segregation per person; recommended (a), maker-checker for segregated grants, which extends D-60.
   - **Q-075** (support limits) and **Q-077** (§29.C versus module rules): still open, safe defaults applied.
 - **Follow-ups** (register): P07-F1 to P07-F10.
-- **Manual check (§13)**, DEO pastes a `/platform` URL → 403: automated equivalent passes; a person should confirm it in a browser.
+- **Manual check (§13)**, DEO pastes a `/platform` URL → 403: **PASS**. The automated equivalent passes. On 1 December 2026, AfroLandTech signed in as a local test DEO with MFA, and `/platform`, `/platform/sessions` and `/platform/login` each showed 403 with no platform menu (`ACCEPTANCE_CHECKLIST.md`).
 
 Next prompt readiness: **yes**. Prompt 08 (feature activation) replaces `FailClosedFeatureGate` behind the existing `FeatureGate` interface and reconciles the catalog feature keys (P07-F6). Its dependency is Prompt 07 Passed; it needs no answer from the open questions above.
