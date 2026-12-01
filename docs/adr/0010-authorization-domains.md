@@ -23,7 +23,7 @@ The in-house code is small: `Permissions` (≈120 lines), `RoleManager`, `Catalo
 - `App\Modules\Authorization\Catalog\PermissionCatalog` holds the three catalogs as PHP data: platform 32, governance 25 and school 121 permissions at version 1. Each entry has a key (`module.action` within its domain; permanent), a feature key (§8.7.1, evaluated by Prompt 08), a description citing its section, `requires_mfa` and `segregated`.
 - `CatalogSync` writes them to `central_permissions` (platform + governance) and, at provisioning, to each school's `permissions` (`alt.tenancy.seeders`). `authorization:sync [--tenants]` updates existing databases. Keys that leave the catalog are **retired** (`retired_at`), never deleted or reused. A retired or unknown key is never honoured, even while still attached.
 - `docs/security/permission-catalog.md` is generated (`authorization:catalog-doc`); a unit test fails when it is stale.
-- Key names and feature keys are IMPL-REC. Prompt 08 reconciles the feature keys with its feature catalog.
+- Key names and feature keys are IMPL-REC. Prompt 08 reconciled the feature keys with its feature catalog (catalog version 2, ADR 0011, N8-4).
 
 ## 3. Roles and templates (§16, §16.1, §16.1.1, §16.2)
 

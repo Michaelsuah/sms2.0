@@ -14,8 +14,6 @@ use App\Modules\Authorization\Http\Middleware\EnsureDomain;
 use App\Modules\Authorization\Http\Middleware\RequirePermission;
 use App\Modules\Authorization\Menus\DomainMenu;
 use App\Modules\Authorization\Menus\MenuItem;
-use App\Modules\Authorization\Policies\FailClosedFeatureGate;
-use App\Modules\Authorization\Policies\FeatureGate;
 use App\Modules\Authorization\Scope\GuardianLinks;
 use App\Modules\Authorization\Scope\NoGuardianLinks;
 use App\Modules\Identity\Models\CentralUser;
@@ -52,7 +50,7 @@ final class AuthorizationServiceProvider extends ModuleServiceProvider
         $this->app->singleton(DomainMenu::class);
 
         // Fail-closed defaults until the owning prompts bind the real sources (tracked in the register).
-        $this->app->bindIf(FeatureGate::class, FailClosedFeatureGate::class);       // Prompt 08
+        // FeatureGate is bound by the Feature Management module (Prompt 08, RuntimeFeatureGate).
         $this->app->bindIf(GeoAssignmentSource::class, NoGeoAssignments::class);    // Prompt 10
         $this->app->bindIf(GuardianLinks::class, NoGuardianLinks::class);           // Prompt 16
     }

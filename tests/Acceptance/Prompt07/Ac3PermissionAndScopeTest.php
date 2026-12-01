@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Schema;
 use Tests\Fixtures\Authorization\FixedGeoAssignments;
 use Tests\Fixtures\Authorization\Governance\SchoolStatisticsRepository;
 use Tests\Fixtures\Authorization\GradeSheetPolicy;
+use Tests\Fixtures\FeatureManagement\Features;
 use Tests\Fixtures\Identity\Identities;
 
 // AC3 (§16.2, §10.3.1, §16.4, §8.6.4, AUZ-02, AUZ-03, AUZ-04): permission AND assignment/scope are both required on the
@@ -34,10 +35,11 @@ use Tests\Fixtures\Identity\Identities;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    // Until Prompt 08 the feature gate denies everything; the test-only allow-list lets the policy test permission
-    // and scope (FailClosedFeatureGate).
-    config(['alt.authorization.feature_test_allow_list' => ['grades', 'results', 'payroll']]);
     $this->school = Identities::school('ac3');
+    // Since Prompt 08 the real feature gate is part of the policy (§8.7.3): the modules under test are released,
+    // entitled and Active for this school, so the assertions below test permission and scope (N8-1). Before Prompt 08
+    // a test-only allow-list of the fail-closed stub did this.
+    Features::enable($this->school, 'grades', 'results', 'payroll');
     $this->admin = Identities::schoolUser($this->school, [], ['school_administrator' => null]);
 });
 
@@ -140,11 +142,16 @@ test('AC3: the Principal\'s school-wide scope is an explicit permission; staff s
     });
 });
 
-test('AC3: until Prompt 08 the feature check fails closed: permission and scope alone are not enough', function () {
-    config(['alt.authorization.feature_test_allow_list' => []]);
+test('AC3: the feature check is part of the decision: permission and scope alone are not enough', function () {
+    // Prompt 07 asserted this against the fail-closed stub; since Prompt 08 against the real gate (§8.7.3, N8-1): the
+    // same principal is allowed where Results is active and refused in a school where it is not.
     $principal = Identities::schoolUser($this->school, [], ['principal' => null]);
+    $elsewhere = Identities::school('ac3-off');
+    $otherPrincipal = Identities::schoolUser($elsewhere, [], ['principal' => null]);
+    $final = ScopeTarget::gradeSheet('AY-2026', 'G12C', ReportType::Final, 'view');
 
-    inSchool($this, fn () => expect(app(GradeSheetPolicy::class)->act($principal, ScopeTarget::gradeSheet('AY-2026', 'G12C', ReportType::Final, 'view')))->toBeFalse());
+    inSchool($this, fn () => expect(app(GradeSheetPolicy::class)->act($principal, $final))->toBeTrue());
+    Identities::in($elsewhere, fn () => expect(app(GradeSheetPolicy::class)->act($otherPrincipal, $final))->toBeFalse());
 });
 
 test('AC3: a new role starts with no permissions, and its creation is audited', function () {

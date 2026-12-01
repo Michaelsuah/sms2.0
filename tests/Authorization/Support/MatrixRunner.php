@@ -15,6 +15,7 @@ use App\Support\Audit\AuditDomain;
 use Illuminate\Routing\Route as LaravelRoute;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Tests\Fixtures\FeatureManagement\Features;
 use Tests\Fixtures\Identity\Identities;
 use Tests\TestCase;
 
@@ -74,6 +75,9 @@ final class MatrixRunner
     /** Signs in a fresh identity holding exactly the given template role; null for guest. */
     public static function signIn(string $bucket, string $roleKey, ?Tenant $school): ?Identity
     {
+        // Prompt 08: the real feature catalog, as seeded in every environment. Routes of unreleased features answer 404.
+        Features::catalog();
+
         if ($bucket === 'guest') {
             return null;
         }

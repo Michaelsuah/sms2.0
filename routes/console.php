@@ -21,3 +21,7 @@ Schedule::call(fn () => app(ForEachTenant::class)->run('idempotency.prune', fn (
 // Prompt 05 (P04-F6, ADR 0008 [REC]): failed job payloads carry only tenant_id and record IDs; they are kept for
 // 7 days for investigation, then pruned.
 Schedule::command('queue:prune-failed', ['--hours' => 168])->daily()->onOneServer();
+
+// Prompt 08 (§8.7.2, D-66): scheduled feature activations and deactivations (for example at the start of an academic
+// year) are applied within a minute of their time.
+Schedule::command('features:apply-schedules')->everyMinute()->withoutOverlapping()->onOneServer();

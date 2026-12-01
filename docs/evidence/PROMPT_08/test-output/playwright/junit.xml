@@ -1,0 +1,48 @@
+<testsuites id="" name="" tests="17" failures="0" skipped="0" errors="0" time="17.792042">
+<testsuite name="auth-mfa.spec.ts" timestamp="2026-12-01T16:10:26.911Z" hostname="desktop-chromium" tests="3" failures="0" skipped="0" time="14.53" errors="0">
+<testcase name="platform staff: sign in, refused until MFA, enrol with an authenticator, then reach home" classname="auth-mfa.spec.ts" time="6.135">
+</testcase>
+<testcase name="school administrator: sign in with the school code and enrol two-step login" classname="auth-mfa.spec.ts" time="5.236">
+</testcase>
+<testcase name="a wrong password gets the generic message" classname="auth-mfa.spec.ts" time="3.159">
+</testcase>
+</testsuite>
+<testsuite name="axe-gate.spec.ts" timestamp="2026-12-01T16:10:26.911Z" hostname="desktop-chromium" tests="3" failures="0" skipped="0" time="5.943" errors="0">
+<testcase name="the gate fails on a critical violation (image without alternative text)" classname="axe-gate.spec.ts" time="1.903">
+</testcase>
+<testcase name="the gate fails on a serious violation (insufficient colour contrast)" classname="axe-gate.spec.ts" time="2.05">
+</testcase>
+<testcase name="the gate passes accessible markup" classname="axe-gate.spec.ts" time="1.99">
+</testcase>
+</testsuite>
+<testsuite name="smoke.spec.ts" timestamp="2026-12-01T16:10:26.911Z" hostname="desktop-chromium" tests="1" failures="0" skipped="0" time="1.864" errors="0">
+<testcase name="the welcome page loads and passes the accessibility gate" classname="smoke.spec.ts" time="1.864">
+</testcase>
+</testsuite>
+<testsuite name="auth-mfa.spec.ts" timestamp="2026-12-01T16:10:26.911Z" hostname="mobile" tests="4" failures="0" skipped="0" time="33.484" errors="0">
+<testcase name="platform staff: sign in, refused until MFA, enrol with an authenticator, then reach home" classname="auth-mfa.spec.ts" time="11.767">
+</testcase>
+<testcase name="school administrator: sign in with the school code and enrol two-step login" classname="auth-mfa.spec.ts" time="10.641">
+</testcase>
+<testcase name="a wrong password gets the generic message" classname="auth-mfa.spec.ts" time="6.338">
+</testcase>
+<testcase name="the sign-in and enrolment pages fit a 360 px screen without horizontal scrolling" classname="auth-mfa.spec.ts" time="4.738">
+</testcase>
+</testsuite>
+<testsuite name="axe-gate.spec.ts" timestamp="2026-12-01T16:10:26.911Z" hostname="mobile" tests="3" failures="0" skipped="0" time="2.992" errors="0">
+<testcase name="the gate fails on a critical violation (image without alternative text)" classname="axe-gate.spec.ts" time="1.121">
+</testcase>
+<testcase name="the gate fails on a serious violation (insufficient colour contrast)" classname="axe-gate.spec.ts" time="0.979">
+</testcase>
+<testcase name="the gate passes accessible markup" classname="axe-gate.spec.ts" time="0.892">
+</testcase>
+</testsuite>
+<testsuite name="smoke.spec.ts" timestamp="2026-12-01T16:10:26.911Z" hostname="mobile" tests="3" failures="0" skipped="0" time="5.78" errors="0">
+<testcase name="the welcome page loads and passes the accessibility gate" classname="smoke.spec.ts" time="2.541">
+</testcase>
+<testcase name="the welcome page fits a 360 px screen without horizontal scrolling" classname="smoke.spec.ts" time="1.634">
+</testcase>
+<testcase name="the mobile project really is throttled" classname="smoke.spec.ts" time="1.605">
+</testcase>
+</testsuite>
+</testsuites>

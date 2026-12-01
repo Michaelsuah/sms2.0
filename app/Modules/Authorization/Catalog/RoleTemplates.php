@@ -90,7 +90,7 @@ final class RoleTemplates
             // permissions (payroll, signature images, export, device revocation, holds) unless granted explicitly.
             'school_administrator' => $role('School Administrator', [
                 'users.manage', 'roles.manage', 'identity.administer', 'config.manage', 'audit.view', 'sponsors.assign',
-                'profile.request_change', 'location.propose_correction', 'subscription.view', 'subscription.initiate',
+                'profile.request_change', 'location.propose_correction', 'subscription.view', 'subscription.initiate', 'features.request',
                 'students.view', 'students.register', 'students.edit', 'students.resolve_offline_duplicates', 'admissions.manage',
                 'academic.structure_manage', 'academic.school_wide_scope', 'attendance.view', 'timetable.manage', 'timetable.view', 'grades.finalize',
                 ...self::GRADESHEETS_ALL, 'promotion.override', 'documents.issue', 'documents.templates_manage',
@@ -99,7 +99,7 @@ final class RoleTemplates
                 'sms.send', 'sms.send_bulk', 'website.manage', 'website.publish', 'recordings.manage',
             ], 100),
             'principal' => $role('Principal', [
-                'audit.view', 'profile.request_change', 'location.propose_correction', 'subscription.view', 'subscription.initiate',
+                'audit.view', 'profile.request_change', 'location.propose_correction', 'subscription.view', 'subscription.initiate', 'features.request',
                 'students.view', 'attendance.view', 'timetable.view', ...self::GRADESHEETS_ALL, 'academic.school_wide_scope',
                 'grades.authorized_correction', 'grades.receive_change_alerts', 'promotion.approve', 'graduation.approve', 'documents.approve',
                 'transfers.approve_packet', 'academic.approve_rules', 'academic.structure_correction_approve',

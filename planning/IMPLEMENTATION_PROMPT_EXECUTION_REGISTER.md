@@ -13,7 +13,7 @@ A prompt may be marked `Passed` only when every acceptance criterion has evidenc
 | 05 | Database-per-school multi-tenancy, resolver, provisioning, tenant-aware queues and isolation suite | Passed | 2026-11-27 | 2026-11-27 | prompt/05-multi-tenancy, PR #4 (https://github.com/Michaelsuah/sms2.0/pull/4), merged to main 2026-11-27 | docs/evidence/PROMPT_05/REPORT.md | AC1–AC6 pass; isolation 57/57; CI green (run 45971609130). None EV-gated. D5-1 and D5-2 (Q-099) answered and confirmed by PR approval; Q-097, Q-098 open with safe defaults. Follow-ups P05-F1–F14 (docs/decisions/2026-11-27-prompt-05-decisions.md) |
 | 06 | Authentication, mandatory MFA, sessions and device registration | Passed | 2026-11-27 | 2026-11-27 | prompt/06-authentication-mfa (code 8aa2d94), PR #6 (https://github.com/Michaelsuah/sms2.0/pull/6), awaiting CI and AfroLandTech approval | docs/evidence/PROMPT_06/REPORT.md | AC1–AC6 pass; isolation 68/68; E2E 17/17. Partial requirements: AUT-02 SMS delivery gated by EV-10 (fake gateway, SMS hidden outside local/testing); AUT-04 console in Prompt 30. Decisions D6-1–D6-5 answered in session; follow-ups P06-F1–F17 (docs/decisions/2026-11-27-prompt-06-decisions.md). Manual authenticator-app check (§13) for a person |
 | 07 | Four authorization domains, permission catalogs, assignment and geographic scope | Passed | 2026-11-27 | 2026-12-01 | prompt/07-authorization-domains (code d9a154a), PR #7 (https://github.com/Michaelsuah/sms2.0/pull/7), awaiting CI and AfroLandTech approval | docs/evidence/PROMPT_07/REPORT.md | AC1–AC6 pass; matrix 32 roles × 61 routes = 1,952 cells; isolation 72/72; E2E 17/17. Partial requirements with named owners: AUZ-03 (16/15/17), AUZ-04 (10/14/34), AUZ-05 (12), SEC-06 (D-60 wiring in 13–34). Fail-closed stubs wired in 08/10/16. Questions Q-100–Q-104 (Q-104 needs a decision); Q-075/Q-077 safe defaults applied. Follow-ups P07-F1–F10. Manual §13 check for a person |
-| 08 | Central feature catalog and activation framework | Not started | | | | docs/evidence/PROMPT_08/ | |
+| 08 | Central feature catalog and activation framework | In review (PR open, awaiting CI) | 2026-12-01 | | prompt/08-feature-activation (code e19dc29), PR pending | docs/evidence/PROMPT_08/REPORT.md | AC1–AC5 pass; 81 catalog entries (B 13, C 50, P 18); Pest 754, isolation 80/80, E2E 17/17; reviews: architecture, code and security approved after re-verification. Recorded deferrals: notice delivery (P08-F1, Prompt 18), manual §13 check (P08-F8). Questions Q-105–Q-111. Follow-ups P08-F1–F8 |
 | 09 | AfroLandTech design system, component library and dashboard layouts | Not started | | | | docs/evidence/PROMPT_09/ | |
 | 10 | County/district/school registries, permanent codes and governance assignments | Not started | | | | docs/evidence/PROMPT_10/ | |
 | 11 | Backup, restore, monitoring and KVM 4 provisioning baseline (Phase 0 exit) | Not started | | | | docs/evidence/PROMPT_11/ | |
@@ -77,7 +77,7 @@ These are deliberate fail-closed defaults, not finished features. Each is replac
 
 | Stub | Behaviour now | Wired in |
 |---|---|---|
-| `FailClosedFeatureGate` (`ModulePolicy::featureAllows`) | Denies every feature (test-only allow-list in the testing environment) | 08 |
+| ~~`FailClosedFeatureGate`~~ (`ModulePolicy::featureAllows`) | **Replaced in Prompt 08** by `RuntimeFeatureGate` (ADR 0011); the stub and its test allow-list are removed | 08 ✔ |
 | `NoGeoAssignments` (`GeoScope::for`) | No governance assignment → every governance query returns nothing | 10 |
 | `NoGuardianLinks` (parent "own linked students" scope) | Links nobody → parents see no student record | 16 |
 | Assignment class/subject/year references | Opaque strings, no foreign keys | 15/17 |
@@ -89,10 +89,23 @@ These are deliberate fail-closed defaults, not finished features. Each is replac
 | P07-F1 | Public domain (§16.3 domain 4) route group with its own domain check and a test; AC1 checks the three signed-in domains and the unauthenticated public pages only | 33 |
 | P07-F2 | School-facing view of the support-access history (AUZ-05) and the role/grant screens with `identity.recent` (Q-078, P06-F3/F4) | 12 |
 | P07-F3 | D-21 tenant deletion: a Super Administrator plus a different holder of `tenant.approve_deletion`; `ApprovalService` needs per-approver qualification (architecture review R-4) | 13 |
-| P07-F4 | Feature-aware route permission check, or an arch rule that module routes also go through a policy (architecture review R-5) | 08 |
+| P07-F4 | Feature-aware route permission check, or an arch rule that module routes also go through a policy (architecture review R-5) | 08 ✔ done: `authz.permission` checks the permission's feature state |
 | P07-F5 | Strengthen the governance geo-scope arch test to every query method once real repositories exist (architecture review R-2) | 14/34 |
-| P07-F6 | Reconcile catalog feature keys with the Prompt 08 feature catalog | 08 |
+| P07-F6 | Reconcile catalog feature keys with the Prompt 08 feature catalog | 08 ✔ done: permission catalog v2; sync refuses unknown feature keys |
 | P07-F7 | Memoise `ScopeEvaluator::covers()` per request (or batch scope queries) before list pages run a policy per row; index `PermissionCatalog` lookups by key (code review N1, N2) | 17/21 |
 | P07-F8 | Restrict who may build a `GeoScope` directly (`GeoScope::of()`), with an arch rule, once governance repositories exist (security review S7-9, code review N5) | 34 |
 | P07-F9 | Approver routes add MFA and `identity.recent`; each owning prompt checks the requester's own permission before `ApprovalService::open()` (security review S7-11, code review N8) | 13–34 |
 | P07-F10 | Decide Q-104 (segregation per person); if (a), add the operation to the maker-checker framework | 12/38 |
+
+## Prompt 08 follow-ups (docs/decisions/2026-12-01-prompt-08-decisions.md)
+
+| ID | Follow-up | Prompt |
+|---|---|---|
+| P08-F1 | Bind the Notification Engine as `FeatureNoticeChannel` (in-app first; SMS by configuration, §12.6) and resolve the school administrators as recipients. Until then feature notices are only logged (**recorded deferral: no notice reaches a person**); also notice idempotency (code N4), grant-expiry warning (arch R-3), reason wording (SEC8-N2/N6) | 18 |
+| P08-F2 | Modules implement `PendingItemsProvider`: scheduled SMS (18), unposted payroll runs (25), scheduled live classes (32), open purchase requests (35) | 18, 25, 32, 35 |
+| P08-F3 | Each module prompt moves its catalog entry to Pilot, declares `feature:<key>,<mode>` on its routes, `featureKey()` on its Livewire components and `FeatureAwareJob` on its jobs | 09–36 |
+| P08-F4 | Export on request for Inactive modules uses `FeatureAction::ArchiveExport` | 13 |
+| P08-F5 | Usage reports beyond adoption counts (§8.7.2 "usage and adoption reports") | 37 |
+| P08-F6 | Restyle the feature screens with the component library; add them to the Playwright + axe suite; compute the resolver context once per render (code N5) | 09 |
+| P08-F7 | Governance requests that concern a specific school evaluate that school's state (D8-3) | 34 |
+| P08-F8 | Manual §13 check (demo1/demo2) by a person: `docs/evidence/PROMPT_08/MANUAL_CHECK.md` | AfroLandTech |
