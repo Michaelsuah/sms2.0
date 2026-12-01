@@ -23,6 +23,26 @@ make verify    # checks the running stack
 | Vite dev server | http://127.0.0.1:5173 |
 | phpMyAdmin (optional, `make tools`) | http://127.0.0.1:8081 |
 
+## Try it in a browser (local demo sign-ins)
+
+No account or password is ever seeded. To explore the interface, create local demo sign-ins:
+
+```bash
+make up
+make demo-accounts   # migrates, seeds the catalogs and demo schools, then asks for ONE password used by every demo account
+```
+
+It prints a table of sign-ins. Platform `admin@demo.local` (with the feature-management permissions), governance
+`ministry@demo.local` and `county@demo.local` sign in at `/platform/login` and `/governance/login`. School users
+`admin`, `principal`, `teacher`, `bursar`, `registrar`, `librarian`, `student` and `parent` sign in at `/school/login`
+with school code `DEMO1` or `DEMO2`.
+
+- Platform, governance, school administrator, principal and bursar accounts set up an authenticator app (MFA) at first sign-in.
+- Use a separate browser profile or private window per domain (platform, governance, school): a session of one domain gets 403 on another.
+- Safe to run again; `make demo-accounts args="--reset-passwords"` sets a new password on the existing demo accounts.
+- Refused outside local development. Many modules are still "In development": release one on the platform's
+  Feature catalog, then grant and activate it for a demo school.
+
 ## Make targets
 
 | Target | What it does |
@@ -35,6 +55,7 @@ make verify    # checks the running stack
 | `make composer cmd="show"` / `make npm cmd="run build"` | Run Composer / npm |
 | `make npm-build` | Build production assets |
 | `make migrate` | Run central migrations |
+| `make demo-accounts` | Local only: demo sign-ins for every main role (asks for one password) |
 | `make test` | All quality gates: `test-fast` then `e2e` |
 | `make test-fast` | Hook tests, Gitleaks, Pint, PHPStan, Pest (all groups, coverage gate); no browser |
 | `make e2e` | Playwright + axe, desktop and throttled 360×640 mobile |

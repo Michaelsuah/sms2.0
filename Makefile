@@ -25,7 +25,7 @@ IN_STACK   := trap '$(TEST) down >/dev/null 2>&1' EXIT; $(TEST) run --rm
 OFFLINE    := $(TEST) run --rm --no-deps
 
 .DEFAULT_GOAL := help
-.PHONY: help init check-init deps up down build ps logs shell artisan composer npm npm-build migrate tenancy-accounts test test-fast lint stan pest isolation docs-integrity deps-policy test-hooks test-hooks-live e2e scan git-hooks evidence verify tools fresh-dev
+.PHONY: help init check-init deps up down build ps logs shell artisan composer npm npm-build migrate tenancy-accounts demo-accounts test test-fast lint stan pest isolation docs-integrity deps-policy test-hooks test-hooks-live e2e scan git-hooks evidence verify tools fresh-dev
 
 help: ## List targets
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-11s %s\n", $$1, $$2}'
@@ -79,6 +79,11 @@ npm-build: ## Build production assets
 
 migrate: ## Run central migrations on alt_central
 	$(APP) php artisan migrate
+
+# LOCAL ONLY: one sign-in per main role to explore the interface (asks for one password; safe to run again).
+# make demo-accounts args="--reset-passwords" sets the typed password on demo accounts that already exist.
+demo-accounts: check-init ## Local demo sign-ins for platform, governance and demo1/demo2 roles (asks for a password)
+	$(APP) php artisan demo:accounts $(args)
 
 # Prompt 05 (ADR 0008): an existing development volume was initialized before the provisioning account existed.
 # This recreates the mysql container (data kept) so it mounts the new secret, then runs the idempotent account script.
