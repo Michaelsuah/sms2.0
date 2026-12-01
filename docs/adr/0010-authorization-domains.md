@@ -1,6 +1,6 @@
 # ADR 0010 — Authorization: four domains, permission catalogs, assignment and geographic scope, maker-checker
 
-- Status: Proposed (Prompt 07). Accepted when the chief-architect and security-engineer reviews are resolved and AfroLandTech approves the Prompt 07 pull request.
+- Status: Accepted. Approved by chief-architect, 1 December 2026: conditions C-1 and C-3 met and R-3 added (review: docs/reviews/prompt-07-architecture-review.md). Code and security review findings resolved: docs/evidence/PROMPT_07/REVIEW_RESOLUTION.md
 - **Type:** implementation recommendation. It is not a product decision and changes no confirmed decision (D-01…D-71). It implements D-03 (separate governance and platform domains), D-60 (maker-checker list) and D-61 (mandatory MFA, Q-073 "by permission").
 - **Date:** 27 November 2026 (Prompt 07)
 - **Architecture:** §8.4, §8.4.1, §8.6.4–§8.6.6, §8.7.3, §10.3.1, §11.8, §16 (all), §18.2, §18.4, §18.5, §29.C, D-03, D-60, D-61
@@ -81,6 +81,8 @@ A permission flagged `requires_mfa` is a D-61-category permission: every central
 - it needs N distinct approvers, a rejection ends it, and it expires after `alt.authorization.approval_ttl_hours` (72, IMPL-REC);
 - `consume()` marks it executed once;
 - with no configured threshold, two people are always required.
+
+Since the reviews: the hash covers an envelope of operation + subject + payload (security S7-1); `consume()` checks operation, subject, the executor's domain and suspension, and an execution window of `alt.authorization.approval_execute_within_hours` (72, IMPL-REC) after approval; each operation has a minimum number of approvers (tenant deletion 2, D-21); the approver permission must exist in the operation's catalog. `open()` does **not** check whether the requester may request: the owning module authorizes the requester first (P07-F9).
 
 The ten operations (`ApprovalOperation`) and their owning prompts are in the execution register ("D-60 maker-checker wiring").
 
