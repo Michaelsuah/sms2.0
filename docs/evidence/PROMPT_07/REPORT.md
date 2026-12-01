@@ -1,6 +1,6 @@
 # Prompt 07 — Four authorization domains, permission catalogs, assignment and geographic scope — Final Report
 Status: Passed
-Branch/PR/commit: `prompt/07-authorization-domains`. Code commits 422ee48 (implementation), 7523cc2 (tests), dca1851 (support-access limits, docs), d9a154a (review fixes). The PR number is recorded in the execution register when the PR is opened.
+Branch/PR/commit: `prompt/07-authorization-domains`. Code commits 422ee48 (implementation), 7523cc2 (tests), dca1851 (support-access limits, docs), d9a154a (review fixes). PR #7 (https://github.com/Michaelsuah/sms2.0/pull/7).
 
 Current state found at start:
 - Prompt 06 Passed and merged (a0941f6).
