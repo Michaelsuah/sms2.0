@@ -18,6 +18,7 @@ use App\Modules\FeatureManagement\Notices\LogFeatureNoticeChannel;
 use App\Modules\FeatureManagement\Runtime\FeatureStateCache;
 use App\Modules\FeatureManagement\Runtime\RuntimeFeatureGate;
 use App\Modules\Identity\Support\AuthGuard;
+use App\Modules\Tenancy\Models\Tenant;
 use App\Support\Modules\ModuleServiceProvider;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
@@ -49,6 +50,14 @@ final class FeatureManagementServiceProvider extends ModuleServiceProvider
     public function boot(Router $router): void
     {
         $router->aliasMiddleware('feature', RequireFeature::class);
+
+        // A school's lifecycle status (D-49 ceiling) and plan are part of its feature states: forget them after the
+        // change commits (code review S3). Listening here keeps the Tenancy module independent of this one.
+        Tenant::updated(function (Tenant $tenant) {
+            if ($tenant->wasChanged(['status', 'plan_ref'])) {
+                $tenant->getConnection()->afterCommit(fn () => app(FeatureStateCache::class)->forgetTenant($tenant->id));
+            }
+        });
         // /livewire/update re-applies the page's feature middleware (with its parameters) on every request.
         Livewire::addPersistentMiddleware([RequireFeature::class]);
 

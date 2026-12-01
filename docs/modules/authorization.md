@@ -25,7 +25,7 @@ final class GradeSheetPolicy extends ModulePolicy
     }
 }
 ```
-`allows()` = feature state AND permission AND scope. Until Prompt 08 the feature check **denies**. In tests, set `config(['alt.authorization.feature_test_allow_list' => ['results']])`.
+`allows()` = feature state AND permission AND scope. Since Prompt 08 the feature state is the real one (`RuntimeFeatureGate`, ADR 0011, docs/modules/feature-management.md). In tests, make the modules you need usable with `Tests\Fixtures\FeatureManagement\Features::enable($school, 'results')`. `authz.permission` also checks the permission's feature state (P07-F4).
 
 ## Livewire
 `use AuthorizesComponent;` and implement `authorizeComponent()`. It runs on mount and before every later request. Mark IDs `#[Locked]`. Still call the policy with the record in each action.

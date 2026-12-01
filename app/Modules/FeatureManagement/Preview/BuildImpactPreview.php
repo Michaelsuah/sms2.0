@@ -51,6 +51,7 @@ final class BuildImpactPreview implements ShouldQueue, TenantAwareJob
             activeDependents: $analyzer->blockingDependents($tenant, $this->featureKey, FeatureState::from($this->target)),
             affectedUsers: $analyzer->affectedUsers($features),
             computedAt: CarbonImmutable::now(),
+            target: $this->target,
         ));
     }
 }

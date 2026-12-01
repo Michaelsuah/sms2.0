@@ -20,8 +20,8 @@
 | Plan item | Implemented as | Notes |
 |---|---|---|
 | §1 domains, §1.4 negative route tests | `authz.domain` middleware, guards (Prompt 06), `tests/Authorization/matrix.php` (32 roles × 61 routes) | 403 for a session of another domain on every route, sign-in pages included |
-| §2.2 evaluation order, steps 1, 11, 12 | `EnsureDomain`; `Permissions`; `ScopeEvaluator` / `GeoScope` | Steps 8–10 (feature state) wired in Prompt 08 |
-| §2.3 / SN-03 fail-closed feature stub | `FailClosedFeatureGate` denies everything (test-only allow-list) | Resolved as this plan recommended |
+| §2.2 evaluation order, steps 1, 11, 12 | `EnsureDomain`; `Permissions`; `ScopeEvaluator` / `GeoScope` | Steps 8–10 (feature state): `RuntimeFeatureGate`, Prompt 08 (ADR 0011) |
+| §2.3 / SN-03 fail-closed feature stub | `FailClosedFeatureGate` denied everything until Prompt 08, which replaced it with `RuntimeFeatureGate` (unknown keys still refused) | Resolved |
 | §3 catalog skeleton | `PermissionCatalog` (key names differ slightly, e.g. `support.access`, `tenant.export`, `payroll.process`; domain is a column) | Generated catalog: `docs/security/permission-catalog.md` |
 | §3.5 scope types | Assignments, assistant grants, own record, linked student (fails closed until 16), geographic (assignments in 10), support session | Named designees, D-58 grants: Prompts 34/35 |
 | §3.6 segregated | `segregated` flag; no administrator template holds one; no self-grant (Q-102) | |

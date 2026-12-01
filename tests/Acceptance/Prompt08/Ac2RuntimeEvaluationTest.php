@@ -145,7 +145,11 @@ test('AC2: without a school, a released platform service is allowed, a released 
         ->and($gate->allows('foundation.authentication', 'write'))->toBeTrue()
         ->and($gate->allows('no.such.feature', 'view'))->toBeFalse();
 
+    // Released alone is not enough: what it requires must be released too (code review S5).
     Features::release(ReleaseStatus::Pilot, 'governance.district_reporting');
+    expect(app(RuntimeFeatureGate::class)->allows('governance.district_reporting', 'view'))->toBeFalse();
+
+    Features::release(ReleaseStatus::Pilot, 'governance.school_reporting', 'governance.assignments', 'platform.geography');
     expect(app(RuntimeFeatureGate::class)->allows('governance.district_reporting', 'view'))->toBeTrue()
         ->and(app(RuntimeFeatureGate::class)->allows('library', 'view'))->toBeFalse();
 });

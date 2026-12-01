@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\FeatureManagement\Activation;
 
+use App\Modules\FeatureManagement\Models\TenantFeatureState;
 use App\Modules\FeatureManagement\Preview\ImpactAnalyzer;
 use App\Modules\FeatureManagement\Preview\PendingItemsRegistry;
 use App\Modules\FeatureManagement\Runtime\FeatureState;
@@ -15,6 +16,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Throwable;
 
 /**
  * Applies a deactivation INSIDE the school (D8-1, §8.7.4, FEA-04). It re-reads the pending items now, because work
@@ -53,11 +55,18 @@ final class ApplyDeactivation implements ShouldQueue, TenantAwareJob
     {
         $tenant = Tenant::query()->findOrFail($this->tenantId);
         $target = FeatureState::from($this->target);
+
+        // A duplicate or late job does nothing (code review S4): the feature is already at or below the target.
+        $current = TenantFeatureState::query()->where('tenant_id', $tenant->id)->where('feature_key', $this->featureKey)->first()->state ?? FeatureState::Inactive;
+        if ($current->rank() <= $target->rank()) {
+            return;
+        }
+
         $features = $analyzer->stoppingWith($this->featureKey);
-        $current = $registry->collect($features);
+        $items = $registry->collect($features);
 
         $unresolved = [];
-        foreach ($current as $ref => $entry) {
+        foreach ($items as $ref => $entry) {
             $action = $this->resolutions[$ref]['action'] ?? null;
             if ($action === 'cancel' || ($action === 'carry' && $target === FeatureState::ReadOnly)) {
                 continue;
@@ -92,13 +101,24 @@ final class ApplyDeactivation implements ShouldQueue, TenantAwareJob
             return;
         }
 
-        foreach ($current as $ref => $entry) {
+        $cancelled = [];
+        foreach ($items as $ref => $entry) {
             if (isset($outcome[$ref])) {
                 continue;
             }
             $decision = $this->resolutions[$ref] ?? ['action' => 'carry'];
             if (($decision['action'] ?? null) === 'cancel') {
-                $entry['provider']->cancel($entry['item'], (string) ($decision['reason'] ?? $this->reason));
+                try {
+                    $entry['provider']->cancel($entry['item'], (string) ($decision['reason'] ?? $this->reason));
+                } catch (Throwable $e) {
+                    // Never a silent partial change (code review S4): record what was already cancelled; the state
+                    // stays as it was and the administrator decides again.
+                    $service->recordBlocked($tenant, $this->featureKey, 'Not deactivated: cancelling "'.$entry['item']->label.'" failed'
+                        .($cancelled === [] ? '.' : '. Already cancelled: '.implode('; ', $cancelled).'.'), $this->actorId, $this->impact);
+
+                    throw $e;
+                }
+                $cancelled[] = $entry['item']->label;
                 $outcome[$ref] = ['action' => 'cancelled', 'reason' => (string) ($decision['reason'] ?? $this->reason), 'label' => $entry['item']->label];
             } else {
                 $outcome[$ref] = ['action' => 'carried', 'label' => $entry['item']->label];
@@ -107,13 +127,13 @@ final class ApplyDeactivation implements ShouldQueue, TenantAwareJob
 
         // Items in the administrator's decisions that are no longer pending were completed in the school.
         foreach ($this->resolutions as $ref => $decision) {
-            if (! isset($current[$ref])) {
+            if (! isset($items[$ref])) {
                 $outcome[$ref] = ['action' => 'completed', 'label' => (string) ($decision['label'] ?? $ref)];
             }
         }
 
         $impact = $this->impact ?? [
-            'pending_items' => count($current),
+            'pending_items' => count($items),
             'affected_users' => $analyzer->affectedUsers($features),
             'features' => $features,
             'computed_at' => CarbonImmutable::now()->toIso8601String(),

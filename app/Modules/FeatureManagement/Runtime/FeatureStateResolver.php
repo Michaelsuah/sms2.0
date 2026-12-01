@@ -16,7 +16,7 @@ use Carbon\CarbonImmutable;
  * Computes the effective state of every catalog feature for one school (§8.7.3, FEA-03, ADR 0011 §4):
  *
  *   effective(f) = Inactive                  when f is not released, or its production gate (EV) is open in production
- *                = Active                    for a platform service (P): released is all it needs
+ *                = Active                    for a platform service (P) whose own platform dependencies are released
  *                = tenant ceiling            for a base entry (B, D-49): Active for an active tenant; Read-only when the
  *                                             tenant is Suspended or Archived (§9.10); Inactive otherwise
  *                = most restrictive of       for a centrally activated entry (C):
@@ -165,7 +165,9 @@ final class FeatureStateResolver
         $visiting[$key] = true;
 
         $state = match ($feature->activation_class) {
-            ActivationClass::Platform => FeatureState::Active,
+            // A platform service needs only release, of itself and of the platform services it depends on (S5).
+            ActivationClass::Platform => FeatureState::mostRestrictive(FeatureState::Active,
+                ...array_map(fn (string $required) => $this->effective($required, $context, $memo, $visiting), $this->requirements($feature))),
             ActivationClass::Base => $context['ceiling'],
             ActivationClass::Central => $this->central($feature, $context, $memo, $visiting),
         };

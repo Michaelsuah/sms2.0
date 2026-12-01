@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Prompt 08 — Central feature catalog and activation framework
+- Feature Management module `app/Modules/FeatureManagement` (ADR 0011): complete catalog from §29.A (81 entries: 65 modules, 11 submodules, 5 capabilities; B/C/P classes; foundations kept out) with §21/§21.1 dependencies, release status, production gates (EV-02, EV-03, EV-09, EV-14), jobs and default permissions; `features:sync`, `features:catalog-doc` (table in `docs/modules/feature-management.md`).
+- Central tables `features`, `feature_dependencies`, `plans`, `plan_features`, `tenant_feature_overrides`, `tenant_feature_states`, append-only `tenant_feature_state_history`, `feature_change_requests`.
+- Runtime: `RuntimeFeatureGate` replaces Prompt 07's fail-closed stub in every policy decision; released + entitled + state + parent/dependencies + tenant lifecycle, cached per school (`t:{tenant_id}:` keys) and invalidated on change. `feature:<key>,read|write` middleware (404 "not active" / 403 "read-only" pages); `authz.permission` is feature-aware (P07-F4); `FeatureGatedComponent` for Livewire; menus hide inactive features; `FeatureAwareJob` skips jobs of inactive modules (Read-only keeps retention and export jobs); `ForEachTenantWithFeature`.
+- Activation per school, selected schools or plan; scheduled changes (`features:apply-schedules` every minute); dependency blocking that names what to activate first; overrides and plan entitlements; two-step deactivation with an impact preview built inside the school (D8-1), a decision for every pending item (`PendingItemsProvider`), never deleting data; notices queued (interim log channel until Prompt 18); full history and audit.
+- Platform screens under `/platform/features` (catalog, schools, bulk, history and requests, plans) and the school's `/school/features` (see modules, request a change). Provisional styling until Prompt 09.
+- Permission catalog version 2: every feature key is a catalog or foundation key (P07-F6); new school permission `features.request`; `plans.manage` belongs to Feature Management.
+- Tests: Prompt 08 acceptance suite (AC1–AC5, incl. §33.6 feature-state tests on a test-only sample module), feature, isolation, arch and unit tests; permission matrix +7 routes.
+- **Existing dev database:** run `make migrate`, `make artisan cmd="features:sync"` and `make artisan cmd="authorization:sync --tenants"`.
+- Docs: ADR 0011, `docs/modules/feature-management.md`, `docs/decisions/2026-12-01-prompt-08-decisions.md`, open questions Q-105–Q-109.
+
 ### Prompt 07 — Four authorization domains, permission catalogs, assignment and geographic scope
 - Authorization module `app/Modules/Authorization` (ADR 0010, in-house): platform (32), governance (25) and school (121) permission catalogs as versioned data with `requires_mfa` and `segregated` flags; 31 baseline role templates; `authorization:sync [--tenants]`, `authorization:catalog-doc` (generates `docs/security/permission-catalog.md`). Every new school gets the school catalog and templates at provisioning.
 - `Permissions` answers only from the identity's own domain catalog (no wildcards, no implication, retired keys ignored). `RoleManager`: new roles start empty; authorized, reasoned, audited grants; no self-assignment; no self-granted segregated permission; `principal_reporting` only with a verified governance link.

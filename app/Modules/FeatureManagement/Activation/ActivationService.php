@@ -136,7 +136,7 @@ final class ActivationService
         $this->assertDeactivatable($feature, $target);
 
         $preview = $this->previews->get($tenant->id, $previewId);
-        if ($preview === null || $preview->featureKey !== $key) {
+        if ($preview === null || $preview->featureKey !== $key || $preview->target !== $target->value) {
             throw new FeatureChangeRefused('The impact preview has expired or belongs to another change. Preview the impact again.');
         }
 
@@ -148,6 +148,7 @@ final class ActivationService
 
         if ($scheduled) {
             return $this->locked($tenant, $key, function (TenantFeatureState $row) use ($actor, $tenant, $feature, $target, $reason, $resolutions, $at, $preview) {
+                $this->assertNoPendingSchedule($row);
                 $row->deactivate_at = $at;
                 $row->deactivate_to = $target;
                 $row->scheduled_resolutions = $resolutions;
@@ -281,52 +282,72 @@ final class ActivationService
         $now ??= CarbonImmutable::now();
         $counts = ['activated' => 0, 'blocked' => 0, 'deactivations_queued' => 0];
 
-        foreach (TenantFeatureState::query()->whereNotNull('activate_at')->where('activate_at', '<=', $now)->orderBy('activate_at')->get() as $row) {
-            $tenant = Tenant::query()->find($row->tenant_id);
-            $feature = $this->catalog->find($row->feature_key);
+        $system = AuditActor::system('Feature schedule');
+
+        foreach (TenantFeatureState::query()->whereNotNull('activate_at')->where('activate_at', '<=', $now)->orderBy('activate_at')->get() as $candidate) {
+            $tenant = Tenant::query()->find($candidate->tenant_id);
+            $feature = $this->catalog->find($candidate->feature_key);
             if ($tenant === null || $feature === null) {
                 continue;
             }
 
-            try {
-                $this->assertActivatable($tenant, $feature, true);
-                $this->applyActivation($tenant, $feature, AuditActor::system('Feature schedule'), null, (string) ($row->scheduled_reason ?? 'Scheduled activation'), null);
-                $counts['activated']++;
-            } catch (FeatureChangeRefused $refused) {
-                $this->locked($tenant, $feature->key, function (TenantFeatureState $locked) use ($tenant, $feature, $refused) {
-                    $from = $locked->state;
-                    $locked->activate_at = null;
-                    if ($locked->state === FeatureState::Scheduled) {
-                        $locked->state = FeatureState::Inactive;
-                    }
+            // Re-checked under the row lock (code review S1): a schedule cancelled or applied since the query, by a
+            // user or a parallel run, is left alone.
+            $this->locked($tenant, $feature->key, function (TenantFeatureState $row) use ($tenant, $feature, $now, $system, &$counts) {
+                if ($row->activate_at === null || $row->activate_at->greaterThan($now)) {
+                    return null;
+                }
 
-                    return $this->history($tenant, $feature, TenantFeatureStateChange::BLOCKED, $from, $locked->state, AuditActor::system('Feature schedule'), null,
+                $reason = (string) ($row->scheduled_reason ?? 'Scheduled activation');
+                try {
+                    $this->assertActivatable($tenant, $feature, true);
+                    $counts['activated']++;
+
+                    return $this->activateRow($tenant, $feature, $row, $system, null, $reason, null);
+                } catch (FeatureChangeRefused $refused) {
+                    $from = $row->state;
+                    $row->activate_at = null;
+                    $row->scheduled_reason = null;
+                    $row->scheduled_by = null;
+                    if ($row->state === FeatureState::Scheduled) {
+                        $row->state = FeatureState::Inactive;
+                    }
+                    $counts['blocked']++;
+
+                    return $this->history($tenant, $feature, TenantFeatureStateChange::BLOCKED, $from, $row->state, $system, null,
                         'Scheduled activation refused: '.$refused->getMessage().($refused->details === [] ? '' : ' '.implode('; ', $refused->details)));
-                });
-                $counts['blocked']++;
-            }
+                }
+            });
         }
 
-        foreach (TenantFeatureState::query()->whereNotNull('deactivate_at')->where('deactivate_at', '<=', $now)->orderBy('deactivate_at')->get() as $row) {
-            $tenant = Tenant::query()->find($row->tenant_id);
-            if ($tenant === null || $row->deactivate_to === null) {
+        foreach (TenantFeatureState::query()->whereNotNull('deactivate_at')->where('deactivate_at', '<=', $now)->orderBy('deactivate_at')->get() as $candidate) {
+            $tenant = Tenant::query()->find($candidate->tenant_id);
+            if ($tenant === null) {
                 continue;
             }
 
-            $target = $row->deactivate_to;
-            $resolutions = (array) $row->scheduled_resolutions;
-            $reason = (string) ($row->scheduled_reason ?? 'Scheduled deactivation');
-            $actorId = $row->scheduled_by;
+            // Claim the due schedule under the lock: only the run that clears it queues the deactivation (S1).
+            $claimed = null;
+            $this->locked($tenant, $candidate->feature_key, function (TenantFeatureState $row) use ($now, &$claimed) {
+                if ($row->deactivate_at === null || $row->deactivate_at->greaterThan($now) || $row->deactivate_to === null) {
+                    return null;
+                }
 
-            // Clear the schedule first (under the lock) so a second scheduler run never queues it twice.
-            $this->locked($tenant, $row->feature_key, function (TenantFeatureState $locked) {
-                $locked->deactivate_at = null;
+                $claimed = [$row->deactivate_to, (array) $row->scheduled_resolutions, (string) ($row->scheduled_reason ?? 'Scheduled deactivation'), $row->scheduled_by];
+                $row->deactivate_at = null;
+                $row->deactivate_to = null;
+                $row->scheduled_resolutions = null;
+                $row->scheduled_reason = null;
+                $row->scheduled_by = null;
 
                 return null;
             });
 
-            $this->queueDeactivation($tenant, $row->feature_key, $target, $reason, $resolutions, $actorId, null, null, false, true);
-            $counts['deactivations_queued']++;
+            if ($claimed !== null) {
+                [$target, $resolutions, $reason, $actorId] = $claimed;
+                $this->queueDeactivation($tenant, $candidate->feature_key, $target, $reason, $resolutions, $actorId, null, null, false, true);
+                $counts['deactivations_queued']++;
+            }
         }
 
         return $counts;
@@ -403,9 +424,9 @@ final class ActivationService
     {
         $current = TenantFeatureState::query()->where('tenant_id', $tenant->id)->where('feature_key', $key)->first()->state ?? FeatureState::Inactive;
 
-        // Scheduling a deactivation of a feature that is itself scheduled for activation is allowed; it applies only if
-        // the feature is active by then.
-        if (! $scheduled && $current->rank() <= $target->rank()) {
+        // Also for a scheduled deactivation: one pending schedule per feature and school (code review B1), so a
+        // deactivation can only be scheduled for a feature that is above the target now.
+        if ($current->rank() <= $target->rank()) {
             throw new FeatureChangeRefused('The feature is already '.$current->label().' for this school.');
         }
     }
@@ -449,12 +470,24 @@ final class ActivationService
         dispatch((new ApplyDeactivation($key, $target->value, $reason, $resolutions, $actorId, $impact, $batchId, $carryAll, $fallbackToReadOnly))->forTenant($tenant));
     }
 
+    /**
+     * One pending schedule per feature and school (code review B1): an activation and a deactivation never share the
+     * schedule columns, and nothing scheduled is ever silently replaced or dropped. Cancel the first one to change it.
+     */
+    private function assertNoPendingSchedule(TenantFeatureState $row): void
+    {
+        if ($row->activate_at !== null || $row->deactivate_at !== null) {
+            throw new FeatureChangeRefused('A change is already scheduled for this feature at this school. Cancel it first.');
+        }
+    }
+
     private function schedule(CentralUser $actor, Tenant $tenant, Feature $feature, CarbonImmutable $at, string $reason, ?string $batchId): TenantFeatureStateChange
     {
         $change = $this->locked($tenant, $feature->key, function (TenantFeatureState $row) use ($actor, $tenant, $feature, $at, $reason, $batchId) {
             if ($row->state === FeatureState::Active) {
                 throw new FeatureChangeRefused('The feature is already active for this school.');
             }
+            $this->assertNoPendingSchedule($row);
 
             $from = $row->state;
             $row->activate_at = $at;
@@ -477,21 +510,30 @@ final class ActivationService
             if ($row->state === FeatureState::Active) {
                 throw new FeatureChangeRefused('The feature is already active for this school.');
             }
+            if ($row->deactivate_at !== null) {
+                throw new FeatureChangeRefused('A deactivation is scheduled for this feature at this school. Cancel it first.');
+            }
 
-            $from = $row->state;
-            $row->state = FeatureState::Active;
-            $row->activate_at = null;
-            $row->deactivate_at = null;
-            $row->deactivate_to = null;
-            $row->scheduled_resolutions = null;
-            $row->scheduled_reason = null;
-            $row->scheduled_by = null;
-            $row->changed_by = $actorRef;
-
-            return $this->history($tenant, $feature, TenantFeatureStateChange::CHANGED, $from, FeatureState::Active, $actor, $actorRef, $reason, batchId: $batchId, notify: true);
+            return $this->activateRow($tenant, $feature, $row, $actor, $actorRef, $reason, $batchId);
         });
 
         return $change ?? throw new FeatureChangeRefused('Nothing was changed.');
+    }
+
+    /** Sets a locked row Active and records it (used for immediate and scheduled activation). */
+    private function activateRow(Tenant $tenant, Feature $feature, TenantFeatureState $row, AuditActor $actor, ?string $actorRef, string $reason, ?string $batchId): TenantFeatureStateChange
+    {
+        $from = $row->state;
+        $row->state = FeatureState::Active;
+        $row->activate_at = null;
+        $row->deactivate_at = null;
+        $row->deactivate_to = null;
+        $row->scheduled_resolutions = null;
+        $row->scheduled_reason = null;
+        $row->scheduled_by = null;
+        $row->changed_by = $actorRef;
+
+        return $this->history($tenant, $feature, TenantFeatureStateChange::CHANGED, $from, FeatureState::Active, $actor, $actorRef, $reason, batchId: $batchId, notify: true);
     }
 
     /**
@@ -502,6 +544,7 @@ final class ActivationService
      */
     private function locked(Tenant $tenant, string $key, Closure $change): ?TenantFeatureStateChange
     {
+        $this->pendingNotices = []; // nothing left over from a change that failed (code review N1)
         $result = (new TenantFeatureState)->getConnection()->transaction(function () use ($tenant, $key, $change) {
             TenantFeatureState::query()->firstOrCreate(
                 ['tenant_id' => $tenant->id, 'feature_key' => $key],

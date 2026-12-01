@@ -60,6 +60,7 @@ final class EntitlementService
     public function setPlanFeatures(CentralUser $actor, Plan $plan, array $featureKeys, string $reason): void
     {
         $this->authority->require($actor, PlatformAuthority::PLANS);
+        $this->requireReason($reason);
         $featureKeys = array_values(array_unique($featureKeys));
         foreach ($featureKeys as $key) {
             if ($this->catalog->find($key)?->activation_class !== ActivationClass::Central) {
@@ -83,6 +84,7 @@ final class EntitlementService
     public function setPlanActive(CentralUser $actor, Plan $plan, bool $active, string $reason): void
     {
         $this->authority->require($actor, PlatformAuthority::PLANS);
+        $this->requireReason($reason);
         $before = $plan->is_active;
         $plan->is_active = $active;
         $plan->save();
@@ -94,6 +96,7 @@ final class EntitlementService
     public function assignPlan(CentralUser $actor, Tenant $tenant, ?string $planKey, string $reason): void
     {
         $this->authority->require($actor, PlatformAuthority::PLANS);
+        $this->requireReason($reason);
         if ($planKey !== null && ! Plan::query()->where('key', $planKey)->exists()) {
             throw new FeatureChangeRefused('Unknown plan.');
         }
@@ -110,10 +113,8 @@ final class EntitlementService
     public function override(CentralUser $actor, Tenant $tenant, string $featureKey, OverrideEffect $effect, string $reason, ?CarbonImmutable $endsAt = null): TenantFeatureOverride
     {
         $this->authority->require($actor);
+        $this->requireReason($reason);
         $reason = trim($reason);
-        if (mb_strlen($reason) < 5) {
-            throw new FeatureChangeRefused('Give a reason (at least 5 characters).');
-        }
         if ($this->catalog->find($featureKey)?->activation_class !== ActivationClass::Central) {
             throw new FeatureChangeRefused('Overrides apply only to centrally activated features.');
         }
@@ -140,6 +141,7 @@ final class EntitlementService
     public function revokeOverride(CentralUser $actor, TenantFeatureOverride $override, string $reason): void
     {
         $this->authority->require($actor);
+        $this->requireReason($reason);
         if ($override->revoked_at !== null) {
             throw new FeatureChangeRefused('This override is already revoked.');
         }
@@ -168,5 +170,12 @@ final class EntitlementService
         $this->cache->forgetTenant($tenant->id);
         $this->audit->record('features.'.$event, $override, after: ['feature' => $featureKey, 'effect' => $override->effect->value],
             reason: $reason, domain: AuditDomain::Platform, tenant: new TenantKey($tenant->key), actor: AuditActor::fromUser($actor));
+    }
+
+    private function requireReason(string $reason): void
+    {
+        if (mb_strlen(trim($reason)) < 5) {
+            throw new FeatureChangeRefused('Give a reason (at least 5 characters).');
+        }
     }
 }

@@ -27,6 +27,7 @@ final readonly class ImpactPreview
         public array $activeDependents,
         public int $affectedUsers,
         public CarbonImmutable $computedAt,
+        public string $target = '',
     ) {}
 
     /** @return array<string, mixed> */
@@ -41,6 +42,7 @@ final readonly class ImpactPreview
             'active_dependents' => $this->activeDependents,
             'affected_users' => $this->affectedUsers,
             'computed_at' => $this->computedAt->toIso8601String(),
+            'target' => $this->target,
         ];
     }
 
@@ -50,7 +52,7 @@ final readonly class ImpactPreview
         return new self(
             (string) $data['id'], (string) $data['tenant_id'], (string) $data['feature_key'],
             array_values((array) $data['features']), (array) $data['pending_items'], (array) $data['active_dependents'],
-            (int) $data['affected_users'], CarbonImmutable::parse((string) $data['computed_at']),
+            (int) $data['affected_users'], CarbonImmutable::parse((string) $data['computed_at']), (string) ($data['target'] ?? ''),
         );
     }
 

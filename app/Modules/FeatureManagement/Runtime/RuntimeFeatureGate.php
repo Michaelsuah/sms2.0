@@ -50,12 +50,36 @@ final class RuntimeFeatureGate implements FeatureGate
         }
 
         $feature = $this->catalog->find($featureKey);
-        if ($feature === null || ! FeatureStateResolver::released($feature)) {
+        if ($feature === null) {
             return false;
         }
 
-        return $feature->activation_class === ActivationClass::Platform
-            || ($feature->activation_class === ActivationClass::Central && $feature->domain === 'governance');
+        return ($feature->activation_class === ActivationClass::Platform
+            || ($feature->activation_class === ActivationClass::Central && $feature->domain === 'governance'))
+            && $this->releasedWithRequirements($featureKey, []);
+    }
+
+    /**
+     * Without a school (D8-3): the feature and everything it requires (parent and dependencies, transitively) must be
+     * released (code review S5): District Reporting is not usable while School Reporting is unreleased.
+     *
+     * @param  array<string, true>  $seen
+     */
+    private function releasedWithRequirements(string $key, array $seen): bool
+    {
+        $feature = $this->catalog->find($key);
+        if ($feature === null || isset($seen[$key]) || ! FeatureStateResolver::released($feature)) {
+            return false;
+        }
+
+        $seen[$key] = true;
+        foreach ($this->resolver->requirements($feature) as $required) {
+            if (! $this->releasedWithRequirements($required, $seen)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** The effective state of a feature for a school (also used by the platform screens and job middleware). */
@@ -70,10 +94,11 @@ final class RuntimeFeatureGate implements FeatureGate
 
     public function snapshot(Tenant $tenant): FeatureSnapshot
     {
-        $snapshot = $this->cache->get($tenant->id);
+        $key = $this->cache->key($tenant->id); // before computing (code review S2)
+        $snapshot = $this->cache->get($tenant->id, $key);
         if ($snapshot === null) {
             $snapshot = $this->resolver->snapshot($tenant);
-            $this->cache->put($tenant->id, $snapshot);
+            $this->cache->put($key, $snapshot);
         }
 
         return $snapshot;
@@ -81,14 +106,15 @@ final class RuntimeFeatureGate implements FeatureGate
 
     private function stateForTenantId(string $tenantId, string $featureKey): FeatureState
     {
-        $snapshot = $this->cache->get($tenantId);
+        $key = $this->cache->key($tenantId);
+        $snapshot = $this->cache->get($tenantId, $key);
         if ($snapshot === null) {
             $tenant = Tenant::query()->find($tenantId);
             if ($tenant === null) {
                 return FeatureState::Inactive;
             }
             $snapshot = $this->resolver->snapshot($tenant);
-            $this->cache->put($tenantId, $snapshot);
+            $this->cache->put($key, $snapshot);
         }
 
         return $snapshot->state($featureKey);
