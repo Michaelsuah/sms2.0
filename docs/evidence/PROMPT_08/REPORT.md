@@ -1,6 +1,6 @@
 # Prompt 08 — Central feature catalog and activation framework — Final Report
-Status: Passed with recorded deferrals (notice delivery P08-F1; manual §13 check P08-F8). Recorded as Passed in the register once CI is green.
-Branch/PR/commit: `prompt/08-feature-activation`. Commits bbc7933 (implementation), f235747 (tests), c72ce9e (code review fixes, docs), e7358eb (architecture and security review fixes), e19dc29 (re-verification fixes). PR: see the register row.
+Status: Passed with recorded deferrals (notice delivery P08-F1; manual §13 check P08-F8). CI green on PR #8.
+Branch/PR/commit: `prompt/08-feature-activation`. Commits bbc7933 (implementation), f235747 (tests), c72ce9e (code review fixes, docs), e7358eb (architecture and security review fixes), e19dc29 (re-verification fixes), 1487902 (app image Alpine security refresh: CI's Trivy gate found CVE-2026-124709 in openssl 3.5.9-r1; fixed in 3.5.9-r2). PR #8 (https://github.com/Michaelsuah/sms2.0/pull/8); every CI job passes.
 
 Current state found at start:
 - Prompt 07 was Passed (PR #7, merged as 53ad3a7).
