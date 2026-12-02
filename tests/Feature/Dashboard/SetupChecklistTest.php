@@ -70,9 +70,11 @@ test('a school without stored rows still sees every step (reading never writes)'
 
 test('no step offers a link while its screen does not exist; it says the step opens later', function () {
     Identities::in($this->school, function () {
-        $steps = app(SetupChecklist::class)->stepsFor($this->admin);
-        expect(collect($steps)->pluck('url')->filter()->all())->toBe([])
-            ->and(collect($steps)->every(fn ($s) => $s['availableLater']))->toBeTrue();
+        $steps = collect(app(SetupChecklist::class)->stepsFor($this->admin))->keyBy('key');
+        // Prompt 12 (P09-F1) built the School profile screen; every other step's screen is still to come.
+        expect($steps->filter(fn ($s) => $s['url'] !== null)->keys()->all())->toBe(['school_profile'])
+            ->and($steps['school_profile']['url'])->toEndWith('/school/profile')
+            ->and($steps->except('school_profile')->every(fn ($s) => $s['availableLater'] && $s['url'] === null))->toBeTrue();
     });
 });
 

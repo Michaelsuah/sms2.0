@@ -18,6 +18,10 @@ use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\SchoolUser;
 use App\Modules\Identity\Sessions\AuthSession;
 use App\Modules\Identity\Support\AuthGuard;
+use App\Modules\Registry\Actions\RegistryActor;
+use App\Modules\Registry\Actions\RegistryService;
+use App\Modules\Registry\Models\County;
+use App\Modules\Registry\Models\District;
 use App\Modules\Tenancy\Actions\RegisterTenant;
 use App\Modules\Tenancy\Actions\TenantProvisioner;
 use App\Modules\Tenancy\Models\Tenant;
@@ -55,7 +59,9 @@ final class Identities
         $key = 'id-'.$label.'-'.substr(bin2hex(random_bytes(3)), 0, 5);
         $tenant = app(RegisterTenant::class)($key);
         app(TenantProvisioner::class)->provision($tenant);
-        $tenant->forceFill(['school_code' => strtoupper(substr($label, 0, 2)).random_int(100000, 999999)])->save();
+        // Prompt 12 (P10-F1): tenants.school_code is a foreign key to the school registry, so the fixture registers a real
+        // registry school (generated 8-digit code) in a shared fixture district.
+        $tenant->forceFill(['school_code' => self::registrySchoolCode($label)])->save();
 
         return $tenant->refresh();
     }
@@ -66,6 +72,20 @@ final class Identities
      * @param  Closure(): T  $work
      * @return T
      */
+    /** Registers a school in the fixture district (created on first use) and returns its permanent code. */
+    public static function registrySchoolCode(string $label): string
+    {
+        $actor = RegistryActor::console('test-fixture');
+        $registry = app(RegistryService::class);
+        $district = District::query()->where('name', 'Fixture District')->first();
+        if ($district === null) {
+            $county = County::query()->where('name', 'Fixture County')->first() ?? $registry->registerCounty($actor, 'Fixture County')->record;
+            $district = $registry->registerDistrict($actor, $county->id, 'Fixture District')->record;
+        }
+
+        return $registry->registerSchool($actor, $district->id, 'Fixture '.$label.' '.Str::lower(Str::random(6)))->record->code;
+    }
+
     public static function in(Tenant $tenant, Closure $work): mixed
     {
         return app(TenantDatabaseResolver::class)->run($tenant, ResolutionPurpose::SubscriptionOnly, $work);

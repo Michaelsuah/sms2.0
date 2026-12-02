@@ -115,6 +115,8 @@ final class MatrixRunner
         $samples = [
             'token' => Str::random(48), 'school' => 'ZZ1', 'user' => (string) Str::ulid(), 'action' => 'mfa-reset',
             'scope' => 'central', 'file' => (string) Str::ulid(), 'component' => 'x', 'filename' => 'x.png',
+            // Prompt 12: well-formed values that match no record.
+            'reference' => 'ONB-ZZZZZZZZ', 'kind' => 'school', 'code' => '99999999', 'session' => strtolower((string) Str::ulid()),
         ];
         $uri = '/'.ltrim(preg_replace_callback('/\{(\w+)\??\}/', fn ($m) => $samples[$m[1]] ?? 'x', $route->uri()), '/');
 

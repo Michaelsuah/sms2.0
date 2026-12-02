@@ -110,4 +110,26 @@ return [
     'student.mfa.enrol' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 302, 'student' => 200, 'parent' => 302],
     'student.sessions' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 302, 'student' => 200, 'parent' => 302],
     'student.sessions.others' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 302, 'student' => 302, 'parent' => 302],
+    // Prompt 12: onboarding, platform console, support access, activation links and the school's profile and support log.
+    // No platform template holds the onboarding, provisioning or support permissions (granted individually, §16.1); the
+    // Platform Super Administrator holds audit.view and admins.manage (platform audit and configuration pages).
+    'governance.activate' => ['guest' => 200, 'platform' => 403, 'governance' => 200, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.activate' => ['guest' => 200, 'platform' => 200, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'school.activate' => ['guest' => 200, 'platform' => 403, 'governance' => 403, 'school' => 200, 'student' => 200, 'parent' => 200],
+    'platform.onboarding.index' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.onboarding.create' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.onboarding.show' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.onboarding.edit' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.onboarding.photo' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.console.schools' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.console.school' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.console.lists' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.console.change-requests' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.console.monitoring' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.console.audit' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403, 'platform:platform_super_administrator' => 200],
+    'platform.console.config' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403, 'platform:platform_super_administrator' => 200],
+    'platform.support.index' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.support.view' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'school.profile' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'school:school_administrator' => 200, 'school:principal' => 200, 'student' => 302, 'parent' => 302],
+    'school.support-log' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'school:school_administrator' => 200, 'school:principal' => 200, 'student' => 302, 'parent' => 302],
 ];

@@ -68,6 +68,20 @@ const CENTRAL_TABLES = [
     'export_jobs' => '§19.1 tenant export history (EXP-01)',
     'restore_drills' => '§19.3 restore test results (BAK-02)',
     'issuance_holds' => 'Q-023 safe default: identifier issuance paused after a restore (§8.5, §19.3)',
+    // Prompt 12 onboarding (ADR 0017): §8.5 "AfroLandTech Platform Administration owns this profile; it lives in the
+    // central platform database"; §8.2 provisioning and platform-level audit; §8.4 audited support access.
+    'school_categories' => '§8.5 platform-managed school categories (GEO-04)',
+    'school_levels' => '§8.5 platform-managed school levels (GEO-04)',
+    'onboarding_records' => '§8.5 Figure 6, §15.7 onboarding records and approval (PLT-02)',
+    'school_profiles' => '§8.5 central onboarding profile, source of truth (GEO-04, PLT-03)',
+    'school_profile_levels' => '§8.5 levels a school offers',
+    'school_profile_history' => '§8.5 audited profile corrections (append-only)',
+    'principal_contacts' => '§8.5 Principal contact, dated history, restricted (encrypted)',
+    'provisioning_runs' => '§8.2, §9.3, §9.9 provisioning workflow runs (TEN-09)',
+    'provisioning_steps' => '§9.9 provisioning step log (no school data)',
+    'profile_change_requests' => '§8.5 school change requests applied by AfroLandTech (PLT-03)',
+    'support_sessions' => '§8.4, AUZ-05 time-limited audited support access sessions',
+    'central_account_activations' => '§18.3/§18.5 single-use activation links of central users (D6-5)',
 ];
 
 test('every table created by a central migration is on the central allow-list', function () {

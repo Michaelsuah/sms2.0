@@ -22,9 +22,19 @@ test('every public action of a FeatureGatedComponent checks writability first', 
                 continue;
             }
 
+            // Prompt 12: methods that come from Livewire's own traits (WithFileUploads, WithPagination) are framework
+            // mechanics: they only move a temporary upload or change the page shown. The component action that stores
+            // anything still has to check writability, and every method the module itself writes is still checked.
+            $framework = [];
+            foreach (class_uses_recursive($class) as $trait) {
+                if (str_starts_with($trait, 'Livewire\\')) {
+                    $framework = [...$framework, ...get_class_methods($trait)];
+                }
+            }
+
             foreach ((new ReflectionClass($class))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
                 $name = $method->getName();
-                if ($method->getDeclaringClass()->getName() !== $class || $method->isStatic()
+                if ($method->getDeclaringClass()->getName() !== $class || $method->isStatic() || in_array($name, $framework, true)
                     || preg_match('/^(render|mount|boot|hydrate|dehydrate|updating|updated|rendering|rendered|exception|placeholder$)/', $name) === 1) {
                     continue;
                 }
