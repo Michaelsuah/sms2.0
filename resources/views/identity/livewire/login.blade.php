@@ -10,9 +10,12 @@
 
     @include('identity::partials.form-error')
 
-    {{-- The browser creates a random installation ID once and sends it with the sign-in (§14.6.1). --}}
+    {{-- The browser creates a random installation ID once and sends it with the sign-in (§14.6.1). window.altDevice is
+         inline in <head> (x-alt.device-script), so it never depends on the JavaScript bundle; the values are set at
+         start-up and again just before each submit. --}}
     <form wire:submit="login" novalidate
-          x-data x-init="$wire.installationId = window.altDevice.id(); $wire.deviceMode = window.altDevice.mode(); $wire.appVersion = window.altDevice.appVersion()">
+          x-data="{ device() { if (! window.altDevice) { return; } $wire.installationId = window.altDevice.id(); $wire.deviceMode = window.altDevice.mode(); $wire.appVersion = window.altDevice.appVersion(); } }"
+          x-init="device()" x-on:submit.capture="device()">
         @if ($isSchool)
             @include('identity::partials.field', ['name' => 'schoolCode', 'label' => 'School code', 'hint' => 'Your school gives you this code.', 'autocomplete' => 'organization'])
         @endif

@@ -9,6 +9,8 @@
     <meta name="robots" content="noindex">
     <meta name="alt-app-version" content="{{ config('alt.app_version') }}">
     <title>{{ $title }} — AfroLandTech SMS</title>
+    {{-- Before the bundle: sign-in must never depend on the JavaScript bundle loading (device details, §14.6.1). --}}
+    <x-alt.device-script />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fix — sign-in no longer fails with "Your browser did not send its device details"
+- Cause: the device installation ID (§14.6.1, AUT-04) came only from the Vite JavaScript bundle, so sign-in failed whenever the bundle could not load (page opened as `localhost` while Vite allowed only `127.0.0.1`, the Vite dev server stopped, a stale `public/hot`).
+- `window.altDevice` now comes from one static same-origin file, `public/js/device.js`, loaded by `<x-alt.device-script />` in `<head>` before the bundle (auth and app layouts); the login form reads the details at start-up and again just before submitting; Vite accepts both loopback origins. Server-side device enforcement is unchanged.
+- Tests: `tests/Feature/Identity/DeviceDetailsIndependentOfBundleTest.php`; Playwright test that blocks the whole bundle and still signs in (fails without the fix). Review: `docs/reviews/fix-device-details-security-review.md` (pass).
+
 ### Prompt 11 — Backup, restore, monitoring and KVM 4 provisioning baseline (Phase 0 exit)
 - Backup agent `infra/backup` (ADR 0014) in its own image `docker/backup/Dockerfile` (MySQL 8.4.13 tools, signed `mysqlbinlog` 8.4.8, restic 0.20.0): nightly logical backup of the central database and of every school (one export job and one artefact per school), binlog streaming and 15-minute off-server shipping, file storage nightly with a weekly full run, retention 14/8/12 per database, pre-deployment central backup, encrypted by restic before leaving the host. Local off-server stand-in: `offsite` rest-server on its own network.
 - Least-privilege MySQL accounts `alt_backup`, `alt_restore` (only `alt_restore_*`), `alt_monitor` (`docker/mysql/06-backup-users.sh`, `make backup-accounts`); new local secrets from `make init`.
