@@ -1,7 +1,7 @@
 # Prompt 12 — Central Platform administration, school onboarding and provisioning — Final Report
 
 Status: Passed with recorded deferrals
-Branch/PR/commit: `prompt/12-platform-onboarding`; commits 371624d (code), d124b05 (tests), 7b84a28 (review fixes), f8f1ecd (style); PR: see the register
+Branch/PR/commit: `prompt/12-platform-onboarding`; commits 371624d (code), d124b05 (tests), 7b84a28 (review fixes), f8f1ecd (style); PR #14 (https://github.com/Michaelsuah/sms2.0/pull/14)
 
 Current state found at start: Prompts 05–11 passed and merged; Phase 0 exit signed off. Tenant provisioning, registry codes, role templates, entitlements, setup checklist, per-request support access and the DataTable already existed and were reused, not rewritten. Missing: onboarding records, approval gate, the §9.9 orchestration, the platform console, persisted support sessions, school profile and change requests, activation links, the `tenants.school_code` foreign key. Details: `CURRENT_STATE.md`.
 
