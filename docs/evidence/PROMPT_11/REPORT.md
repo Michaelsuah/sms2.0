@@ -7,7 +7,7 @@
 ## Branch, PR and commits
 
 - Branch: `prompt/11-backup-monitoring`, from `main` at 705ee24 (PR #11 merged).
-- Commits and the PR are recorded in `planning/IMPLEMENTATION_PROMPT_EXECUTION_REGISTER.md`.
+- Commits: db9b1f4 (code), 5d416b3 (tests), b521a0d (docs and evidence). PR #12 (https://github.com/Michaelsuah/sms2.0/pull/12).
 - Tag `phase-0`: to be set on `main` after this PR is merged and approved by AfroLandTech.
 
 ## Current state found at start
