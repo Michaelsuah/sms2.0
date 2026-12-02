@@ -1,0 +1,2 @@
+# TLS certificate expiry probes. Empty locally (no TLS); the KVM 4 provisioning writes host:443 entries (EV-20 domains).
+[]

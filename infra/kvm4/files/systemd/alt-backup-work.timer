@@ -1,0 +1,10 @@
+# Runs queued tenant exports and requested restores (export_jobs, restore_drills) within a minute.
+[Unit]
+Description=SMS 2.0 backup agent work queue
+
+[Timer]
+OnCalendar=*:*:00
+Unit=alt-backup@work.service
+
+[Install]
+WantedBy=timers.target

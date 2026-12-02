@@ -11,6 +11,7 @@ use App\Modules\Identity\Support\AuthGuard;
 use App\Modules\Registry\Assignments\RegistryGeoAssignments;
 use App\Modules\Registry\Console\FlagVacanciesCommand;
 use App\Modules\Registry\Console\ImportCountiesCommand;
+use App\Modules\Registry\Console\ReleaseIssuanceHoldCommand;
 use App\Support\Modules\ModuleServiceProvider;
 use Illuminate\Support\Facades\Route;
 
@@ -44,7 +45,7 @@ final class RegistryServiceProvider extends ModuleServiceProvider
         $menu->register(new MenuItem(AuthGuard::Platform, 'Governance assignments', 'platform.governance.assignments', 'governance.users_manage', icon: 'users'));
 
         if ($this->app->runningInConsole()) {
-            $this->commands([ImportCountiesCommand::class, FlagVacanciesCommand::class]);
+            $this->commands([ImportCountiesCommand::class, FlagVacanciesCommand::class, ReleaseIssuanceHoldCommand::class]);
         }
     }
 }

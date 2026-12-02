@@ -67,12 +67,13 @@ services:
     # log-bin-trust-function-creators: lets the app user create the append-only audit triggers while binary logging
     # is on (ADR 0005). Binlogs are for point-in-time recovery only (§19); there is no replica.
     command: ["--log-bin=mysql-bin", "--binlog-expire-logs-seconds=604800", "--log-bin-trust-function-creators=ON", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
-    secrets: [mysql_root_password, mysql_app_password, mysql_provisioner_password]
+    secrets: [mysql_root_password, mysql_app_password, mysql_provisioner_password, mysql_backup_password, mysql_restore_password, mysql_monitor_password]
     volumes:
       - mysql-data:/var/lib/mysql
       - ./docker/mysql/01-init-tenants.sql:/docker-entrypoint-initdb.d/01-init-tenants.sql:ro
       - ./docker/mysql/02-app-user.sh:/docker-entrypoint-initdb.d/02-app-user.sh:ro
       - ./docker/mysql/05-provisioner-user.sh:/docker-entrypoint-initdb.d/05-provisioner-user.sh:ro
+      - ./docker/mysql/06-backup-users.sh:/docker-entrypoint-initdb.d/06-backup-users.sh:ro
     networks: [backend]
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
@@ -88,6 +89,51 @@ services:
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, timeout: 3s, retries: 10 }
+    restart: unless-stopped
+  backup:
+    # Prompt 11 (ADR 0014): backup agent (data plane). Same MySQL version as the server for mysqldump/mysqlbinlog,
+    # plus restic. Reads every database as alt_backup, restores only into alt_restore_* as alt_restore, and writes
+    # only the central backup_runs / export_jobs / restore_drills records. Production runs the same commands from
+    # systemd timers on the host (infra/kvm4).
+    build:
+      context: .
+      dockerfile: docker/backup/Dockerfile
+      args: { UID: "${UID:-1000}", GID: "${GID:-1000}" }
+    image: sms20-backup:dev
+    read_only: true
+    tmpfs: ["/tmp"]
+    environment: &backup-env
+      ALT_BACKUP_DB_HOST: mysql
+      ALT_BACKUP_CENTRAL_DB: alt_central
+      # Simulated "separate provider" (§19.3): the offsite container below, reached over its own network. In production
+      # the destination is chosen by AfroLandTech (EV-20). restic encrypts before anything leaves this container.
+      RESTIC_REPOSITORY: rest:http://offsite:8000/sms20
+      RESTIC_PASSWORD_FILE: /run/secrets/restic_password
+      ALT_BACKUP_REPOSITORY_LABEL: offsite-local
+      ALT_BACKUP_FILES_DIR: /data/storage-app
+    volumes:
+      - backup-state:/var/lib/alt-backup
+      - metrics-textfile:/var/lib/alt-metrics
+      - ./storage/app:/data/storage-app:ro
+    secrets: [mysql_backup_password, mysql_restore_password, restic_password]
+    networks: [backend, offsite]
+    depends_on:
+      mysql: { condition: service_healthy }
+      offsite: { condition: service_started }
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    restart: unless-stopped
+  offsite:
+    # Local stand-in for the off-server backup provider (Prompt 11 task 3): a restic REST server with its own volume on
+    # its own internal network, which only the backup agent joins. It only ever receives encrypted data. No
+    # authentication locally (unreachable from anything else); production uses the provider's credentials (EV-20).
+    image: restic/rest-server:0.15.0@sha256:5922067eb6f1ed8a632bc56101677ab4968a3b88a28806423e95ebb5eeecdebb
+    command: ["rest-server", "--path", "/data", "--listen", ":8000", "--no-auth"]
+    read_only: true
+    volumes: ["offsite-data:/data"]
+    networks: [offsite]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     restart: unless-stopped
   tiles:
     # School Network Map tile server (§8.8.3), disabled until Prompt 14, which verifies version and licence (EV-12).
@@ -105,13 +151,26 @@ networks:
   frontend: {}
   backend: { internal: true }
   tiles: { internal: true }
+  # Prompt 11: the backup agent and the off-server repository only.
+  offsite: { internal: true }
 
 volumes:
   mysql-data: {}
   redis-data: {}
+  # Prompt 11: agent state (local staging, binlog copies), the simulated off-server repository, and the Prometheus
+  # textfile directory shared by the agent, the scheduler (application metrics) and node-exporter.
+  backup-state: {}
+  offsite-data: {}
+  metrics-textfile: {}
 
 secrets:
   mysql_root_password: { file: ./docker/secrets/mysql_root_password.txt }
   mysql_app_password: { file: ./docker/secrets/mysql_app_password.txt }
   # Prompt 05 (ADR 0008): the provisioning account that creates school databases and their users.
   mysql_provisioner_password: { file: ./docker/secrets/mysql_provisioner_password.txt }
+  # Prompt 11 (ADR 0014, ADR 0015): backup, isolated-restore and monitoring accounts; restic repository key.
+  mysql_backup_password: { file: ./docker/secrets/mysql_backup_password.txt }
+  mysql_restore_password: { file: ./docker/secrets/mysql_restore_password.txt }
+  mysql_monitor_password: { file: ./docker/secrets/mysql_monitor_password.txt }
+  mysql_monitor_cnf: { file: ./docker/secrets/mysql_monitor.cnf }
+  restic_password: { file: ./docker/secrets/restic_password.txt }

@@ -1,0 +1,25 @@
+# /etc/prometheus/alertmanager.yml (Prompt 11, ADR 0015). Recipients and relay chosen by AfroLandTech (EV-20).
+global:
+  smtp_smarthost: ${ALERT_SMTP_SMARTHOST}
+  smtp_from: ${ALERT_SMTP_FROM}
+  smtp_require_tls: true
+route:
+  receiver: platform-operations
+  group_by: [alertname, severity]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers: [alertname = "Watchdog"]
+      receiver: watchdog
+      repeat_interval: 12h
+inhibit_rules:
+  - source_matchers: [alertname = "DiskUsageCritical"]
+    target_matchers: [alertname = "DiskUsageWarning"]
+    equal: [mountpoint]
+receivers:
+  - name: platform-operations
+    email_configs: [{ to: "${ALERT_EMAIL_TO}", send_resolved: true }]
+  # The daily Watchdog e-mail is the dead-man check: if it stops arriving, monitoring itself is broken.
+  - name: watchdog
+    email_configs: [{ to: "${ALERT_EMAIL_TO}" }]

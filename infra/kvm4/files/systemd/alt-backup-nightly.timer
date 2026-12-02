@@ -1,0 +1,11 @@
+# §19.3: nightly full logical backup of the central database and every school, file storage, retention.
+[Unit]
+Description=SMS 2.0 nightly backup
+
+[Timer]
+OnCalendar=*-*-* ${BACKUP_NIGHTLY_AT}:00 UTC
+Persistent=true
+Unit=alt-backup@nightly.service
+
+[Install]
+WantedBy=timers.target

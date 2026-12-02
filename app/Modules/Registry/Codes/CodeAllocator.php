@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Registry\Codes;
 
 use App\Modules\Registry\Models\CodeCounter;
+use App\Support\Issuance\IssuanceGuard;
+use App\Support\Issuance\IssuanceOnHold;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use LogicException;
@@ -26,6 +28,14 @@ final class CodeAllocator
 
         if ($connection->transactionLevel() === 0) {
             throw new LogicException('Codes are allocated only inside a transaction (§8.5 locked transaction).');
+        }
+
+        // Prompt 11, Q-023: after a restore the counters may be behind codes already issued; nothing is issued until an
+        // operator has checked them and released the hold.
+        try {
+            app(IssuanceGuard::class)->assertOpen();
+        } catch (IssuanceOnHold $e) {
+            throw new RegistryRefused($e->getMessage());
         }
 
         $lock = fn () => CodeCounter::query()->where('scope_type', $scopeType)->where('scope_id', $scopeId)->lockForUpdate()->first();

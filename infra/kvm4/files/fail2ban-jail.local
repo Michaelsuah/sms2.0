@@ -1,0 +1,15 @@
+# /etc/fail2ban/jail.d/sms20.local (Prompt 11). SSH and nginx authentication abuse.
+[DEFAULT]
+bantime = 1h
+findtime = 10m
+maxretry = 5
+backend = systemd
+
+[sshd]
+enabled = true
+
+[nginx-limit-req]
+enabled = true
+port = http,https
+logpath = /var/log/nginx/error.log
+backend = auto

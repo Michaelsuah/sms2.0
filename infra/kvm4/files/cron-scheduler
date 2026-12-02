@@ -1,0 +1,2 @@
+# /etc/cron.d/sms20-scheduler (Prompt 11): the Laravel scheduler, every minute, as the application user.
+* * * * * ${APP_USER} cd ${APP_DIR} && /usr/bin/php artisan schedule:run >> /var/log/sms20/scheduler.log 2>&1

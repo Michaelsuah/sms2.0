@@ -1,0 +1,68 @@
+# Prompt 11 (ADR 0015): local monitoring stack, used together with the development stack:
+#   make monitoring-up / make monitoring-down / make monitoring-drill
+# Nothing is published on a host port ("no public dashboards"). To look at the alerts:
+#   make monitoring-alerts
+# The KVM 4 host runs the same configuration files natively, bound to localhost (infra/kvm4).
+x-hardened: &hardened
+  read_only: true
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  restart: unless-stopped
+  networks: [backend, monitoring]
+
+services:
+  prometheus:
+    <<: *hardened
+    image: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=30d", "--web.listen-address=:9090"]
+    volumes:
+      - ./infra/monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/monitoring/prometheus/rules:/etc/prometheus/rules:ro
+      - ./infra/monitoring/prometheus/targets:/etc/prometheus/targets:ro
+      - prometheus-data:/prometheus
+  alertmanager:
+    <<: *hardened
+    image: prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager"]
+    volumes:
+      - ./infra/monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager-data:/alertmanager
+    # Mailpit (the local mail catcher) is on the frontend network.
+    networks: [backend, monitoring, frontend]
+  node-exporter:
+    <<: *hardened
+    image: prom/node-exporter:v1.13.1@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe
+    # The container's own /proc and /sys: CPU, memory and disk I/O figures there are host-wide (not per namespace);
+    # network counters are the container's own. A bind-mounted host /proc fails on Docker Desktop (its /proc/self does not
+    # resolve: panic at start). Local stack only: on the KVM 4 host node-exporter is the native package.
+    command:
+      - --path.rootfs=/rootfs
+      - --collector.textfile.directory=/textfile/backup
+      - --collector.textfile.directory=/textfile/app
+    volumes:
+      # Read-only root for filesystem metrics (no mount propagation: not available on every Docker host).
+      - /:/rootfs:ro
+      - metrics-textfile:/textfile/backup:ro
+      - ./storage/app/monitoring:/textfile/app:ro
+  mysqld-exporter:
+    <<: *hardened
+    image: prom/mysqld-exporter:v0.21.0@sha256:afad0c59a154fea24ca5ea0e6f95f2b0b168601b111266963dc8a347715b5318
+    command: ["--config.my-cnf=/run/secrets/mysql_monitor_cnf"]
+    secrets: [mysql_monitor_cnf]
+  redis-exporter:
+    <<: *hardened
+    image: oliver006/redis_exporter:v1.99.0@sha256:2c0cdc2452096b5af460d870e72fa6ee2ebb971780f443a616885685d2c0ebad
+    environment: { REDIS_ADDR: "redis://redis:6379" }
+  blackbox-exporter:
+    <<: *hardened
+    image: prom/blackbox-exporter:v0.29.1@sha256:ea1c7aa3ef3f307cd03e85f34abb604478ccb90b567fc690da0cd9776da76b13
+    command: ["--config.file=/etc/blackbox/blackbox.yml"]
+    volumes: ["./infra/monitoring/blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro"]
+    networks: [backend, monitoring, frontend]
+
+networks:
+  monitoring: { internal: true }
+
+volumes:
+  prometheus-data: {}
+  alertmanager-data: {}

@@ -1,0 +1,21 @@
+# Prompt 11 (ADR 0014): one backup agent command (nightly, binlog-ship, work, prune ...), started by the timers.
+[Unit]
+Description=SMS 2.0 backup agent: %i
+After=mysql.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=altbackup
+Group=altbackup
+EnvironmentFile=/etc/alt-backup/backup.env
+EnvironmentFile=-/etc/alt-backup/provider.env
+ExecStart=/opt/alt-backup/bin/alt-backup %i
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=${STORAGE_ROOT}/backup-staging /var/lib/node-exporter/textfile/backup
+ReadOnlyPaths=${APP_DIR}/storage/app
+ProtectHome=true
+PrivateTmp=true
+Nice=10
+IOSchedulingClass=idle

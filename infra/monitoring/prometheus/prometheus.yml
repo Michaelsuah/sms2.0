@@ -1,0 +1,47 @@
+# AfroLandTech SMS 2.0 — Prometheus (Prompt 11, ADR 0015; INF-01, INF-02, INF-03, §19.2.4).
+# Same file locally (compose.monitoring.yaml) and on the KVM 4 host (infra/kvm4), where the exporters listen on
+# localhost only. Nothing here is reachable from the internet: there are no public dashboards or endpoints.
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+  external_labels: { platform: sms20 }
+
+rule_files: ["/etc/prometheus/rules/*.yml"]
+
+alerting:
+  alertmanagers:
+    - static_configs: [{ targets: ["alertmanager:9093"] }]
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs: [{ targets: ["localhost:9090"] }]
+  # Host: CPU, RAM, swap, disk use and I/O; plus the textfiles written by the backup agent (backups, per-school
+  # database size) and by the application (queues, failed jobs, response time, error rate).
+  - job_name: node
+    static_configs: [{ targets: ["node-exporter:9100"] }]
+  # MySQL: connections, slow queries, binary log state (account alt_monitor: server status only, no data).
+  - job_name: mysql
+    static_configs: [{ targets: ["mysqld-exporter:9104"] }]
+  - job_name: redis
+    static_configs: [{ targets: ["redis-exporter:9121"] }]
+  # Availability and response time of the application (INF-03, D-37) and certificate expiry. Targets are files so the
+  # host can list its own public names without editing this file.
+  - job_name: blackbox-http
+    metrics_path: /probe
+    params: { module: [http_2xx] }
+    file_sd_configs: [{ files: ["/etc/prometheus/targets/http.yml"] }]
+    relabel_configs: &probe
+      - { source_labels: [__address__], target_label: __param_target }
+      - { source_labels: [__param_target], target_label: instance }
+      - { target_label: __address__, replacement: "blackbox-exporter:9115" }
+  - job_name: blackbox-tls
+    metrics_path: /probe
+    params: { module: [tls_connect] }
+    file_sd_configs: [{ files: ["/etc/prometheus/targets/tls.yml"] }]
+    relabel_configs: *probe
+  # School Network Map tile container (§8.8): targets are added when Prompt 14 enables it.
+  - job_name: blackbox-tiles
+    metrics_path: /probe
+    params: { module: [http_2xx] }
+    file_sd_configs: [{ files: ["/etc/prometheus/targets/tiles.yml"] }]
+    relabel_configs: *probe

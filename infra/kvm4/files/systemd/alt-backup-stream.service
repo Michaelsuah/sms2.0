@@ -1,0 +1,22 @@
+# Prompt 11 (ADR 0014): continuous copy of MySQL binary logs into local staging (shipped every 15 minutes).
+[Unit]
+Description=SMS 2.0 backup agent: binary log stream
+After=mysql.service network-online.target
+Wants=network-online.target
+
+[Service]
+User=altbackup
+Group=altbackup
+EnvironmentFile=/etc/alt-backup/backup.env
+EnvironmentFile=-/etc/alt-backup/provider.env
+ExecStart=/opt/alt-backup/bin/alt-backup binlog-stream
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=${STORAGE_ROOT}/backup-staging /var/lib/node-exporter/textfile/backup
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
