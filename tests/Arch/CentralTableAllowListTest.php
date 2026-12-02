@@ -53,6 +53,15 @@ const CENTRAL_TABLES = [
     'tenant_feature_states' => '§8.7.4 D-66 per-school activation states',
     'tenant_feature_state_history' => '§8.7.2 activation history (append-only)',
     'feature_change_requests' => '§8.4.1 school requests for feature changes (no personal data; requester ID only)',
+    // Prompt 10 registries (ADR 0013): §8.5 "lives in the central platform database"; §8.6.4 assignment records.
+    'countries' => '§8.8.5 country reference of the geographic registry (GEO-06)',
+    'counties' => '§8.5 education county registry (GEO-01)',
+    'districts' => '§8.5 education district registry (GEO-01)',
+    'schools' => '§8.5 school registry and permanent school codes (GEO-01)',
+    'code_counters' => '§8.5 per-parent code sequences in locked transactions',
+    'school_district_assignments' => 'D-39 dated current administrative district (GEO-03)',
+    'governance_assignments' => '§8.6.4 governance assignment records (GOV-01)',
+    'governance_assignment_history' => '§8.6.4 assignment history (append-only)',
 ];
 
 test('every table created by a central migration is on the central allow-list', function () {

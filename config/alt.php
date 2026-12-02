@@ -7,6 +7,7 @@ use App\Modules\Dashboard\DashboardServiceProvider;
 use App\Modules\Dashboard\Setup\SetupChecklistSeeder;
 use App\Modules\FeatureManagement\FeatureManagementServiceProvider;
 use App\Modules\Identity\IdentityServiceProvider;
+use App\Modules\Registry\RegistryServiceProvider;
 use App\Modules\Tenancy\TenancyServiceProvider;
 
 /*
@@ -27,8 +28,19 @@ return [
         TenancyServiceProvider::class,
         IdentityServiceProvider::class,
         AuthorizationServiceProvider::class,
+        RegistryServiceProvider::class,
         FeatureManagementServiceProvider::class,
         DashboardServiceProvider::class,
+    ],
+
+    // Prompt 10 (§8.5, D-52, Q-022 safe default): near-limit warning thresholds of the code sequences. The limits
+    // themselves (99 counties, 99 districts per county, 999 schools per district) are fixed in CodeLimits.
+    'registry' => [
+        'warn_at' => [
+            'platform' => (int) env('ALT_REGISTRY_WARN_COUNTIES', 90),
+            'county' => (int) env('ALT_REGISTRY_WARN_DISTRICTS', 90),
+            'district' => (int) env('ALT_REGISTRY_WARN_SCHOOLS', 900),
+        ],
     ],
 
     'tenancy' => [

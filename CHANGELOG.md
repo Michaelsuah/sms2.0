@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Prompt 10 — County, district and school registries, permanent codes and governance assignments
+- Registry module `app/Modules/Registry` (ADR 0013): central tables `countries` (Liberia seeded as the country reference), `counties`, `districts`, `schools`, `code_counters`, `school_district_assignments`, `governance_assignments`, `governance_assignment_history`, with CHECK constraints on code format, sequence and limits.
+- Codes generated per §8.5 (2 / 5 / 8 digits, strings, leading zeros kept) from per-parent counters locked with `SELECT … FOR UPDATE`; never typed, never changed, never reused; deactivated records keep their codes. 99-district hard limit per county (D-52), 99 counties and 999 schools per district refused, with near-limit warnings (configurable thresholds, Q-022). Concurrency test: 50 parallel processes → 50 unique sequential codes (schools and districts).
+- Redistricting by dated assignment with full history (D-39); `CurrentDistrict::currentDistrictOn()` / `asOf()`; renames change only the name; merges and splits by new districts and reassignment.
+- Governance assignments (§8.6.4): dates, reason, assigning user; acting scope with a mandatory end date, given to the next-level officer; Ministry assignments require the authorization reference (D-70); history; vacancy detection on the screen and `registries:flag-vacancies` (daily). `RegistryGeoAssignments` feeds `GeoScope` and replaces Prompt 07's `NoGeoAssignments` stub; scope changes apply immediately. First real governance repository `ScopedSchools` (scope by the as-of-date district).
+- `registries:import-counties` (file order, `expected_code` check, `--dry-run`) and `database/seeders/data/counties.example.csv` (EV-05 warning; refused outside local/testing). No county list is seeded.
+- `StudentIdPrefix::fromSchoolCode()` (06001001 → 06-01-0001) for Prompt 16.
+- Platform screens under `/platform/registry` (counties, districts, schools, history) and `/platform/governance/assignments`, labelled "AfroLandTech-maintained registry" (EV-05). Feature catalog version 3: `platform.geography` and `governance.assignments` in Pilot.
+- Tests: Prompt 10 acceptance suite (AC1–AC5), unit, feature and isolation tests; permission matrix +8 routes.
+- **Existing dev database:** run `make migrate` and `make artisan cmd="features:sync"`, then set Global Registries & Codes and Governance Assignments to Pilot on the catalog screen.
+- Docs: ADR 0013, `docs/modules/registries.md`, `docs/decisions/2026-12-01-prompt-10-decisions.md`, open questions Q-115–Q-118.
+
 ### Prompt 09 — AfroLandTech design system, component library and dashboard layouts
 - Design tokens in `resources/css/app.css` (Tailwind v4 `@theme`): provisional brand palette (Q-113), status colour triples, 44px touch size, system fonts, a single visible focus style, reduced motion, print rules; AA contrast checked by a unit test (`docs/design/tokens.md`).
 - `x-alt.*` component library (`resources/views/components/alt/`, ADR 0012): app/auth/public/print layouts, responsive sidebar, topbar, domain switcher, breadcrumbs, page header, card, stat card, badge (text + icon), alert, empty state, skeleton, tabs, dropdown, modal and drawer (focus trap and restore), stepper, timeline, pagination, form fields (searchable select, date, money as text, file with limits, choice groups), Lucide icon component (vendored SVGs, `make icons`), SweetAlert2 confirmation (lazy-loaded; the server authorizes again), and AfroLandTech's own Toastr-style toasts (D9-2: toastr needs jQuery). Flux UI not used (licence "proprietary", Q-114).

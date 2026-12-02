@@ -7,9 +7,7 @@ namespace App\Modules\Authorization;
 use App\Modules\Authorization\Access\Permissions;
 use App\Modules\Authorization\Console\CatalogDocumentCommand;
 use App\Modules\Authorization\Console\SyncCatalogCommand;
-use App\Modules\Authorization\Geo\GeoAssignmentSource;
 use App\Modules\Authorization\Geo\GeoScope;
-use App\Modules\Authorization\Geo\NoGeoAssignments;
 use App\Modules\Authorization\Http\Middleware\EnsureDomain;
 use App\Modules\Authorization\Http\Middleware\RequirePermission;
 use App\Modules\Authorization\Menus\DomainMenu;
@@ -50,8 +48,8 @@ final class AuthorizationServiceProvider extends ModuleServiceProvider
         $this->app->singleton(DomainMenu::class);
 
         // Fail-closed defaults until the owning prompts bind the real sources (tracked in the register).
-        // FeatureGate is bound by the Feature Management module (Prompt 08, RuntimeFeatureGate).
-        $this->app->bindIf(GeoAssignmentSource::class, NoGeoAssignments::class);    // Prompt 10
+        // FeatureGate is bound by the Feature Management module (Prompt 08, RuntimeFeatureGate) and GeoAssignmentSource
+        // by the Registry module (Prompt 10, RegistryGeoAssignments).
         $this->app->bindIf(GuardianLinks::class, NoGuardianLinks::class);           // Prompt 16
     }
 

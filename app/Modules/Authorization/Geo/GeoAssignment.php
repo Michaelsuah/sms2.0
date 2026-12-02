@@ -8,8 +8,8 @@ use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 
 /**
- * One governance assignment (§8.6.4): level, the registry reference it covers (school tenant id, district code or
- * county code; none for national), effective dates, and whether it is temporary ACTING scope. Acting scope has a
+ * One governance assignment (§8.6.4): level, the registry reference it covers (8-digit school code, 5-digit district
+ * code or 2-digit county code, Prompt 10; none for national), effective dates, and whether it is temporary ACTING scope. Acting scope has a
  * mandatory end date (§8.6.4, §16.4): constructing one without it fails.
  */
 final readonly class GeoAssignment

@@ -9,6 +9,7 @@ declare(strict_types=1);
 | Roles are every baseline template of every domain (tests/Authorization/Support/MatrixRunner::roles(), currently
 | 31) plus "guest": 32 roles × 61 routes = 1,952 cells at the end of Prompt 07. Statuses are looked up most specific first: "<bucket>:<role key>", then "<bucket>", then "*".
 | Buckets are the guard a role signs in with: platform, governance, school (staff), student, parent.
+| Prompt 10: registry and governance-assignment routes (see the entries).
 | Prompt 08: feature-management routes. No platform template holds features.activate or plans.manage (granted
 | individually, §16.1), so every platform role gets 403; the school page needs features.request (School Administrator and
 | Principal templates). The real feature catalog is seeded for every cell (Feature Management is released: pilot).
@@ -69,6 +70,16 @@ return [
     'platform.features.plans' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
     'platform.features.school' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
     'platform.features.schools' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    // Prompt 10: registry routes need registry.manage, which no platform template holds (granted individually, §16.1);
+    // the assignment screen needs governance.users_manage, held by the Platform Super Administrator template.
+    'platform.governance.assignments' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403, 'platform:platform_super_administrator' => 200],
+    'platform.registry.counties' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.registry.county' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.registry.districts' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.registry.district' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.registry.history' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.registry.school' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.registry.schools' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
     'platform.home' => ['guest' => 302, 'platform' => 200, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
     'platform.identity.administer' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403, 'platform:platform_super_administrator' => 404],
     'platform.login' => ['guest' => 200, 'platform' => 200, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
