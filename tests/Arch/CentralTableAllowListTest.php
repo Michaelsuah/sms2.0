@@ -62,6 +62,12 @@ const CENTRAL_TABLES = [
     'school_district_assignments' => 'D-39 dated current administrative district (GEO-03)',
     'governance_assignments' => '§8.6.4 governance assignment records (GOV-01)',
     'governance_assignment_history' => '§8.6.4 assignment history (append-only)',
+    // Prompt 11 backup and recovery (ADR 0014): platform responsibility (§19, §8.2); §19.1 "export history ... kept in
+    // the central platform database (Section 9.2)"; §19.3 "results recorded". No school data, no credential.
+    'backup_runs' => '§19, §19.3 platform backup runs (BAK-01)',
+    'export_jobs' => '§19.1 tenant export history (EXP-01)',
+    'restore_drills' => '§19.3 restore test results (BAK-02)',
+    'issuance_holds' => 'Q-023 safe default: identifier issuance paused after a restore (§8.5, §19.3)',
 ];
 
 test('every table created by a central migration is on the central allow-list', function () {
