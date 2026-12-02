@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Prompt 12 — Central Platform administration, school onboarding and provisioning
+- Modules `app/Modules/Onboarding` and `app/Modules/PlatformAdmin` (ADR 0017). Central tables `school_categories`, `school_levels`, `onboarding_records`, `school_profiles`, `school_profile_levels`, `school_profile_history`, `principal_contacts`, `provisioning_runs`, `provisioning_steps`, `profile_change_requests`, `support_sessions`, `central_account_activations`; tenant tables `school_settings`, `document_number_patterns`, `student_id_sequences`, `account_activations`; `activation_required` on central and school users; `tenants.school_code` → `schools.code` foreign key (P10-F1).
+- Onboarding workflow Draft → Submitted → Approved → Provisioning → Provisioned / Rejected. Applications only create drafts (AC1). The approver is never the preparer or submitter (D12-1). Duplicate-name warning (Q-026).
+- `ProvisionSchool`: 12 idempotent, resumable steps on the queue, with a step log in the UI; every §9.9 artefact; academic structure (Prompt 15) and the initial SMS allocation (Prompt 18) recorded as pending hooks; grading rules never created; refuses to adopt an existing database.
+- First School Administrator invited by email with a single-use activation link; D6-5 closed: invited and factor-reset privileged accounts can set up two-step login only in the browser session that opened their link (P06-F6, P06-F11, P06-F17). `onboarding:reinvite` for expired invitations.
+- Platform console: schools with search and county/district/category/level/status filters and county/district totals (placeholders name the prompt for missing figures); school page with lifecycle, database status, features, profile, change requests, audit and support log; categories and levels; change requests; monitoring with backups and restores (P11-F8); platform audit; read-only configuration. New lists use the DataTable (P09-F2).
+- Support sessions persisted (AUZ-05, P05-F2): reason, 1–120 minutes, read-only, owner-only, audited in both logs, closed on time (`support:close-expired`); the school sees them at `school/support-access` (P07-F2).
+- School side: read-only profile, change requests (applied by AfroLandTech, dated Principal history), "This profile is correct" completes the setup step. `TransferDirectory` (name, code, county, district only).
+- Permission catalog v3: `onboarding.manage`, `onboarding.approve`, `onboarding.contacts_view` (D12-2). Feature catalog v4: Tenant & School Management released as pilot. Menus accept "any of" permissions.
+- Test fixtures register real registry schools; the E2E school code is `01001001`. The browser test stack adds Mailpit and the queue worker.
+- Docs: ADR 0017, `docs/modules/onboarding.md`, runbook `docs/runbooks/onboard-a-school.md`, guide `docs/guides/platform-admin-onboarding.md`, decisions `docs/decisions/2026-12-02-prompt-12-decisions.md`, open questions Q-123–Q-126.
+
 ### Fix — sign-in no longer fails with "Your browser did not send its device details"
 - Cause: the device installation ID (§14.6.1, AUT-04) came only from the Vite JavaScript bundle, so sign-in failed whenever the bundle could not load (page opened as `localhost` while Vite allowed only `127.0.0.1`, the Vite dev server stopped, a stale `public/hot`).
 - `window.altDevice` now comes from one static same-origin file, `public/js/device.js`, loaded by `<x-alt.device-script />` in `<head>` before the bundle (auth and app layouts); the login form reads the details at start-up and again just before submitting; Vite accepts both loopback origins. Server-side device enforcement is unchanged.
