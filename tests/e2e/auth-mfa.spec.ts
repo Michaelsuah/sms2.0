@@ -53,6 +53,22 @@ test('platform staff: sign in, refused until MFA, enrol with an authenticator, t
     expect(stored['alt.installation_id']).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
 });
 
+// Regression: "Your browser did not send its device details" whenever the JavaScript bundle could not load. With the
+// whole bundle blocked, the inline device script still sends the installation ID and the sign-in goes through.
+test('sign-in still sends the device details when the JavaScript bundle cannot load', async ({ page }, testInfo) => {
+    const email = `platform.${testInfo.project.name}.r${testInfo.retry}@e2e.test`;
+    await page.route(/\/build\/assets\/.*\.js$/, (route) => route.abort());
+
+    await page.goto('/platform/login');
+    await ready(page);
+    await page.getByLabel('Email address').fill(email);
+    await page.getByLabel('Password').fill(PASSWORD);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+
+    await expect(page.getByText('did not send its device details')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/platform\/mfa\//);
+});
+
 test('school administrator: sign in with the school code and enrol two-step login', async ({ page }, testInfo) => {
     await page.goto('/school/login');
     await ready(page);
