@@ -68,11 +68,19 @@ test('findings cannot be silenced outside .trivyignore (no inline or side-channe
         ->and(repoFile('.npmrc'))->toBe("ignore-scripts=true\naudit=true\n");
 });
 
-test('the Gitleaks configuration uses every default rule and has no allowlist', function () {
-    expect(repoFile('.gitleaks.toml'))
-        ->toContain("[extend]\nuseDefault = true")
-        ->not->toMatch('/^\s*\[\[?allowlists?\]?\]/m')
-        ->not->toMatch('/^\s*disabledRules/m');
+test('the Gitleaks configuration uses every default rule and only the one frozen, exact allowlist', function () {
+    $config = repoFile('.gitleaks.toml');
+
+    // Frozen (see the procedure at the top of .gitleaks.toml): one false positive already in main's history, commit
+    // 5d416b3 (Prompt 11 test placeholder, base64 of {"iv":"not-ours"}). Exact value AND exact file, nothing wider.
+    expect($config)->toContain("[extend]\nuseDefault = true")
+        ->not->toMatch('/^\s*disabledRules/m')
+        ->not->toMatch('/^\s*\[allowlist\]/m')
+        ->and(preg_match_all('/^\s*\[\[allowlists\]\]/m', $config))->toBe(1)
+        ->and($config)->toContain("condition = \"AND\"\nregexTarget = \"secret\"\nregexes = ['''^eyJpdiI6Im5vdC1vdXJzIn0=$''']\npaths = ['''^tests/Acceptance/Prompt11/Ac2RestoreVerificationTest\\.php$''']")
+        ->and(substr_count($config, 'regexes = '))->toBe(1)
+        ->and(substr_count($config, 'paths = '))->toBe(1)
+        ->and(substr_count($config, 'stopwords'))->toBe(0);
 });
 
 test('every Trivy exception has a reason, an acceptance and an expiry at most 90 days ahead', function () {

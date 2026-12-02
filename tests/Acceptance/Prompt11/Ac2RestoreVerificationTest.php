@@ -108,7 +108,7 @@ test('another school changed by the restore fails the drill', function () {
 test('encrypted fields that do not decrypt with the current key fail the drill (key management, SEC-02)', function () {
     config(['database.connections.restore_verification.database' => $this->db]);
     DB::purge('restore_verification');
-    DB::connection('restore_verification')->table('mfa_factors')->update(['totp_secret' => 'eyJpdiI6Im5vdC1vdXJzIn0=']);
+    DB::connection('restore_verification')->table('mfa_factors')->update(['totp_secret' => base64_encode('{"iv":"not-ours"}')]);
     $sums = app(RestoreVerifier::class)->checksums(DB::connection('restore_verification'), $this->db);
     DB::purge('restore_verification');
     $this->drill->forceFill(['checksums' => $sums])->save();
