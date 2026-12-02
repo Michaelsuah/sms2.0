@@ -14,8 +14,8 @@ A prompt may be marked `Passed` only when every acceptance criterion has evidenc
 | 06 | Authentication, mandatory MFA, sessions and device registration | Passed | 2026-11-27 | 2026-11-27 | prompt/06-authentication-mfa (code 8aa2d94), PR #6 (https://github.com/Michaelsuah/sms2.0/pull/6), awaiting CI and AfroLandTech approval | docs/evidence/PROMPT_06/REPORT.md | AC1–AC6 pass; isolation 68/68; E2E 17/17. Partial requirements: AUT-02 SMS delivery gated by EV-10 (fake gateway, SMS hidden outside local/testing); AUT-04 console in Prompt 30. Decisions D6-1–D6-5 answered in session; follow-ups P06-F1–F17 (docs/decisions/2026-11-27-prompt-06-decisions.md). Manual authenticator-app check (§13) for a person |
 | 07 | Four authorization domains, permission catalogs, assignment and geographic scope | Passed | 2026-11-27 | 2026-12-01 | prompt/07-authorization-domains (code d9a154a), PR #7 (https://github.com/Michaelsuah/sms2.0/pull/7), awaiting CI and AfroLandTech approval | docs/evidence/PROMPT_07/REPORT.md | AC1–AC6 pass; matrix 32 roles × 61 routes = 1,952 cells; isolation 72/72; E2E 17/17. Partial requirements with named owners: AUZ-03 (16/15/17), AUZ-04 (10/14/34), AUZ-05 (12), SEC-06 (D-60 wiring in 13–34). Fail-closed stubs wired in 08/10/16. Questions Q-100–Q-104 (Q-104 needs a decision); Q-075/Q-077 safe defaults applied. Follow-ups P07-F1–F10. Manual §13 check for a person |
 | 08 | Central feature catalog and activation framework | Passed with recorded deferrals | 2026-12-01 | 2026-12-01 | prompt/08-feature-activation (code e19dc29), PR #8 (https://github.com/Michaelsuah/sms2.0/pull/8), merged to main 2026-12-01 (dfcda52); CI green (9/9 checks) | docs/evidence/PROMPT_08/REPORT.md | AC1–AC5 pass; 81 catalog entries (B 13, C 50, P 18); Pest 754, isolation 80/80, E2E 17/17; reviews: architecture, code and security approved after re-verification. Recorded deferrals: notice delivery (P08-F1, Prompt 18), manual §13 check (P08-F8). Questions Q-105–Q-111. Follow-ups P08-F1–F8 |
-| 09 | AfroLandTech design system, component library and dashboard layouts | Passed with recorded deferrals | 2026-12-01 | 2026-12-01 | prompt/09-design-system-ui (code 89b14db), PR #10 (https://github.com/Michaelsuah/sms2.0/pull/10), awaiting CI and AfroLandTech approval | docs/evidence/PROMPT_09/REPORT.md | AC1–AC6 pass; Pest 912, isolation 85/85, E2E 51/51, scans clean; reviews (code, security) resolved. Decisions D9-1 (Dashboard pilot, P08 AC1 amended), D9-2 (own Toastr-style toast). Questions Q-112–Q-114. Follow-ups P09-F1–F7 (placeholders replaced by owning prompts; CSP header in 38). Manual §13 phone check for a person (P09-F6) |
-| 10 | County/district/school registries, permanent codes and governance assignments | Not started | | | | docs/evidence/PROMPT_10/ | |
+| 09 | AfroLandTech design system, component library and dashboard layouts | Passed with recorded deferrals | 2026-12-01 | 2026-12-01 | prompt/09-design-system-ui (code 89b14db), PR #10 (https://github.com/Michaelsuah/sms2.0/pull/10), merged to main 2026-12-01 (7112a82) | docs/evidence/PROMPT_09/REPORT.md | AC1–AC6 pass; Pest 912, isolation 85/85, E2E 51/51, scans clean; reviews (code, security) resolved. Decisions D9-1 (Dashboard pilot, P08 AC1 amended), D9-2 (own Toastr-style toast). Questions Q-112–Q-114. Follow-ups P09-F1–F7 (placeholders replaced by owning prompts; CSP header in 38). Manual §13 phone check for a person (P09-F6) |
+| 10 | County/district/school registries, permanent codes and governance assignments | Passed with recorded deferrals | 2026-12-01 | 2026-12-02 | prompt/10-geographic-registries (code 53aa5e8, tests 19c8b83), PR pending, awaiting CI and AfroLandTech approval | docs/evidence/PROMPT_10/REPORT.md | AC1–AC5 pass; Pest 989, isolation 91, E2E 51/51, scans clean; concurrency 50/50 unique (schools, districts); reviews (code, security) approve with changes, all resolved. Gated-EV: EV-05 (official county order/lists; interim: import in AfroLandTech's order, "AfroLandTech-maintained" label), EV-06/D-70 (reference required now; gating in 34). Questions Q-115–Q-119. Follow-ups P10-F1–F11. Manual §13 check for a person (P10-F9) |
 | 11 | Backup, restore, monitoring and KVM 4 provisioning baseline (Phase 0 exit) | Not started | | | | docs/evidence/PROMPT_11/ | |
 | 12 | Central Platform administration, school onboarding and provisioning | Not started | | | | docs/evidence/PROMPT_12/ | |
 | 13 | Tenant lifecycle, offboarding, retention, deletion approval and tenant DB export | Not started | | | | docs/evidence/PROMPT_13/ | |
@@ -78,7 +78,7 @@ These are deliberate fail-closed defaults, not finished features. Each is replac
 | Stub | Behaviour now | Wired in |
 |---|---|---|
 | ~~`FailClosedFeatureGate`~~ (`ModulePolicy::featureAllows`) | **Replaced in Prompt 08** by `RuntimeFeatureGate` (ADR 0011); the stub and its test allow-list are removed | 08 ✔ |
-| `NoGeoAssignments` (`GeoScope::for`) | No governance assignment → every governance query returns nothing | 10 |
+| ~~`NoGeoAssignments`~~ (`GeoScope::for`) | **Replaced in Prompt 10** by `RegistryGeoAssignments` (ADR 0013): scope comes from the central governance assignment records; the stub is removed | 10 ✔ |
 | `NoGuardianLinks` (parent "own linked students" scope) | Links nobody → parents see no student record | 16 |
 | Assignment class/subject/year references | Opaque strings, no foreign keys | 15/17 |
 
@@ -109,3 +109,19 @@ These are deliberate fail-closed defaults, not finished features. Each is replac
 | P08-F6 | Restyle the feature screens with the component library; add them to the Playwright + axe suite; compute the resolver context once per render (code N5) | 09 |
 | P08-F7 | Governance requests that concern a specific school evaluate that school's state (D8-3) | 34 |
 | P08-F8 | Manual §13 check (demo1/demo2) by a person: `docs/evidence/PROMPT_08/MANUAL_CHECK.md` | AfroLandTech |
+
+## Prompt 10 follow-ups (docs/decisions/2026-12-01-prompt-10-decisions.md)
+
+| ID | Follow-up | Prompt |
+|---|---|---|
+| P10-F1 | Onboarding creates the school record and the tenant together; `tenants.school_code` → `schools.code` foreign key; onboarding profile (category, levels, location, enrolment estimate, Principal history, photos) | 12 |
+| P10-F2 | Deliver code-limit warnings and vacancy flags to people through the Notification Engine | 18 |
+| P10-F3 | D-70 in full: Ministry dashboards on demonstration data until the authorization exists (EV-06) | 34 |
+| P10-F4 | Governance repositories map district/county to `CurrentDistrict::asOf()` (D-39); build scope from user + date like `ScopedSchools` | 14, 34 |
+| P10-F5 | Student ID generator uses `StudentIdPrefix::fromSchoolCode()` with the code at issue time | 16 |
+| P10-F6 | Platform search by category, level, tenant and subscription status; GEO-05 aggregates | 12, 37 |
+| P10-F7 | Counters after a restore never move behind issued codes (Q-023) | 11 |
+| P10-F8 | Show the Principal's governance assignment with the school-side governance identity link | 12 |
+| P10-F9 | Manual §13 check by a person (`docs/evidence/PROMPT_10/MANUAL_CHECK.md`) | AfroLandTech |
+| P10-F10 | Database triggers refusing any change to registry codes, sequences and parents | 38 |
+| P10-F11 | Make `tests/Arch/ViewsAndComponentsTest.php` independent of test order | 41 |
