@@ -12,7 +12,7 @@
   - 53aa5e8: implementation and review fixes.
   - 19c8b83: tests.
   - A docs and evidence commit.
-- PR: see the register row.
+- PR: #11 (https://github.com/Michaelsuah/sms2.0/pull/11).
 
 ## Current state found at start
 
