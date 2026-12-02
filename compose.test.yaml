@@ -26,6 +26,7 @@ services:
       - ./docker/mysql/03-test-grants.sql:/docker-entrypoint-initdb.d/03-test-grants.sql:ro
       - ./docker/mysql/04-test-tenant-dbs.sql:/docker-entrypoint-initdb.d/04-test-tenant-dbs.sql:ro
       - ./docker/mysql/05-provisioner-user.sh:/docker-entrypoint-initdb.d/05-provisioner-user.sh:ro
+      - ./docker/mysql/06-backup-users.sh:/docker-entrypoint-initdb.d/06-backup-users.sh:ro
     # Prompt 05 TEN-10: a second host name for the same server, so a test can move a school's database to another
     # host in the registry and prove the resolver follows the registry, not a fixed host.
     networks: { backend: { aliases: [mysql-alt] } }
@@ -33,6 +34,22 @@ services:
     command: ["redis-server", "--save", "", "--appendonly", "no"]
     volumes: !reset []
     tmpfs: ["/data:uid=999,gid=1000"]
+  # Prompt 11: the backup agent against the test central database, with ephemeral state and repository. No background
+  # schedule and no streamer: the backup tests (tests/backup) and the restore drill drive every step themselves.
+  backup:
+    environment:
+      ALT_BACKUP_CENTRAL_DB: alt_central_testing
+      ALT_BACKUP_SCHEDULE_ENABLED: "false"
+      ALT_BACKUP_BINLOG_STREAM: "false"
+    volumes: !override
+      - ./storage/app:/data/storage-app:ro
+    tmpfs:
+      - "/tmp"
+      - "/var/lib/alt-backup:uid=${UID:-1000},gid=${GID:-1000},mode=0700"
+      - "/var/lib/alt-metrics:uid=${UID:-1000},gid=${GID:-1000},mode=0755"
+  offsite:
+    volumes: !reset []
+    tmpfs: ["/data"]
   playwright:
     # Must match @playwright/test in package.json exactly (tests/Unit/Engineering/QualityGateConfigurationTest.php).
     image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
@@ -59,3 +76,5 @@ services:
 volumes:
   mysql-data: !reset null
   redis-data: !reset null
+  backup-state: !reset null
+  offsite-data: !reset null

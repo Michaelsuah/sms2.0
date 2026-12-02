@@ -1,0 +1,192 @@
+# AfroLandTech SMS 2.0 alert rules (Prompt 11, ADR 0015; INF-01, INF-02, INF-03, BAK-01, BAK-02; §19.2.4, §19.2.5,
+# §19.3, §24.1). Every alert has a unit test (tests/monitoring/alert_cases.py, run with promtool test rules).
+# Summaries are static text: the value and the labels are shown with every alert.
+#
+# Thresholds marked "doc" come from the architecture or Prompt 11 (§19.2.3 disk 70/85 %, §19.2.5 CPU 70 % / RAM 80 % /
+# notification wait 5 min, backup failure, certificate < 14 days). Thresholds marked "rec" are implementation
+# recommendations (ADR 0015), to be refined from measurements; none of them is a capacity claim.
+groups:
+  - name: recording
+    rules:
+      - record: alt:cpu_utilisation:ratio
+        expr: 1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m]))
+      - record: alt:memory_utilisation:ratio
+        expr: 1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes
+      # Peak school hours: weekdays 08:00-16:00 Africa/Monrovia (= UTC). rec: Q-120 asks AfroLandTech to confirm.
+      - record: alt:school_hours
+        expr: vector(1) and on() (hour() >= 8 and hour() < 16) and on() (day_of_week() >= 1 and day_of_week() <= 5)
+      - record: alt:cpu_utilisation_school_hours:ratio
+        expr: alt:cpu_utilisation:ratio and on() alt:school_hours
+      - record: alt:memory_utilisation_school_hours:ratio
+        expr: alt:memory_utilisation:ratio and on() alt:school_hours
+
+  - name: host
+    rules:
+      - alert: DiskUsageWarning   # doc §19.2.3
+        expr: (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"}) > 0.70
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "Disk use above 70%", runbook: docs/runbooks/monitoring-alerts.md#disk }
+      - alert: DiskUsageCritical   # doc §19.2.3
+        expr: (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"}) > 0.85
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "Disk use above 85%", runbook: docs/runbooks/monitoring-alerts.md#disk }
+      - alert: CpuHighSustained   # doc §19.2.5 (70 %), "sustained" = 30 minutes (rec)
+        expr: alt:cpu_utilisation:ratio > 0.70
+        for: 30m
+        labels: { severity: warning }
+        annotations: { summary: "CPU above 70% for 30 minutes", runbook: docs/runbooks/monitoring-alerts.md#cpu-ram }
+      - alert: MemoryHighSustained   # doc §19.2.5 (80 %)
+        expr: alt:memory_utilisation:ratio > 0.80
+        for: 30m
+        labels: { severity: warning }
+        annotations: { summary: "RAM above 80% for 30 minutes", runbook: docs/runbooks/monitoring-alerts.md#cpu-ram }
+      - alert: SeparationTriggerCpuOrRam   # doc §19.2.5: sustained at peak school hours for a week
+        expr: avg_over_time(alt:cpu_utilisation_school_hours:ratio[7d]) > 0.70 or avg_over_time(alt:memory_utilisation_school_hours:ratio[7d]) > 0.80
+        for: 1h
+        labels: { severity: warning, capacity: separation-trigger }
+        annotations: { summary: "§19.2.5 trigger: CPU > 70% or RAM > 80% at school hours over the last week. Profile, then upgrade or move queue workers.", runbook: docs/runbooks/monitoring-alerts.md#separation-triggers }
+      - alert: SwapInUse   # rec: more than half of swap used means memory pressure
+        expr: (1 - node_memory_SwapFree_bytes / node_memory_SwapTotal_bytes) > 0.5 and node_memory_SwapTotal_bytes > 0
+        for: 15m
+        labels: { severity: warning }
+        annotations: { summary: "Swap more than 50% used", runbook: docs/runbooks/monitoring-alerts.md#cpu-ram }
+      - alert: DiskIoSaturated   # rec
+        expr: rate(node_disk_io_time_seconds_total{device!~"loop.*|ram.*"}[5m]) > 0.9
+        for: 30m
+        labels: { severity: warning }
+        annotations: { summary: "A disk is busy more than 90% of the time for 30 minutes", runbook: docs/runbooks/monitoring-alerts.md#disk }
+
+  - name: mysql
+    rules:
+      - alert: MysqlDown
+        expr: mysql_up == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "MySQL is not answering the exporter", runbook: docs/runbooks/monitoring-alerts.md#mysql }
+      - alert: MysqlConnectionsHigh   # rec
+        expr: mysql_global_status_threads_connected / mysql_global_variables_max_connections > 0.80
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "MySQL connections above 80% of max_connections", runbook: docs/runbooks/monitoring-alerts.md#mysql }
+      - alert: MysqlSlowQueriesGrowing   # rec; §19.2.5 "slow-query growth"
+        expr: increase(mysql_global_status_slow_queries[1h]) > 20
+        for: 1h
+        labels: { severity: warning }
+        annotations: { summary: "More than 20 slow queries per hour for an hour", runbook: docs/runbooks/monitoring-alerts.md#mysql }
+      - alert: MysqlBinlogDisabled   # point-in-time recovery depends on it (D-36)
+        expr: mysql_global_variables_log_bin != 1
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "MySQL binary logging is off: point-in-time recovery is impossible", runbook: docs/runbooks/monitoring-alerts.md#backups }
+      - alert: SeparationTriggerMysqlData   # doc §19.2.5: MySQL data > 70% of its allocation (§19.2.3: about 60 GB)
+        expr: sum(alt_database_size_bytes) > 0.70 * 60e9
+        for: 1h
+        labels: { severity: warning, capacity: separation-trigger }
+        annotations: { summary: "§19.2.5 trigger: databases above 70% of the 60 GB allocation. Plan moving the largest schools to another database server.", runbook: docs/runbooks/monitoring-alerts.md#separation-triggers }
+
+  - name: redis
+    rules:
+      - alert: RedisDown
+        expr: redis_up == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "Redis is not answering (queues and cache stop)", runbook: docs/runbooks/monitoring-alerts.md#redis }
+      - alert: RedisMemoryHigh   # rec; applies when maxmemory is set (the KVM 4 runbook sets it)
+        expr: redis_memory_used_bytes / redis_memory_max_bytes > 0.80 and redis_memory_max_bytes > 0
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "Redis memory above 80% of maxmemory", runbook: docs/runbooks/monitoring-alerts.md#redis }
+
+  - name: application
+    rules:
+      - alert: NotificationQueueWaitHigh   # doc §19.2.5: notification wait > 5 minutes
+        expr: alt_queue_oldest_wait_seconds{queue="notifications"} > 300
+        for: 2m
+        labels: { severity: critical, capacity: separation-trigger }
+        annotations: { summary: "Notification queue wait above 5 minutes", runbook: docs/runbooks/monitoring-alerts.md#queues }
+      - alert: QueueWaitHigh   # rec, other queues
+        expr: alt_queue_oldest_wait_seconds{queue!="notifications"} > 900
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "A queue wait above 15 minutes", runbook: docs/runbooks/monitoring-alerts.md#queues }
+      - alert: FailedJobsIncreasing   # rec
+        expr: increase(alt_failed_jobs[30m]) > 0
+        labels: { severity: warning }
+        annotations: { summary: "New failed jobs in the last 30 minutes", runbook: docs/runbooks/monitoring-alerts.md#queues }
+      - alert: HighErrorRate   # rec: more than 5% server errors over 10 minutes
+        expr: sum(rate(alt_http_requests_total{status="5xx"}[10m])) / sum(rate(alt_http_requests_total[10m])) > 0.05
+        for: 10m
+        labels: { severity: critical }
+        annotations: { summary: "More than 5% of requests fail with a server error", runbook: docs/runbooks/monitoring-alerts.md#application }
+      - alert: SlowResponses   # §24.1 "typical server response under 1 second" (a target to benchmark): median over 1 s
+        expr: histogram_quantile(0.5, sum by (le) (rate(alt_http_request_duration_seconds_bucket[15m]))) > 1
+        for: 15m
+        labels: { severity: warning }
+        annotations: { summary: "Median server response above 1 second", runbook: docs/runbooks/monitoring-alerts.md#application }
+      - alert: AppUnavailable   # D-37 availability target 99.5% (INF-03)
+        expr: probe_success{job="blackbox-http"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "The application is not answering", runbook: docs/runbooks/monitoring-alerts.md#application }
+      - alert: AppMetricsStale   # the scheduler writes them every minute
+        expr: time() - alt_app_metrics_timestamp_seconds > 600
+        labels: { severity: warning }
+        annotations: { summary: "Application metrics older than 10 minutes: is the scheduler running?", runbook: docs/runbooks/monitoring-alerts.md#queues }
+      - alert: CertificateExpiringSoon   # doc: certificate < 14 days
+        expr: probe_ssl_earliest_cert_expiry - time() < 14 * 86400
+        labels: { severity: warning }
+        annotations: { summary: "A TLS certificate expires in less than 14 days", runbook: docs/runbooks/monitoring-alerts.md#tls }
+      - alert: TileServiceUnhealthy   # §19.2.4 tile container health (targets from Prompt 14)
+        expr: probe_success{job="blackbox-tiles"} == 0
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Map tile service not answering; the list view remains available", runbook: docs/runbooks/monitoring-alerts.md#application }
+      - alert: SeparationTriggerLocalFiles   # doc §19.2.5: local files > 70% of their allocation (§19.2.3: about 50 GB)
+        expr: alt_backup_last_size_bytes{kind="files"} > 0.70 * 50e9
+        for: 1h
+        labels: { severity: warning, capacity: separation-trigger }
+        annotations: { summary: "§19.2.5 trigger: local files above 70% of the 50 GB allocation. Plan object storage.", runbook: docs/runbooks/monitoring-alerts.md#separation-triggers }
+      - alert: ExporterDown
+        expr: up == 0
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "A monitoring target is down", runbook: docs/runbooks/monitoring-alerts.md#monitoring }
+
+  - name: backups
+    rules:
+      - alert: BackupFailed   # doc: backup failure
+        expr: alt_backup_last_run_success == 0
+        labels: { severity: critical }
+        annotations: { summary: "The last backup of a database failed (see the labels)", runbook: docs/runbooks/monitoring-alerts.md#backups }
+      - alert: BackupMissing   # §19.3 nightly: no success for 26 hours
+        expr: time() - alt_backup_last_success_timestamp_seconds{kind=~"central|tenant|files"} > 26 * 3600
+        labels: { severity: critical }
+        annotations: { summary: "No successful backup of a database for 26 hours (see the labels)", runbook: docs/runbooks/monitoring-alerts.md#backups }
+      - alert: BinlogShippingStale   # D-36 RPO 1 hour: two missed 15-minute shipments is already a warning sign
+        expr: time() - alt_backup_last_success_timestamp_seconds{kind="binlog"} > 1800
+        labels: { severity: critical }
+        annotations: { summary: "Binary logs not shipped off-server for 30 minutes (RPO at risk)", runbook: docs/runbooks/monitoring-alerts.md#backups }
+      - alert: BackupAgentDown
+        expr: time() - alt_backup_agent_heartbeat_timestamp_seconds > 900 or absent(alt_backup_agent_heartbeat_timestamp_seconds)
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "The backup agent has not reported for 15 minutes", runbook: docs/runbooks/monitoring-alerts.md#backups }
+      - alert: BackupAgentError   # the agent could not record or report (code re-review S2)
+        expr: time() - alt_backup_agent_error_timestamp_seconds < 900
+        labels: { severity: warning }
+        annotations: { summary: "The backup agent failed to record or report a run in the last 15 minutes", runbook: docs/runbooks/monitoring-alerts.md#backups }
+      - alert: RestoreTestOverdue   # §19.3 monthly restore test
+        expr: time() - alt_restore_last_verified_timestamp_seconds > 35 * 86400
+        labels: { severity: warning }
+        annotations: { summary: "No verified restore test for 35 days (§19.3 monthly)", runbook: docs/runbooks/restore-single-school.md }
+
+  - name: meta
+    rules:
+      # Always firing: proves the whole alert path (Prometheus -> Alertmanager -> receiver) works. A missing Watchdog
+      # at the receiver means monitoring itself is broken (the off-server dead-man check in the runbook).
+      - alert: Watchdog
+        expr: vector(1)
+        labels: { severity: none }
+        annotations: { summary: "Alerting pipeline heartbeat" }

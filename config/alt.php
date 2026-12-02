@@ -3,10 +3,12 @@
 declare(strict_types=1);
 use App\Modules\Authorization\AuthorizationServiceProvider;
 use App\Modules\Authorization\Catalog\CatalogSync;
+use App\Modules\Backup\BackupServiceProvider;
 use App\Modules\Dashboard\DashboardServiceProvider;
 use App\Modules\Dashboard\Setup\SetupChecklistSeeder;
 use App\Modules\FeatureManagement\FeatureManagementServiceProvider;
 use App\Modules\Identity\IdentityServiceProvider;
+use App\Modules\Monitoring\MonitoringServiceProvider;
 use App\Modules\Registry\RegistryServiceProvider;
 use App\Modules\Tenancy\TenancyServiceProvider;
 
@@ -31,6 +33,42 @@ return [
         RegistryServiceProvider::class,
         FeatureManagementServiceProvider::class,
         DashboardServiceProvider::class,
+        BackupServiceProvider::class,
+        MonitoringServiceProvider::class,
+    ],
+
+    // Prompt 11 (ADR 0014; BAK-01, BAK-02, EXP-01; §19, §19.3, D-36). The backup schedule, retention and destination are
+    // the backup agent's operational configuration (ALT_BACKUP_* in its environment, infra/backup). The application
+    // only keeps the confirmed targets used to judge restore drills, and the restore verifier's settings.
+    'backup' => [
+        // D-36 confirmed targets (targets, not guarantees): database RPO 1 hour; single school RTO 4 hours; whole
+        // platform RTO 8 hours. File storage RPO 24 hours (§19.3, retained from v1.3).
+        'targets' => [
+            'rpo_database_seconds' => 3600,
+            'rto_school_seconds' => 4 * 3600,
+            'rto_platform_seconds' => 8 * 3600,
+            'rpo_files_seconds' => 24 * 3600,
+        ],
+        // How long backup:restore-tenant waits for the agent, and how often it looks (operational).
+        'restore_wait_seconds' => (int) env('ALT_BACKUP_RESTORE_WAIT_SECONDS', 4 * 3600),
+        'restore_poll_seconds' => (int) env('ALT_BACKUP_RESTORE_POLL_SECONDS', 2),
+        // Every restore target is a new alt_restore_<drill id> database; the restore account has rights on nothing else.
+        'restore_prefix' => 'alt_restore_',
+        // A scheduled backup older than this is reported as missing by backup:status and the metrics (26 h covers a
+        // nightly run plus its duration).
+        'stale_after_seconds' => (int) env('ALT_BACKUP_STALE_AFTER_SECONDS', 26 * 3600),
+    ],
+
+    // Prompt 11 (ADR 0015; INF-02, §19.2.4): application metrics written as a Prometheus textfile for node-exporter.
+    // There is no HTTP metrics endpoint ("no public monitoring endpoints").
+    'monitoring' => [
+        // Null = storage/app/monitoring (resolved at run time: config files are also read without a booted app).
+        'textfile_dir' => env('ALT_METRICS_TEXTFILE_DIR'),
+        // The Supervisor/compose queue names (§19.2.2).
+        'queues' => ['notifications', 'sync', 'billing', 'aggregation', 'reports', 'default'],
+        // Request duration histogram buckets in seconds (§24.1: typical server response under 1 second).
+        'http_buckets' => [0.1, 0.25, 0.5, 1, 2, 3, 5, 10],
+        'record_requests' => (bool) env('ALT_METRICS_RECORD_REQUESTS', true),
     ],
 
     // Prompt 10 (§8.5, D-52, Q-022 safe default): near-limit warning thresholds of the code sequences. The limits

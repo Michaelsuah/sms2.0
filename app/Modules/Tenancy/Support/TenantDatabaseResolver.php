@@ -211,6 +211,12 @@ final class TenantDatabaseResolver
 
     private function connect(TenantDatabase $database, ActiveTenant $active): void
     {
+        // Prompt 11 architecture review A-3: an isolated restore copy (alt_restore_*) is never a school's live database;
+        // the restore account could drop it. Restoring over a live school copies the data into a new school database.
+        if (str_starts_with($database->database, (string) config('alt.backup.restore_prefix', 'alt_restore_'))) {
+            throw new CrossTenantAccessDenied('A restore copy is never resolved as a school database.');
+        }
+
         $this->config->set('database.connections.'.self::CONNECTION, array_merge($this->blank, [
             'host' => $database->host,
             'port' => $database->port,

@@ -1,0 +1,11 @@
+# §19.3: binary logs shipped off-server every 15 minutes (D-36 RPO 1 hour).
+[Unit]
+Description=SMS 2.0 binary log shipping
+
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+Unit=alt-backup@binlog-ship.service
+
+[Install]
+WantedBy=timers.target

@@ -23,9 +23,21 @@ files=(
     security/trivy-fs.txt
     security/trivy-config.txt
     security/trivy-image.txt
+    security/trivy-image-backup.txt
     security/composer-audit.txt
     security/npm-audit.txt
     security/trivy-other-images.txt
+    # Prompt 11: backup/restore suite and drill, alert tests and drill, KVM 4 script tests.
+    backup/results.txt
+    backup/restore-pit.json
+    backup/restore-latest.json
+    backup/expected-drill-a.json
+    backup/backup_runs.tsv
+    backup/restore_drills.tsv
+    backup/key-rotation-drill.txt
+    monitoring/alert-tests.txt
+    monitoring/alert-drill.txt
+    infra/infra-tests.txt
 )
 
 found=()

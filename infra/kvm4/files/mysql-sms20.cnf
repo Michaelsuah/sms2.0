@@ -1,0 +1,19 @@
+# /etc/mysql/mysql.conf.d/zz-sms20.cnf (Prompt 11, INF-01). One server: alt_central plus one database per school (§9.1).
+# innodb_buffer_pool_size and max_connections come from MEASUREMENT (§19.2.2 "buffer pool sized to measured data");
+# the provisioning refuses to run without them. They are not defaults chosen here.
+[mysqld]
+bind-address = 127.0.0.1
+mysqlx = OFF
+character-set-server = utf8mb4
+collation-server = utf8mb4_unicode_ci
+innodb_buffer_pool_size = ${MYSQL_INNODB_BUFFER_POOL_SIZE}
+max_connections = ${MYSQL_MAX_CONNECTIONS}
+# Point-in-time recovery (D-36): binary logs on, shipped off-server every 15 minutes by the backup agent.
+log_bin = /var/lib/mysql/mysql-bin
+server_id = 1
+binlog_expire_logs_seconds = 691200
+# The application creates append-only audit triggers while binary logging is on (ADR 0005, P04-F4).
+log_bin_trust_function_creators = ON
+slow_query_log = ON
+slow_query_log_file = /var/log/mysql/slow.log
+long_query_time = 1

@@ -11,8 +11,8 @@ ARG GID=1000
 ARG PHPREDIS_VERSION=6.3.0
 # Date of the last Alpine security refresh. Changing it rebuilds the layer below, so `apk upgrade` really runs instead of
 # a cached layer being reused (CI layer cache). Bump it when the Trivy image gate reports a fixed Alpine package
-# (2026-12-01: openssl/libssl3/libcrypto3 3.5.9-r2, CVE-2026-124709).
-ARG APK_SECURITY_REFRESH=2026-12-01
+# (2026-12-01: openssl/libssl3/libcrypto3 3.5.9-r2, CVE-2026-124709; 2026-12-02: 3.5.10-r0, CVE-2026-107494).
+ARG APK_SECURITY_REFRESH=2026-12-02
 # apk upgrade applies Alpine security fixes released after the base image was published (Trivy image gate).
 # bash: make shell; procps: pgrep for the queue/scheduler health checks; icu-data-full: ICU data for every locale
 # (Alpine ships English-only ICU data by default; code review S-7).

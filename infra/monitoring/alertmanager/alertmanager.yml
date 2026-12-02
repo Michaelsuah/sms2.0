@@ -1,0 +1,27 @@
+# Alertmanager — LOCAL development configuration (Prompt 11, ADR 0015). Alerts are sent as e-mail to the local
+# Mailpit container. On the KVM 4 host, infra/kvm4 writes /etc/alertmanager/alertmanager.yml from
+# infra/kvm4/files/alertmanager.yml.template with the recipients and mail relay AfroLandTech chooses (EV-20); it refuses
+# to install while any value is missing. Contact details are never stored in this repository.
+global:
+  smtp_smarthost: mailpit:1025
+  smtp_from: alerts@sms20.local
+  smtp_require_tls: false
+route:
+  receiver: platform-operations
+  group_by: [alertname, severity]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+  routes:
+    - matchers: [alertname = "Watchdog"]
+      receiver: watchdog
+      repeat_interval: 1h
+inhibit_rules:
+  - source_matchers: [alertname = "DiskUsageCritical"]
+    target_matchers: [alertname = "DiskUsageWarning"]
+    equal: [mountpoint]
+receivers:
+  - name: platform-operations
+    email_configs: [{ to: operations@sms20.local, send_resolved: true }]
+  - name: watchdog
+    email_configs: [{ to: watchdog@sms20.local }]

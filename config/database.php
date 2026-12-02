@@ -111,6 +111,32 @@ return [
             ]) : [],
         ],
 
+        // Prompt 11 (ADR 0014): the restore verifier's connection. The MySQL account alt_restore has privileges only on
+        // `alt\_restore\_%` schemas, so this connection can never reach a live school or the central database. The
+        // database is set to one restore target at a time by App\Modules\Backup\Restore\RestoreVerifier, the only class
+        // allowed to use it (tests/Arch/BackupBoundariesTest.php), from the console only. In production the password is
+        // read at connect time from the file named by ALT_RESTORE_PASSWORD_FILE (operator-only), never from the
+        // application's environment file or the config cache (security review S11-2).
+        'restore_verification' => [
+            'driver' => 'mysql',
+            'url' => null,
+            'host' => env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_PORT', '3306'),
+            'database' => null,
+            'username' => env('DB_RESTORE_USERNAME', 'alt_restore'),
+            'password' => env('DB_RESTORE_PASSWORD', ''),
+            'unix_socket' => '',
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
+            'options' => extension_loaded('pdo_mysql') ? array_filter([
+                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+            ]) : [],
+        ],
+
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),

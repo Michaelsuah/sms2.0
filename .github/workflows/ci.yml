@@ -114,6 +114,37 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
+  backup-monitoring:
+    # Prompt 11 (ADR 0014, 0015, 0016): backup agent + restore drill, alert-rule tests, KVM 4 script tests.
+    name: Backup, restore, monitoring and provisioning
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/setup-stack
+        with: { image-key: "${{ needs.image.outputs.key }}" }
+      - name: Backup agent tests and single-school restore drill (AC1, AC2)
+        run: make backup-test
+      - name: Alert rules, a firing and a quiet case each (AC3)
+        if: success() || failure()
+        run: make monitoring-test
+      - name: KVM 4 scripts and authorization gate (AC4)
+        if: success() || failure()
+        run: make infra-test
+      - name: Upload backup, monitoring and provisioning results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backup-monitoring-results
+          path: |
+            docs/evidence/latest/backup/
+            docs/evidence/latest/monitoring/
+            docs/evidence/latest/infra/
+          retention-days: 30
+          if-no-files-found: error
+
   hooks:
     name: Claude Code hook tests
     runs-on: ubuntu-24.04

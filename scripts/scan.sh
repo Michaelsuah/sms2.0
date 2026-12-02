@@ -66,6 +66,14 @@ run_trivy() {
     trivy image "${COMMON[@]}" --scanners vuln --input /src/.cache/sms20-app.tar --format table --output /out/trivy-image.txt || status=1
     rm -f .cache/sms20-app.tar
     cat "$OUT/trivy-image.txt"
+    # Prompt 11: the backup agent image is first-party too (ADR 0014), so it is part of the gate.
+    echo "== Trivy image sms20-backup:dev"
+    docker image inspect sms20-backup:dev >/dev/null 2>&1 \
+        || docker compose -f compose.yaml -f compose.test.yaml build -q backup >/dev/null || { echo "sms20-backup:dev could not be built"; return 1; }
+    docker save sms20-backup:dev -o .cache/sms20-backup.tar
+    trivy image "${COMMON[@]}" --scanners vuln --input /src/.cache/sms20-backup.tar --format table --output /out/trivy-image-backup.txt || status=1
+    rm -f .cache/sms20-backup.tar
+    cat "$OUT/trivy-image-backup.txt"
     return "$status"
 }
 

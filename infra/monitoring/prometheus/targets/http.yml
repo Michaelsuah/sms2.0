@@ -1,0 +1,3 @@
+# Local: the nginx container's health route. KVM 4: https://<application host>/up (set by infra/kvm4).
+- targets: ["http://web:8080/up"]
+  labels: { service: app }

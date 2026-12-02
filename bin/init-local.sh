@@ -9,7 +9,10 @@ random_hex() { od -An -N24 -tx1 /dev/urandom | tr -d ' \n'; }
 secrets=docker/secrets
 new_password=0
 chmod 700 "$secrets"
-for name in mysql_root_password mysql_app_password mysql_provisioner_password; do
+# Prompt 11 (ADR 0014): backup, restore and monitoring accounts, and the restic repository key. The restic key is
+# never stored with the backups it protects (SEC-02); losing it makes every backup unreadable, so production keeps a
+# second escrowed copy (docs/runbooks/backup-key-management.md).
+for name in mysql_root_password mysql_app_password mysql_provisioner_password mysql_backup_password mysql_restore_password mysql_monitor_password restic_password; do
     file="$secrets/$name.txt"
     if [ -s "$file" ]; then
         echo "kept     $file"
@@ -19,7 +22,7 @@ for name in mysql_root_password mysql_app_password mysql_provisioner_password; d
         rm -f "$file"
         random_hex > "$file"
         # The provisioner password is appended to .env below, so only the other two can leave .env out of step.
-        [ "$name" = mysql_provisioner_password ] || new_password=1
+        case "$name" in mysql_root_password | mysql_app_password) new_password=1 ;; esac
         chmod 444 "$file"
         echo "created  $file"
     fi
@@ -60,4 +63,21 @@ if ! grep -qE '^DB_PROVISIONER_PASSWORD=.+' .env; then
     grep -qE '^DB_PROVISIONER_USERNAME=' .env || printf 'DB_PROVISIONER_USERNAME=alt_provisioner\n' >> .env
     printf 'DB_PROVISIONER_PASSWORD=%s\n' "$(< "$secrets/mysql_provisioner_password.txt")" >> .env
     echo "added    DB_PROVISIONER_PASSWORD to .env"
+fi
+
+# Prompt 11 (ADR 0014): the restore verifier (php artisan backup:restore-tenant) uses the isolated-restore account,
+# which has rights on alt_restore_* copies only. Appended from the secret file; an existing value is never replaced.
+if ! grep -qE '^DB_RESTORE_PASSWORD=.+' .env; then
+    sed -i '/^DB_RESTORE_PASSWORD=$/d' .env
+    grep -qE '^DB_RESTORE_USERNAME=' .env || printf 'DB_RESTORE_USERNAME=alt_restore\n' >> .env
+    printf 'DB_RESTORE_PASSWORD=%s\n' "$(< "$secrets/mysql_restore_password.txt")" >> .env
+    echo "added    DB_RESTORE_PASSWORD to .env"
+fi
+
+# Prompt 11: mysqld-exporter reads its credentials from an option file (its distroless image has no shell).
+if [ ! -s "$secrets/mysql_monitor.cnf" ]; then
+    rm -f "$secrets/mysql_monitor.cnf"
+    printf '[client]\nuser=alt_monitor\npassword=%s\nhost=mysql\nport=3306\n' "$(< "$secrets/mysql_monitor_password.txt")" > "$secrets/mysql_monitor.cnf"
+    chmod 444 "$secrets/mysql_monitor.cnf"
+    echo "created  $secrets/mysql_monitor.cnf"
 fi

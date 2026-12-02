@@ -1,0 +1,11 @@
+# /etc/logrotate.d/sms20 (Prompt 11). 14 days of application, queue and backup logs.
+/var/log/sms20/*.log ${APP_DIR}/storage/logs/*.log {
+    daily
+    rotate 14
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+    su ${APP_USER} ${APP_USER}
+}

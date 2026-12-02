@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# AfroLandTech SMS 2.0 backup agent (Prompt 11, ADR 0014). Data plane for §19 backup and disaster recovery.
+#
+#   alt-backup init-repo                 create the encrypted off-server repository if it does not exist
+#   alt-backup nightly                   central + every school (export pipeline) + files + retention (§19.3)
+#   alt-backup central [TRIGGER]         one central backup (TRIGGER: scheduled | pre_deployment)
+#   alt-backup exports                   run queued tenant exports (export_jobs), one process each
+#   alt-backup restores                  run requested restores (restore_drills), one process each; expire old copies
+#   alt-backup work                      exports, then restores
+#   alt-backup binlog-stream             stream binary logs into local staging (long-running)
+#   alt-backup binlog-ship               close the current binary log and ship closed ones off-server
+#   alt-backup files [--full]            file storage backup (nightly incremental; --full weekly)
+#   alt-backup prune                     apply retention (daily/weekly/monthly) and record expiries
+#   alt-backup checksum DATABASE         row counts and CHECKSUM TABLE of one database, as JSON
+#   alt-backup metrics                   write the Prometheus textfile
+#   alt-backup daemon                    local/container scheduler (production uses systemd timers, infra/kvm4)
+#   alt-backup health                    container health check
+#   (internal) export-one ID, restore-one ID
+#
+# Every operation runs as its own process with errexit active (review B1); a failure is recorded by that process's
+# EXIT handler. Dumps, exports, restores, files and retention share the "main" lock; binlog shipping has its own lock,
+# so a long nightly never delays the 15-minute shipment (review B2).
+# It never restores over a live database and never runs a manual export without a recorded D-45 two-person approval.
+set -Eeuo pipefail
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"
+export SELF
+LIB="${ALT_BACKUP_LIB:-$(cd "$(dirname "$SELF")/../lib" && pwd)}"
+# shellcheck source=../lib/common.sh
+source "$LIB/common.sh"
+# shellcheck source=../lib/dump.sh
+source "$LIB/dump.sh"
+# shellcheck source=../lib/binlog.sh
+source "$LIB/binlog.sh"
+# shellcheck source=../lib/restore.sh
+source "$LIB/restore.sh"
+# shellcheck source=../lib/metrics.sh
+source "$LIB/metrics.sh"
+
+nightly() {
+    local status=0 weekday
+    "$SELF" central scheduled || status=1
+    enqueue_scheduled_exports 0
+    "$SELF" exports || status=1
+    weekday="$(date -u +%u)"
+    if [[ "$weekday" == "$ALT_BACKUP_FILES_FULL_WEEKDAY" ]]; then "$SELF" files --full || status=1; else "$SELF" files || status=1; fi
+    "$SELF" prune || status=1
+    ((status == 0)) || fail "at least one nightly step failed (see backup_runs)"
+}
+
+work() {
+    local status=0
+    "$SELF" exports || status=1
+    "$SELF" restores || status=1
+    ((status == 0)) || fail "queued work failed"
+}
+
+# Container scheduler: runs the streamer and the timed jobs, each as a child process. On the KVM 4 host the same
+# commands run from systemd timers instead (infra/kvm4/files/systemd), so this loop is only a local stand-in.
+daemon() {
+    local streamer='' next_ship=0 now today
+    init_repo || fail "the off-server repository is not reachable"
+    while true; do
+        date +%s > "$STATE/heartbeat"
+        if [[ "$ALT_BACKUP_BINLOG_STREAM" == true ]] && { [[ -z "$streamer" ]] || ! kill -0 "$streamer" 2>/dev/null; }; then
+            "$SELF" binlog-stream & streamer=$!
+        fi
+        "$SELF" work || true
+        now=$(date +%s); today="$(date -u +%F)"
+        if [[ "$ALT_BACKUP_SCHEDULE_ENABLED" == true ]]; then
+            if ((now >= next_ship)); then
+                if ((next_ship > 0)); then "$SELF" binlog-ship || true; fi
+                next_ship=$((now + ALT_BACKUP_BINLOG_INTERVAL_MINUTES * 60))
+            fi
+            # Once per UTC day at or after the configured time (a late start catches up the same day).
+            if [[ ! -e "$STATE/nightly.$today" && ! "$(date -u +%H:%M)" < "$ALT_BACKUP_NIGHTLY_AT" ]]; then
+                touch "$STATE/nightly.$today"
+                "$SELF" nightly || true
+                find "$STATE" -maxdepth 1 -name 'nightly.*' -mtime +3 -delete
+            fi
+        fi
+        write_metrics 2>/dev/null || write_agent_error_metric
+        sleep 20
+    done
+}
+
+health() {
+    if [[ -e "$STATE/heartbeat" ]] && (( $(date +%s) - $(<"$STATE/heartbeat") < 180 )); then exit 0; fi
+    exit 1
+}
+
+cmd="${1:-}"; shift || true
+case "$cmd" in
+    health) health ;;
+    init-repo) prepare_dirs; init_repo ;;
+    nightly) init_credentials; with_lock main nightly ;;
+    central) init_credentials; t="${1:-scheduled}"; [[ "$t" =~ ^(scheduled|pre_deployment)$ ]] || fail "central trigger: scheduled or pre_deployment"
+        with_lock main backup_central "$t" ;;
+    exports) init_credentials; with_lock main process_exports ;;
+    export-one) init_credentials; with_lock main run_export "${1:-}" ;;
+    restores) init_credentials; with_lock main process_restores ;;
+    restore-one) init_credentials; with_lock main restore_drill "${1:-}" ;;
+    work) init_credentials; work ;;
+    binlog-stream) init_credentials; binlog_stream ;;
+    binlog-ship) init_credentials; with_lock binlog binlog_ship ;;
+    files) init_credentials; with_lock main backup_files scheduled "$([[ "${1:-}" == --full ]] && echo 1 || echo 0)" ;;
+    prune) init_credentials; with_lock main prune ;;
+    checksum) init_credentials; db="${1:-}"; valid_db "$db" || fail "usage: alt-backup checksum DATABASE"
+        if [[ "$db" == alt_restore_* ]]; then checksum_db "$db" "$RESTORE_CNF"; else checksum_db "$db"; fi; echo ;;
+    metrics) init_credentials; write_metrics ;;
+    daemon) init_credentials; daemon ;;
+    *) sed -n '2,22p' "$SELF" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

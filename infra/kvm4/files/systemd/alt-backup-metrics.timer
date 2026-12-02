@@ -1,0 +1,10 @@
+# Refreshes the backup metrics textfile (also written after every run) so the agent heartbeat stays current.
+[Unit]
+Description=SMS 2.0 backup agent metrics
+
+[Timer]
+OnCalendar=*:0/5
+Unit=alt-backup@metrics.service
+
+[Install]
+WantedBy=timers.target

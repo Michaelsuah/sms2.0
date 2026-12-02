@@ -25,7 +25,7 @@ IN_STACK   := trap '$(TEST) down >/dev/null 2>&1' EXIT; $(TEST) run --rm
 OFFLINE    := $(TEST) run --rm --no-deps
 
 .DEFAULT_GOAL := help
-.PHONY: help init check-init deps up down build ps logs shell artisan composer npm npm-build migrate tenancy-accounts test test-fast lint stan pest isolation e2e-update-snapshots icons docs-integrity deps-policy test-hooks test-hooks-live e2e scan git-hooks evidence verify tools fresh-dev
+.PHONY: help init check-init deps up down build ps logs shell artisan composer npm npm-build migrate tenancy-accounts test test-fast lint stan pest isolation e2e-update-snapshots icons docs-integrity deps-policy test-hooks test-hooks-live e2e scan git-hooks evidence verify tools fresh-dev backup-accounts backup-test monitoring-test monitoring-up monitoring-down monitoring-drill monitoring-alerts infra-test
 
 help: ## List targets
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-11s %s\n", $$1, $$2}'
@@ -35,8 +35,13 @@ init: ## Create local secret files and .env (never overwrites)
 
 check-init:
 	@test -s .env && test -s docker/secrets/mysql_root_password.txt && test -s docker/secrets/mysql_app_password.txt \
-		&& test -s docker/secrets/mysql_provisioner_password.txt || { echo "Local secrets are missing. Run: make init"; exit 1; }
-	@for f in docker/secrets/mysql_root_password.txt docker/secrets/mysql_app_password.txt docker/secrets/mysql_provisioner_password.txt; do \
+		&& test -s docker/secrets/mysql_provisioner_password.txt && test -s docker/secrets/mysql_backup_password.txt \
+		&& test -s docker/secrets/mysql_restore_password.txt && test -s docker/secrets/mysql_monitor_password.txt \
+		&& test -s docker/secrets/restic_password.txt && test -s docker/secrets/mysql_monitor.cnf \
+		|| { echo "Local secrets are missing. Run: make init"; exit 1; }
+	@for f in docker/secrets/mysql_root_password.txt docker/secrets/mysql_app_password.txt docker/secrets/mysql_provisioner_password.txt \
+		docker/secrets/mysql_backup_password.txt docker/secrets/mysql_restore_password.txt docker/secrets/mysql_monitor_password.txt \
+		docker/secrets/restic_password.txt; do \
 		[[ "$$(< $$f)" =~ ^[A-Za-z0-9._-]+$$ ]] || { echo "$$f may only contain letters, digits, dot, underscore and hyphen on one line. Correct it by hand."; exit 1; }; \
 	done
 
@@ -173,3 +178,31 @@ fresh-dev: ## Rebuild the LOCAL central database (asks first)
 	@read -r -p "This deletes all data in the local alt_central database. Type alt_central to continue: " answer; \
 		[ "$$answer" = "alt_central" ] || { echo "Cancelled."; exit 1; }
 	$(APP) php artisan migrate:fresh --seed
+
+# ---- Prompt 11: backup, restore and monitoring (ADR 0014, ADR 0015) -------------------------------------------------
+MON := $(DEV) -f compose.monitoring.yaml
+
+backup-accounts: check-init ## Create/refresh the backup, restore and monitoring MySQL accounts (after migrations)
+	$(DEV) up -d --wait mysql
+	$(DEV) exec -T mysql bash /docker-entrypoint-initdb.d/06-backup-users.sh
+
+backup-test: check-init ## Backup agent tests + single-school restore drill in the test stack (Prompt 11 AC1, AC2)
+	@tests/backup/run.sh
+
+monitoring-test: ## Prometheus/Alertmanager config checks and a firing + quiet test for every alert (AC3)
+	@tests/monitoring/run.sh
+
+monitoring-up: check-init ## Start the local monitoring stack next to the development stack (no published ports)
+	$(MON) up -d --wait prometheus alertmanager node-exporter mysqld-exporter redis-exporter blackbox-exporter
+
+monitoring-down: ## Stop the local monitoring stack
+	$(MON) stop prometheus alertmanager node-exporter mysqld-exporter redis-exporter blackbox-exporter
+
+monitoring-alerts: ## List the alerts Prometheus currently sees (local stack)
+	@$(MON) exec -T prometheus wget -qO- http://localhost:9090/api/v1/alerts
+
+monitoring-drill: check-init ## Live alert drill: inject failures, prove Prometheus -> Alertmanager -> receiver (AC3)
+	@tests/monitoring/drill.sh
+
+infra-test: ## KVM 4 scripts: ShellCheck, authorization-gate refusal tests, rendered config checks (AC4)
+	@tests/infra/run.sh

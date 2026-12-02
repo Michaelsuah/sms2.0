@@ -28,3 +28,6 @@ Schedule::command('features:apply-schedules')->everyMinute()->withoutOverlapping
 
 // Prompt 10 (§8.6.4, GOV-01): flag districts without a DEO and counties without a County Education Officer.
 Schedule::command('registries:flag-vacancies')->dailyAt('06:00')->onOneServer();
+
+// Prompt 11 (ADR 0015, §19.2.4): application metrics for node-exporter (queues, failed jobs, response time, errors).
+Schedule::command('monitoring:write-metrics')->everyMinute()->withoutOverlapping()->onOneServer();

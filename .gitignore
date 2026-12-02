@@ -15,6 +15,7 @@
 /.claude/settings.local.json
 /auth.json
 /docker/secrets/*.txt
+/docker/secrets/*.cnf
 /node_modules
 /public/build
 /public/fonts-manifest.dev.json
