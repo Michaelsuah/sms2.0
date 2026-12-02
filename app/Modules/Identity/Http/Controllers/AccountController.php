@@ -69,12 +69,16 @@ final class AccountController
             ? CentralUser::query()->where('domain', $guard->value)->findOrFail($user)
             : SchoolUser::query()->findOrFail($user);
 
-        match ($action) {
+        $delivered = match ($action) {
             'mfa-reset' => $admin->resetSecondFactor($actor, $target, $reason),
             'suspend' => $admin->suspend($actor, $target, $reason),
             'reinstate' => $admin->reinstate($actor, $target, $reason),
             default => abort(404),
         };
+
+        if ($delivered === false) {
+            return back()->with('status', 'Two-step login was reset, but the activation link could not be sent: the account has no email address or phone that can receive it. Add one, then reset again.');
+        }
 
         return back()->with('status', 'Done. The change has been recorded in the audit log.');
     }

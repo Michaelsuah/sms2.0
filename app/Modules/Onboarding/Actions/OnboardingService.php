@@ -66,7 +66,7 @@ final class OnboardingService
 
         $record = new OnboardingRecord;
         $record->forceFill([...$clean, 'reference' => OnboardingRecord::newReference(), 'status' => OnboardingStatus::Draft,
-            'source' => 'platform', 'created_by' => $actor->id])->save();
+            'source' => 'platform', 'created_by' => $actor->id, 'editor_ids' => [$actor->id]])->save();
         $this->audit->record('onboarding.created', $record, after: ['reference' => $record->reference, 'school_name' => $record->school_name, 'source' => 'platform'],
             actor: AuditActor::fromUser($actor));
 
@@ -102,7 +102,9 @@ final class OnboardingService
                 throw new OnboardingRefused('Only a draft can be changed. This record is "'.$fresh->status->label().'".');
             }
             $changed = array_keys(array_diff_assoc(array_map(fn ($v) => json_encode($v), $clean), array_map(fn ($v) => json_encode($v), $fresh->only(array_keys($clean)))));
-            $fresh->forceFill($clean)->save();
+            $fresh->forceFill($clean);
+            $fresh->addEditor($actor->id);
+            $fresh->save();
             // Field names only: values may be personal data (the audit log is not a copy of the record).
             $this->audit->record('onboarding.updated', $fresh, after: ['fields' => $changed], actor: AuditActor::fromUser($actor));
 
@@ -176,7 +178,11 @@ final class OnboardingService
 
         $run = $this->locked($record, function (OnboardingRecord $fresh) use ($actor) {
             $run = $fresh->run()->first();
-            $resume = $fresh->status === OnboardingStatus::Provisioning && $run?->status === ProvisioningRun::FAILED;
+            // A run that stopped is resumable; so is one still marked queued/running long after the lock expired (a worker
+            // died without its failed() hook, code review C12-1).
+            $stale = $run !== null && in_array($run->status, [ProvisioningRun::QUEUED, ProvisioningRun::RUNNING], true)
+                && $run->updated_at->lt(CarbonImmutable::now('UTC')->subSeconds(ProvisionSchool::LOCK_SECONDS));
+            $resume = $fresh->status === OnboardingStatus::Provisioning && ($run?->status === ProvisioningRun::FAILED || $stale);
             if ($fresh->status !== OnboardingStatus::Approved && ! $resume) {
                 throw new OnboardingRefused(match ($fresh->status) {
                     OnboardingStatus::Draft, OnboardingStatus::Submitted => 'This record is not approved yet. A school is set up only after another administrator approves it.',
@@ -222,7 +228,9 @@ final class OnboardingService
             }
             /** @var FileObject $file */
             $file = $this->files->put($contents, new StoredFile('onboarding', $extension, OnboardingAuthority::CONTACTS, 'platform_admin', 'onboarding_record', $fresh->id), by: $actor, platformFile: true);
-            $fresh->forceFill([$kind.'_photo_file_id' => $file->id])->save();
+            $fresh->forceFill([$kind.'_photo_file_id' => $file->id]);
+            $fresh->addEditor($actor->id);
+            $fresh->save();
             $this->audit->record('onboarding.photo_attached', $fresh, after: ['photo' => $kind], actor: AuditActor::fromUser($actor));
 
             return $file;
@@ -341,8 +349,8 @@ final class OnboardingService
         if ($record->status !== OnboardingStatus::Submitted) {
             throw new OnboardingRefused('Only a record waiting for approval can be approved or rejected.');
         }
-        // D12-1 (IMPL-REC, Q-123): the person who prepared the record never decides it.
-        if ($actor->id === $record->created_by || $actor->id === $record->submitted_by) {
+        // D12-1 (IMPL-REC, Q-123): nobody who prepared, changed or submitted the record decides it (S12-2).
+        if ($record->preparedBy($actor->id)) {
             throw new OnboardingRefused('You prepared or submitted this record, so another administrator must decide it.');
         }
     }
@@ -378,7 +386,7 @@ final class OnboardingService
     {
         $reason = trim($reason);
         if (mb_strlen($reason) < 5 || mb_strlen($reason) > 500) {
-            throw ValidationException::withMessages(['reason' => 'Give a reason of 5 to 500 characters. The applicant is told the outcome.']);
+            throw ValidationException::withMessages(['reason' => 'Give a reason of 5 to 500 characters. It is kept with the record.']);
         }
 
         return $reason;

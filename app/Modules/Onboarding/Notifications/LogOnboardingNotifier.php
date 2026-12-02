@@ -19,6 +19,7 @@ final class LogOnboardingNotifier implements OnboardingNotifier
     public function statusChanged(OnboardingRecord $record, string $event): void
     {
         $this->sent[] = ['reference' => $record->reference, 'event' => $event];
+        $this->sent = array_slice($this->sent, -100); // a long-running worker never grows this without bound
         Log::info('onboarding.notice_logged', ['reference' => $record->reference, 'event' => $event]);
     }
 

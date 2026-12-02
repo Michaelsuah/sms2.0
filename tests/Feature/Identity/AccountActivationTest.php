@@ -6,8 +6,10 @@ use App\Modules\Identity\Activation\AccountActivations;
 use App\Modules\Identity\Admin\IdentityAdministration;
 use App\Modules\Identity\Livewire\Activate;
 use App\Modules\Identity\Livewire\MfaEnrol;
+use App\Modules\Identity\Models\AccountActivation;
 use App\Modules\Identity\Models\CentralAccountActivation;
 use App\Modules\Identity\Models\SchoolUser;
+use App\Modules\Identity\Support\AuthGuard;
 use App\Modules\Registry\Models\School;
 use App\Support\Audit\AuditEvent;
 use App\Support\Audit\TenantAuditEvent;
@@ -23,6 +25,7 @@ use Tests\Fixtures\Onboarding\Onboarding;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    $this->withoutDefer(); // reset notices are sent after the response (SafeSend), as in Prompt 06
     $this->messages = RecordingMessenger::install();
     $this->record = Onboarding::provisioned();
     $this->tenant = Onboarding::tenant($this->record);
@@ -118,7 +121,7 @@ test('onboarding:reinvite sends a new invitation to an administrator who has not
     $this->artisan('onboarding:reinvite', ['code' => $this->code])->assertFailed(); // no reason
     $this->artisan('onboarding:reinvite', ['code' => $this->code, '--reason' => 'The first link expired during the holidays'])->assertSuccessful();
     expect($this->messages->for('account_activation_invitation'))->toHaveCount(2)
-        ->and(App\Support\Audit\AuditEvent::query()->where('action', 'onboarding.administrator_reinvited')->exists())->toBeTrue();
+        ->and(AuditEvent::query()->where('action', 'onboarding.administrator_reinvited')->exists())->toBeTrue();
 
     preg_match('/activate\/\d{8}\/([A-Za-z0-9]{48})/', $this->messages->for('account_activation_invitation')[1]->text, $m);
     Livewire::test(Activate::class, ['side' => 'school', 'token' => $m[1], 'school' => $this->code])
@@ -126,4 +129,69 @@ test('onboarding:reinvite sends a new invitation to an administrator who has not
     Identities::in($this->tenant, fn () => invitedAdmin($this)->saveIdentityAttributes(['activation_required' => false]));
 
     $this->artisan('onboarding:reinvite', ['code' => $this->code, '--reason' => 'Trying again after activation'])->assertFailed();
+});
+
+// Security review S12-4 and S12-5: the boundaries of the activation mark.
+
+test('S12-5: a mark earned by account A never lets account B (same school) set up two-step login', function () {
+    $other = Identities::schoolUser($this->tenant, ['email' => 'second.admin@demo-mission.example'], ['school_administrator' => null]);
+    Identities::in($this->tenant, fn () => $other->saveIdentityAttributes(['activation_required' => true]));
+    Livewire::test(Activate::class, ['side' => 'school', 'token' => $this->token, 'school' => $this->code])
+        ->set('password', $this->password)->set('password_confirmation', $this->password)->call('submit')->assertHasNoErrors();
+
+    Identities::in($this->tenant, fn () => expect(app(AccountActivations::class)->allowsEnrolment($other, request()))->toBeFalse()
+        ->and(app(AccountActivations::class)->allowsEnrolment(invitedAdmin($this), request()))->toBeTrue());
+});
+
+test('S12-5: a mark earned in school A is worthless in school B', function () {
+    $recordB = Onboarding::provisioned();
+    $tenantB = Onboarding::tenant($recordB);
+    Livewire::test(Activate::class, ['side' => 'school', 'token' => $this->token, 'school' => $this->code])
+        ->set('password', $this->password)->set('password_confirmation', $this->password)->call('submit')->assertHasNoErrors();
+
+    Identities::in($tenantB, function () use ($recordB) {
+        $adminB = SchoolUser::query()->where('email', $recordB->admin_email)->firstOrFail();
+        expect(app(AccountActivations::class)->allowsEnrolment($adminB, request()))->toBeFalse();
+    });
+});
+
+test('S12-5: an invitation used without a password, used twice, or on another domain\'s route does nothing', function () {
+    Identities::in($this->tenant, function () {
+        expect(app(AccountActivations::class)->consume(AuthGuard::School, $this->token, request(), ''))->toBeFalse()
+            ->and(AccountActivation::query()->whereNull('used_at')->count())->toBe(1);
+        expect(app(AccountActivations::class)->consume(AuthGuard::School, $this->token, request(), $this->password))->toBeTrue()
+            ->and(app(AccountActivations::class)->consume(AuthGuard::School, $this->token, request(), $this->password))->toBeFalse();
+    });
+
+    $admin = Identities::central('platform', 100);
+    $target = Identities::central('platform', 50);
+    app(IdentityAdministration::class)->resetSecondFactor($admin, $target, 'Lost phone, confirmed by video call');
+    preg_match('/activate\/([A-Za-z0-9]{48})/', $this->messages->for('mfa_reset_notice')[0]->text, $m);
+    Livewire::test(Activate::class, ['side' => 'governance', 'token' => $m[1]])->assertSee('not valid or has expired');
+});
+
+test('S12-4: issuing a newer link cuts off a browser that opened an earlier one', function () {
+    $admin = Identities::central('platform', 100);
+    $target = Identities::central('platform', 50);
+    app(IdentityAdministration::class)->resetSecondFactor($admin, $target, 'Lost phone, confirmed by video call');
+    preg_match('/activate\/([A-Za-z0-9]{48})/', $this->messages->for('mfa_reset_notice')[0]->text, $m);
+    Livewire::test(Activate::class, ['side' => 'platform', 'token' => $m[1]])->call('submit')->assertRedirect(route('platform.login'));
+    expect(app(AccountActivations::class)->allowsEnrolment($target->refresh(), request()))->toBeTrue();
+
+    $this->travel(1)->seconds();
+    app(IdentityAdministration::class)->resetSecondFactor($admin, $target, 'The first link may have been seen by someone else');
+
+    expect(app(AccountActivations::class)->allowsEnrolment($target->refresh(), request()))->toBeFalse();
+});
+
+test('S12-7: resetting an MFA-required account without any contact reports that no link could be sent', function () {
+    // Central accounts always have an email; a school account can have neither email nor phone.
+    $admin = Identities::schoolUser($this->tenant, [], ['school_administrator' => 100]);
+    $target = Identities::schoolUser($this->tenant, ['email' => null, 'phone' => null], ['bursar' => null]);
+
+    Identities::in($this->tenant, function () use ($admin, $target) {
+        expect(app(IdentityAdministration::class)->resetSecondFactor($admin, $target, 'Lost phone, confirmed in person'))->toBeFalse()
+            ->and(TenantAuditEvent::query()->where('action', 'identity.activation_undeliverable')->exists())->toBeTrue()
+            ->and($target->refresh()->activationRequired())->toBeTrue();
+    });
 });

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Activation;
 
 use App\Modules\Identity\Contracts\Identity;
+use App\Modules\Identity\Mfa\SafeSend;
 use App\Modules\Identity\Models\AccountActivation;
 use App\Modules\Identity\Models\CentralAccountActivation;
 use App\Modules\Identity\Models\CentralUser;
@@ -59,7 +60,11 @@ final class AccountActivations
      * Runs in the account's own context: a school account inside its resolved school. Returns false when the account
      * has no channel the link can reach (the caller reports it; nothing is sent).
      */
-    public function issue(Identity $user, string $purpose, ?AuditActor $actor = null): bool
+    /**
+     * @param  bool  $deferred  send after the response and never fail the caller (Prompt 06 notice behaviour, SafeSend);
+     *                          provisioning sends synchronously so that a send failure fails the step (code review C12-5)
+     */
+    public function issue(Identity $user, string $purpose, ?AuditActor $actor = null, bool $deferred = false): bool
     {
         if (! in_array($purpose, [self::INVITATION, self::FACTOR_RESET], true)) {
             throw new \InvalidArgumentException('Unknown activation purpose.');
@@ -95,8 +100,9 @@ final class AccountActivations
             : "An administrator reset the two-step login on your AfroLandTech SMS account. You will be asked to set it up again the next time you sign in. First open this link within {$hours} hours in the browser you will use, then sign in with your password: {$link}\n\nIf you did not ask for this, contact your administrator at once.";
         // A factor reset stays the Prompt 06 reset notice (same purpose, AC2) and now carries the activation link.
         $messagePurpose = $purpose === self::INVITATION ? self::PURPOSE.'_'.$purpose : 'mfa_reset_notice';
-        $this->messenger->send(new SecurityMessage($channel, (string) ($channel === 'email' ? $user->emailAddress() : $user->phoneNumber()), $messagePurpose, $text,
-            $purpose === self::INVITATION ? 'Your AfroLandTech SMS invitation' : 'Your two-step login was reset'));
+        $message = new SecurityMessage($channel, (string) ($channel === 'email' ? $user->emailAddress() : $user->phoneNumber()), $messagePurpose, $text,
+            $purpose === self::INVITATION ? 'Your AfroLandTech SMS invitation' : 'Your two-step login was reset');
+        $deferred ? SafeSend::after($this->messenger, $message) : $this->messenger->send($message);
 
         $this->audit->record('identity.activation_issued', $user->auditSubject(), after: ['purpose' => $purpose, 'channel' => $channel], domain: $guard->auditDomain(), actor: $actor);
 
@@ -153,13 +159,18 @@ final class AccountActivations
             $this->sessions->endAll($user, 'activation');
         }
 
-        RequestSession::of($request)->put(self::SESSION_KEY.'.'.$guard->value, $this->marker($user));
+        $activationId = (string) $model::query()->where('token_hash', $hash)->value('id');
+        RequestSession::of($request)->put(self::SESSION_KEY.'.'.$guard->value, $this->marker($user, $activationId));
         $this->audit->record('identity.activation_used', $user->auditSubject(), after: ['purpose' => $purpose], domain: $guard->auditDomain(), actor: AuditActor::fromUser($user));
 
         return true;
     }
 
-    /** True when this account may set up its second factor in this request's session. */
+    /**
+     * True when this account may set up its second factor in this request's session. The session's mark is bound to the
+     * exact link that was opened (security review S12-4): only the account's NEWEST link counts, so issuing a new link
+     * cuts off any browser that opened an earlier (possibly intercepted) one.
+     */
     public function allowsEnrolment(Identity $user, Request $request): bool
     {
         if (! $user->activationRequired()) {
@@ -167,8 +178,11 @@ final class AccountActivations
         }
 
         $marker = RequestSession::of($request)->get(self::SESSION_KEY.'.'.$user->authGuard()->value);
+        $model = $this->model($user);
+        $latest = $model::query()->where('user_id', $user->identityId())->orderByDesc('created_at')->orderByDesc('id')->first();
 
-        return is_string($marker) && hash_equals($this->marker($user), $marker);
+        return is_string($marker) && $latest !== null && $latest->used_at !== null
+            && hash_equals($this->marker($user, $latest->id), $marker);
     }
 
     /** Called when the two-step set-up succeeded: the account no longer needs a link. */
@@ -180,9 +194,9 @@ final class AccountActivations
         RequestSession::of($request)->forget(self::SESSION_KEY.'.'.$user->authGuard()->value);
     }
 
-    private function marker(Identity $user): string
+    private function marker(Identity $user, string $activationId): string
     {
-        return Keyed::hash('activation_session', $user->authGuard()->value.'|'.($user->schoolTenantId() ?? 'central').'|'.$user->identityId());
+        return Keyed::hash('activation_session', $user->authGuard()->value.'|'.($user->schoolTenantId() ?? 'central').'|'.$user->identityId().'|'.$activationId);
     }
 
     /** @return class-string<AccountActivation|CentralAccountActivation> */

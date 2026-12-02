@@ -109,7 +109,7 @@ final class SchoolDetail extends ConsoleScreen
             'profileHistory' => $profile?->history()->limit(20)->get() ?? collect(),
             'changeRequests' => ProfileChangeRequest::query()->where('tenant_id', $tenant->id)->orderByDesc('requested_at')->limit(30)->get(),
             'mayDecide' => $this->can(OnboardingAuthority::MANAGE),
-            'audit' => $this->can(OnboardingAuthority::AUDIT) || $this->can(OnboardingAuthority::MANAGE)
+            'audit' => $this->can(OnboardingAuthority::AUDIT)
                 ? AuditEvent::query()->where('tenant_key', $tenant->key)->orderByDesc('occurred_at')->limit(30)->get() : collect(),
             'supportLog' => SupportSessionRecord::query()->with('staff')->where('tenant_id', $tenant->id)->orderByDesc('started_at')->limit(20)->get(),
             'maySupport' => $this->can(OnboardingAuthority::SUPPORT),

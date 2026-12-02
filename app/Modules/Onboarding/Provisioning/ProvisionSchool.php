@@ -10,11 +10,11 @@ use App\Modules\Dashboard\Models\SetupChecklistItem;
 use App\Modules\Dashboard\Setup\SetupChecklist;
 use App\Modules\Dashboard\Setup\SetupItems;
 use App\Modules\FeatureManagement\Models\Plan;
+use App\Modules\FeatureManagement\Runtime\FeatureAction;
 use App\Modules\FeatureManagement\Runtime\FeatureState;
 use App\Modules\FeatureManagement\Runtime\FeatureStateCache;
 use App\Modules\FeatureManagement\Runtime\RuntimeFeatureGate;
 use App\Modules\Identity\Activation\AccountActivations;
-use App\Modules\Identity\Models\AccountActivation;
 use App\Modules\Identity\Models\CentralUser;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\SchoolUser;
@@ -43,6 +43,7 @@ use App\Support\Audit\AuditActor;
 use App\Support\Audit\AuditDomain;
 use App\Support\Audit\AuditLogger;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -51,7 +52,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use LogicException;
-use RuntimeException;
 use Throwable;
 
 /**
@@ -126,51 +126,81 @@ final class ProvisionSchool
             throw new LogicException('Provisioning runs only on the queue worker or the CLI, never in a web request (decision D5-2).');
         }
 
-        return Cache::lock('onboarding:provision:'.$runId, 900)->block(30, function () use ($runId) {
-            $run = ProvisioningRun::query()->with('record')->findOrFail($runId);
-            if ($run->finished()) {
-                return $run;
+        try {
+            return Cache::lock(self::lockKey($runId), self::LOCK_SECONDS)->block(30, fn () => $this->runLocked($runId));
+        } catch (LockTimeoutException) {
+            // Another worker is running this set-up right now: leave it alone (code review C12-1).
+            return ProvisioningRun::query()->findOrFail($runId);
+        }
+    }
+
+    public const LOCK_SECONDS = 900;
+
+    public static function lockKey(string $runId): string
+    {
+        return 'onboarding:provision:'.$runId;
+    }
+
+    /**
+     * Called by ProvisionSchoolJob::failed() when the worker killed the run (timeout, restart) before it could record
+     * its own failure (code review C12-1): the run and its running step become "failed", so a person can resume it.
+     */
+    public function recordKilled(string $runId, ?Throwable $e): void
+    {
+        $run = ProvisioningRun::query()->with('record')->find($runId);
+        if ($run === null || $run->finished() || $run->status === ProvisioningRun::FAILED) {
+            return;
+        }
+        $step = $run->steps()->where('status', ProvisioningStep::RUNNING)->first();
+        $this->fail($run, $run->record, $step, $e ?? new ProvisioningRefused('The set-up job was stopped by the queue worker.'));
+        Cache::lock(self::lockKey($runId))->forceRelease();
+    }
+
+    private function runLocked(string $runId): ProvisioningRun
+    {
+        $run = ProvisioningRun::query()->with('record')->findOrFail($runId);
+        if ($run->finished()) {
+            return $run;
+        }
+
+        $record = $run->record;
+        $user = CentralUser::query()->find((string) $run->started_by);
+        $current = null;
+
+        try {
+            if ($record->status !== OnboardingStatus::Provisioning) {
+                throw new ProvisioningRefused('The onboarding record is not in provisioning.');
+            }
+            // The approval gate (AC1) is re-checked here: only an approved record that reached Provisioning runs.
+            if ($record->decided_by === null || $record->decided_at === null) {
+                throw new ProvisioningRefused('The onboarding record has no approval.');
+            }
+            if (! $user instanceof CentralUser || ! $this->authority->allows($user, OnboardingAuthority::PROVISION, FeatureAction::Write)) {
+                throw new ProvisioningRefused('The person who started provisioning no longer holds tenant.provision.');
             }
 
-            $record = $run->record;
-            $user = CentralUser::query()->find((string) $run->started_by);
-            $current = null;
+            $run->forceFill(['status' => ProvisioningRun::RUNNING, 'attempts' => $run->attempts + 1, 'started_at' => $run->started_at ?? CarbonImmutable::now('UTC'), 'last_error' => null])->save();
 
-            try {
-                if ($record->status !== OnboardingStatus::Provisioning) {
-                    throw new RuntimeException('The onboarding record is not in provisioning.');
+            foreach ($run->steps()->get() as $step) {
+                if ($step->finished()) {
+                    continue;
                 }
-                // The approval gate (AC1) is re-checked here: only an approved record that reached Provisioning runs.
-                if ($record->decided_by === null || $record->decided_at === null) {
-                    throw new RuntimeException('The onboarding record has no approval.');
-                }
-                if (! $user instanceof CentralUser || ! $this->authority->allows($user, OnboardingAuthority::PROVISION)) {
-                    throw new RuntimeException('The person who started provisioning no longer holds tenant.provision.');
-                }
+                $current = $step;
+                Event::dispatch(new ProvisioningStepStarting($run->id, $step->step));
+                $step->forceFill(['status' => ProvisioningStep::RUNNING, 'started_at' => CarbonImmutable::now('UTC'), 'error' => null])->save();
 
-                $run->forceFill(['status' => ProvisioningRun::RUNNING, 'attempts' => $run->attempts + 1, 'started_at' => $run->started_at ?? CarbonImmutable::now('UTC'), 'last_error' => null])->save();
+                [$status, $detail] = $this->{'step'.Str::studly($step->step)}($record->refresh(), $user, $run);
 
-                foreach ($run->steps()->get() as $step) {
-                    if ($step->finished()) {
-                        continue;
-                    }
-                    $current = $step;
-                    Event::dispatch(new ProvisioningStepStarting($run->id, $step->step));
-                    $step->forceFill(['status' => ProvisioningStep::RUNNING, 'started_at' => CarbonImmutable::now('UTC'), 'error' => null])->save();
-
-                    [$status, $detail] = $this->{'step'.Str::studly($step->step)}($record->refresh(), $user, $run);
-
-                    $step->forceFill(['status' => $status, 'detail' => $detail, 'finished_at' => CarbonImmutable::now('UTC')])->save();
-                }
-
-                $pending = $run->steps()->where('status', ProvisioningStep::PENDING_HOOK)->exists();
-                $run->forceFill(['status' => $pending ? ProvisioningRun::COMPLETED_WITH_PENDING : ProvisioningRun::COMPLETED, 'finished_at' => CarbonImmutable::now('UTC')])->save();
-            } catch (Throwable $e) {
-                $this->fail($run, $record, $current, $e);
+                $step->forceFill(['status' => $status, 'detail' => $detail, 'finished_at' => CarbonImmutable::now('UTC')])->save();
             }
 
-            return $run->refresh();
-        });
+            $pending = $run->steps()->where('status', ProvisioningStep::PENDING_HOOK)->exists();
+            $run->forceFill(['status' => $pending ? ProvisioningRun::COMPLETED_WITH_PENDING : ProvisioningRun::COMPLETED, 'finished_at' => CarbonImmutable::now('UTC')])->save();
+        } catch (Throwable $e) {
+            $this->fail($run, $record, $current, $e);
+        }
+
+        return $run->refresh();
     }
 
     // ── Steps. Each returns [status, non-sensitive detail] and is safe to run again. ────────────────────────────────
@@ -233,7 +263,7 @@ final class ProvisionSchool
         return $this->inSchool($record, function () {
             app(CatalogSync::class)->syncSchool();
             if (! Role::query()->where('key', 'school_administrator')->exists()) {
-                throw new RuntimeException('The School Administrator role template is missing.');
+                throw new ProvisioningRefused('The School Administrator role template is missing.');
             }
 
             return [ProvisioningStep::DONE, ['roles' => Role::query()->count(), 'catalog_version' => PermissionCatalog::VERSION]];
@@ -378,22 +408,30 @@ final class ProvisionSchool
         $phone = $record->admin_phone;
 
         return $this->inSchool($record, function () use ($name, $email, $phone) {
-            $user = SchoolUser::query()->where('email', $email)->first();
-            if ($user === null) {
-                $user = new SchoolUser;
-                // A random password nobody knows: the person chooses their own through the invitation (D6-5).
-                $user->forceFill(['user_type' => 'staff', 'name' => $name, 'email' => $email, 'phone' => $phone,
-                    'password' => Str::password(40), 'status' => 'active', 'activation_required' => true])->save();
+            // Account, role and audit commit together (code review C12-3): a retry never finds an account without its role.
+            $user = DB::connection('tenant')->transaction(function () use ($name, $email, $phone) {
+                $user = SchoolUser::query()->where('email', $email)->lockForUpdate()->first();
+                $created = $user === null;
+                if ($created) {
+                    $user = new SchoolUser;
+                    // A random password nobody knows: the person chooses their own through the invitation (D6-5).
+                    $user->forceFill(['user_type' => 'staff', 'name' => $name, 'email' => $email, 'phone' => $phone,
+                        'password' => Str::password(40), 'status' => 'active', 'activation_required' => true])->save();
+                    $this->audit->record('identity.account.created', $user, after: ['type' => 'staff', 'roles' => ['school_administrator']], domain: AuditDomain::School, actor: AuditActor::system('Provisioning'));
+                }
                 $role = Role::query()->where('key', 'school_administrator')->firstOrFail();
-                $user->roles()->syncWithoutDetaching([$role->id]);
-                $this->audit->record('authorization.role_assigned', $user, after: ['role' => 'school_administrator'], reason: 'First School Administrator (onboarding)',
-                    domain: AuditDomain::School, actor: AuditActor::system('Provisioning'));
-                $this->audit->record('identity.account.created', $user, after: ['type' => 'staff', 'roles' => ['school_administrator']], domain: AuditDomain::School, actor: AuditActor::system('Provisioning'));
-            }
+                if (! $user->roles()->whereKey($role->id)->exists()) {
+                    $user->roles()->attach($role->id);
+                    $this->audit->record('authorization.role_assigned', $user, after: ['role' => 'school_administrator'], reason: 'First School Administrator (onboarding)',
+                        domain: AuditDomain::School, actor: AuditActor::system('Provisioning'));
+                }
 
-            $pending = AccountActivation::query()->where('user_id', $user->id)->whereNull('used_at')->where('expires_at', '>', CarbonImmutable::now('UTC'))->exists();
-            $sent = $pending || app(AccountActivations::class)->issue($user, AccountActivations::INVITATION, AuditActor::system('Provisioning'));
-            if (! $sent) {
+                return $user;
+            });
+
+            // Always a fresh link (code review C12-2): a resumed run never assumes an earlier, possibly unsent link
+            // reached the person. A new link replaces any older unused one. A send failure fails the step (resumable).
+            if (! app(AccountActivations::class)->issue($user, AccountActivations::INVITATION, AuditActor::system('Provisioning'))) {
                 throw new ProvisioningRefused('The invitation could not be sent: the first administrator has no email address.');
             }
 
@@ -426,12 +464,12 @@ final class ProvisionSchool
 
     private function school(OnboardingRecord $record): School
     {
-        return School::query()->find((string) $record->school_id) ?? throw new RuntimeException('The school code is not allocated yet.');
+        return School::query()->find((string) $record->school_id) ?? throw new ProvisioningRefused('The school code is not allocated yet.');
     }
 
     private function tenant(OnboardingRecord $record): Tenant
     {
-        return Tenant::query()->find((string) $record->tenant_id) ?? throw new RuntimeException('The school is not created yet.');
+        return Tenant::query()->find((string) $record->tenant_id) ?? throw new ProvisioningRefused('The school is not created yet.');
     }
 
     /**
@@ -452,17 +490,22 @@ final class ProvisionSchool
         $run->forceFill(['status' => ProvisioningRun::FAILED, 'last_error' => ($step === null ? '' : $step->step.': ').$message])->save();
 
         Log::critical('onboarding.provisioning_failed', ['reference' => $record->reference, 'step' => $step?->step, 'error' => $e::class]);
+        report($e); // the full detail goes to the server log only; the console shows the sanitized message
         $this->audit->record('onboarding.provisioning_failed', $record, after: ['step' => $step?->step, 'error' => class_basename($e)], actor: AuditActor::system('Provisioning'));
     }
 
-    /** A plain message without SQL, credentials or stack details (§30.3). */
+    /**
+     * A plain message without SQL, credentials, internal keys or stack details (§30.3; security review S12-1). Only the
+     * module's own refusals and validation messages are shown as written; anything else gets a generic message and the
+     * detail stays in the server log (Log::critical in fail()).
+     */
     private function sanitize(Throwable $e): string
     {
         return match (true) {
-            $e instanceof ProvisioningRefused, $e instanceof RuntimeException && ! $e instanceof QueryException => mb_substr($e->getMessage(), 0, 500),
+            $e instanceof ProvisioningRefused => mb_substr($e->getMessage(), 0, 500),
             $e instanceof ValidationException => mb_substr(implode(' ', $e->validator->errors()->all()), 0, 500),
             $e instanceof QueryException => 'A database error stopped this step (SQLSTATE '.($e->errorInfo[0] ?? 'n/a').'). The details are in the server log.',
-            default => 'This step stopped unexpectedly ('.class_basename($e).'). The details are in the server log.',
+            default => 'This step stopped unexpectedly. The details are in the server log (reference: '.class_basename($e).').',
         };
     }
 }

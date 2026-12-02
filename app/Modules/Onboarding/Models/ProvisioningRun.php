@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $started_at
  * @property CarbonImmutable|null $finished_at
  * @property string|null $last_error
+ * @property CarbonImmutable $updated_at
  * @property-read OnboardingRecord $record
  * @property-read Collection<int, ProvisioningStep> $steps
  */
@@ -43,7 +44,7 @@ final class ProvisioningRun extends CentralModel
 
     protected function casts(): array
     {
-        return ['attempts' => 'integer', 'started_at' => 'immutable_datetime', 'finished_at' => 'immutable_datetime'];
+        return ['attempts' => 'integer', 'started_at' => 'immutable_datetime', 'finished_at' => 'immutable_datetime', 'updated_at' => 'immutable_datetime', 'created_at' => 'immutable_datetime'];
     }
 
     /** @return BelongsTo<OnboardingRecord, $this> */

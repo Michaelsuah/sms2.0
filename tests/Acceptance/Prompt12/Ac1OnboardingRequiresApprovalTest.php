@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Onboarding\Actions\OnboardingRefused;
 use App\Modules\Onboarding\Actions\OnboardingService;
+use App\Modules\Onboarding\Livewire\OnboardingRecordPage;
 use App\Modules\Onboarding\Models\OnboardingRecord;
 use App\Modules\Onboarding\Models\OnboardingStatus;
 use App\Modules\Onboarding\Models\ProvisioningRun;
@@ -90,4 +91,27 @@ test('AC1: the provisioning run itself refuses a record without an approval, eve
 
     expect($result->status)->toBe(ProvisioningRun::FAILED)->and($result->last_error)->toContain('no approval')
         ->and(Tenant::query()->count())->toBe(0)->and(OnboardingRecord::query()->whereNotNull('school_id')->count())->toBe(0);
+});
+
+test('AC1 (S12-2): someone who changed another person\'s draft cannot approve it either', function () {
+    $maker = Onboarding::staff(['onboarding.manage']);
+    $editorApprover = Onboarding::staff(['onboarding.manage', 'onboarding.approve', 'onboarding.contacts_view']);
+    $record = $this->service->createDraft($maker, Onboarding::data($this->district));
+    $this->service->update($editorApprover, $record, ['admin_email' => 'takeover@example.test'] + Onboarding::data($this->district));
+    $this->service->submit($maker, $record);
+
+    expect(fn () => $this->service->approve($editorApprover, $record))->toThrow(OnboardingRefused::class, 'another administrator')
+        ->and($record->refresh()->status)->toBe(OnboardingStatus::Submitted);
+});
+
+test('AC1 (Q-127, S12-3): an approver without contact access sees the future administrator\'s email, and that view is audited', function () {
+    $maker = Onboarding::staff(['onboarding.manage']);
+    $record = $this->service->createDraft($maker, Onboarding::data($this->district));
+    $this->service->submit($maker, $record);
+    $approver = Onboarding::staff(['onboarding.approve']);
+
+    Livewire\Livewire::actingAs($approver, 'platform');
+    Livewire\Livewire::test(OnboardingRecordPage::class, ['reference' => $record->reference])
+        ->assertSee($record->admin_email)->assertDontSee('Musu Kollie')->assertDontSee('+231 770 000 001');
+    expect(AuditEvent::query()->where('action', 'onboarding.admin_email_viewed')->where('actor_id', $approver->id)->where('sensitive_read', true)->exists())->toBeTrue();
 });

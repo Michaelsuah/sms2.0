@@ -65,8 +65,12 @@ final class IdentityAdministration
         return $level !== null && $level >= ($this->adminLevel($target) ?? 0);
     }
 
-    /** Removes every second factor and recovery code; the user must enrol again at the next sign-in. */
-    public function resetSecondFactor(Identity $actor, Identity $target, string $reason): void
+    /**
+     * Removes every second factor and recovery code; the user must enrol again at the next sign-in. Returns false when
+     * an MFA-required account has no channel for its activation link (security review S12-7): the caller tells the
+     * administrator, because that person cannot set up two-step login again until a contact is added.
+     */
+    public function resetSecondFactor(Identity $actor, Identity $target, string $reason): bool
     {
         $this->authorise($actor, $target, $reason);
 
@@ -80,12 +84,12 @@ final class IdentityAdministration
         // D6-5 (Prompt 12): an MFA-required account sets up again only from a single-use activation link sent to its
         // own email or phone, so whoever knows the password alone cannot register their own authenticator.
         if (app(MfaRequirement::class)->requiredFor($target)) {
-            app(AccountActivations::class)->issue($target, AccountActivations::FACTOR_RESET, AuditActor::fromUser($actor));
-
-            return;
+            return app(AccountActivations::class)->issue($target, AccountActivations::FACTOR_RESET, AuditActor::fromUser($actor), deferred: true);
         }
 
         $this->notify($target, 'mfa_reset_notice', 'An administrator reset the two-step login on your AfroLandTech SMS account. You will be asked to set it up again the next time you sign in. If you did not ask for this, contact your administrator at once.');
+
+        return true;
     }
 
     public function suspend(Identity $actor, Identity $target, string $reason): void

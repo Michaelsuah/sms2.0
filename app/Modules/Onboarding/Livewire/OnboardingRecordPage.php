@@ -46,6 +46,10 @@ final class OnboardingRecordPage extends ConsoleScreen
         $this->reference = $record->reference;
         if ($this->can(OnboardingAuthority::CONTACTS)) {
             app(AuditLogger::class)->recordRead('onboarding.contacts_viewed', $record, actor: AuditActor::fromUser($this->actor()));
+        } elseif ($this->can(OnboardingAuthority::APPROVE) && $record->status === OnboardingStatus::Submitted) {
+            // Q-127 safe default (security review S12-3): an approver sees the email that will become the School
+            // Administrator's sign-in, so they can check it before approving. Only that field; audited.
+            app(AuditLogger::class)->recordRead('onboarding.admin_email_viewed', $record, actor: AuditActor::fromUser($this->actor()));
         }
     }
 
@@ -62,7 +66,7 @@ final class OnboardingRecordPage extends ConsoleScreen
 
     public function reject(OnboardingService $service): void
     {
-        $this->attempt(fn () => $service->reject($this->actor(), $this->record($this->reference), $this->rejectReason), 'Rejected. The applicant is told the outcome.', 'rejectReason');
+        $this->attempt(fn () => $service->reject($this->actor(), $this->record($this->reference), $this->rejectReason), 'Rejected. Tell the applicant: automatic notices start with Prompt 18.', 'rejectReason');
         $this->rejectReason = '';
     }
 
@@ -85,10 +89,12 @@ final class OnboardingRecordPage extends ConsoleScreen
             'levels' => $record->levelNames(),
             'school' => $record->school_id === null ? null : School::query()->find($record->school_id),
             'contacts' => $this->can(OnboardingAuthority::CONTACTS),
+            'approverEmail' => ! $this->can(OnboardingAuthority::CONTACTS) && $this->can(OnboardingAuthority::APPROVE) && $record->status === OnboardingStatus::Submitted
+                ? $record->admin_email : null,
             'mayEdit' => $record->status->editable() && $this->can(OnboardingAuthority::MANAGE),
             'maySubmit' => $record->status === OnboardingStatus::Draft && $this->can(OnboardingAuthority::MANAGE),
             'mayDecide' => $record->status === OnboardingStatus::Submitted && $this->can(OnboardingAuthority::APPROVE),
-            'preparedByMe' => in_array($actor->id, [$record->created_by, $record->submitted_by], true),
+            'preparedByMe' => $record->preparedBy($actor->id),
             'mayProvision' => $this->can(OnboardingAuthority::PROVISION) && ($record->status === OnboardingStatus::Approved
                 || ($record->status === OnboardingStatus::Provisioning && $run?->status === ProvisioningRun::FAILED)),
             'polling' => $run !== null && in_array($run->status, [ProvisioningRun::QUEUED, ProvisioningRun::RUNNING], true),

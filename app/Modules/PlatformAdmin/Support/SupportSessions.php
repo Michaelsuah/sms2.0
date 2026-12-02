@@ -16,6 +16,7 @@ use App\Modules\Tenancy\Support\TenantDatabaseResolver;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -41,6 +42,13 @@ final class SupportSessions
     public function start(CentralUser $staff, Tenant $tenant, string $reason, int $minutes): SupportSessionRecord
     {
         $this->authority->require($staff, OnboardingAuthority::SUPPORT);
+
+        // One open session per person and school, even under a double submit (security review nit).
+        return Cache::lock('support:start:'.$staff->id.':'.$tenant->id, 30)->block(5, fn () => $this->startLocked($staff, $tenant, $reason, $minutes));
+    }
+
+    private function startLocked(CentralUser $staff, Tenant $tenant, string $reason, int $minutes): SupportSessionRecord
+    {
         if ($this->open($staff, $tenant) !== null) {
             throw new OnboardingRefused('You already have an open support session for this school. End it before starting another.');
         }

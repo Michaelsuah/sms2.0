@@ -19,7 +19,10 @@ use App\Support\Notifications\SmsGateway;
 use App\Support\Security\LoggingSecurityAlerts;
 use App\Support\Security\SecurityAlerts;
 use Illuminate\Routing\Router;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
 
@@ -50,6 +53,10 @@ final class IdentityServiceProvider extends ModuleServiceProvider
 
     public function boot(Router $router): void
     {
+        // Prompt 12: activation pages have their own counter per address. An unnamed throttle shares one counter per IP
+        // across every route that uses one, so busy pages could lock people out of their activation link (a whole
+        // school often sits behind one address).
+        RateLimiter::for('activation', fn (Request $request) => Limit::perMinute(30)->by('activation|'.$request->ip()));
         Auth::provider('central', fn ($app, array $config) => new CentralUserProvider($app['hash'], (string) $config['domain']));
         Auth::provider('school', fn ($app, array $config) => new SchoolUserProvider($app, $app['hash'], (string) $config['user_type']));
 

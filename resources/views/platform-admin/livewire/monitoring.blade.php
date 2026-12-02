@@ -9,14 +9,14 @@
         <div class="overflow-x-auto">
             <table class="w-full border-collapse text-sm" data-db-health>
                 <caption class="sr-only">School database health</caption>
-                <thead><tr class="border-b-2 border-line-strong text-left"><th scope="col" class="p-2">School</th><th scope="col" class="p-2">Status</th><th scope="col" class="p-2">Schema</th><th scope="col" class="p-2 text-right">Size</th><th scope="col" class="p-2">Problem</th></tr></thead>
+                <thead><tr class="border-b-2 border-line-strong text-left"><th scope="col" class="p-2">School</th><th scope="col" class="p-2">Status</th><th scope="col" class="p-2">Schema</th><th scope="col" class="p-2 text-right">Size at last backup</th><th scope="col" class="p-2">Problem</th></tr></thead>
                 <tbody>
                 @foreach ($databases as $d)
                     <tr class="border-b border-line">
                         <td class="p-2 font-mono">{{ $d->tenant?->school_code ?? '—' }}</td>
                         <td class="p-2"><x-alt.badge :status="$d->status->value === 'ready' ? 'success' : 'warning'">{{ ucfirst($d->status->value) }}</x-alt.badge></td>
                         <td class="p-2 font-mono">{{ $d->schema_version ?? '—' }}</td>
-                        <td class="p-2 text-right tabular-nums">{{ isset($sizes[$d->database]) ? number_format($sizes[$d->database] / 1048576, 1).' MB' : '—' }}</td>
+                        <td class="p-2 text-right tabular-nums">@php($size = $backups->first(fn ($b) => $b->tenant_id === $d->tenant_id && $b->db_size_bytes !== null)?->db_size_bytes){{ $size !== null ? number_format($size / 1048576, 1).' MB' : '—' }}</td>
                         <td class="p-2">{{ $d->last_error ? 'Last operation failed at step '.($d->provisioning_step ?? 'unknown') : '' }}</td>
                     </tr>
                 @endforeach

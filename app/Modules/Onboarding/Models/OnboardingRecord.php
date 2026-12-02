@@ -44,6 +44,7 @@ use Illuminate\Support\Str;
  * @property string|null $principal_photo_file_id
  * @property string|null $school_photo_file_id
  * @property string|null $created_by
+ * @property list<string>|null $editor_ids
  * @property string|null $submitted_by
  * @property CarbonImmutable|null $submitted_at
  * @property string|null $decided_by
@@ -74,6 +75,7 @@ final class OnboardingRecord extends CentralModel
         return [
             'status' => OnboardingStatus::class,
             'level_ids' => 'array',
+            'editor_ids' => 'array',
             'estimated_enrolment' => 'integer',
             'principal_name' => SensitiveEncrypted::class,
             'principal_phone' => SensitiveEncrypted::class,
@@ -127,6 +129,17 @@ final class OnboardingRecord extends CentralModel
     public function run(): HasOne
     {
         return $this->hasOne(ProvisioningRun::class);
+    }
+
+    /** D12-1 (security review S12-2): anyone who prepared, changed or submitted the record. */
+    public function preparedBy(string $userId): bool
+    {
+        return in_array($userId, [$this->created_by, $this->submitted_by, ...($this->editor_ids ?? [])], true);
+    }
+
+    public function addEditor(string $userId): void
+    {
+        $this->editor_ids = array_values(array_unique([...($this->editor_ids ?? []), $userId]));
     }
 
     /** @return list<string> level names in list order */

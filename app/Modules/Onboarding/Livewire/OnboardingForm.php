@@ -8,6 +8,8 @@ use App\Modules\Onboarding\Actions\OnboardingAuthority;
 use App\Modules\Onboarding\Actions\OnboardingService;
 use App\Modules\Onboarding\Models\OnboardingRecord;
 use App\Modules\PlatformAdmin\Livewire\ConsoleScreen;
+use App\Support\Audit\AuditActor;
+use App\Support\Audit\AuditLogger;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -89,6 +91,7 @@ final class OnboardingForm extends ConsoleScreen
         $this->estimated_enrolment = (string) $record->estimated_enrolment;
         $this->level_ids = array_map('strval', $record->level_ids ?? []);
         if ($this->showContacts()) {
+            app(AuditLogger::class)->recordRead('onboarding.contacts_viewed', $record, actor: AuditActor::fromUser($this->actor())); // S12-6
             foreach (['principal_name', 'principal_phone', 'principal_email', 'admin_name', 'admin_email', 'admin_phone'] as $field) {
                 $this->{$field} = (string) $record->{$field};
             }

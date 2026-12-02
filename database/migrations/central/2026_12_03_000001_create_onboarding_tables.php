@@ -64,6 +64,7 @@ return new class extends Migration
             $table->ulid('principal_photo_file_id')->nullable()->comment('file_objects (platform file, restricted)');
             $table->ulid('school_photo_file_id')->nullable()->comment('file_objects (platform file, restricted)');
             $table->char('created_by', 26)->nullable()->comment('Central user; null for a public application');
+            $table->json('editor_ids')->nullable()->comment('Every central user who created or changed the draft; none of them may decide it (D12-1, S12-2)');
             $table->char('submitted_by', 26)->nullable();
             $table->dateTime('submitted_at')->nullable();
             $table->char('decided_by', 26)->nullable();

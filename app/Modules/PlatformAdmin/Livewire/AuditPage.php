@@ -45,7 +45,7 @@ final class AuditPage extends ConsoleScreen
 
         return view('platform-admin::livewire.audit', [
             'events' => AuditEvent::query()->where('domain', 'platform')
-                ->when($action !== '', fn ($q) => $q->where('action', 'like', $action.'%'))
+                ->when($action !== '', fn ($q) => $q->where('action', 'like', str_replace('_', '\\_', $action).'%'))
                 ->when($school !== '', fn ($q) => $q->where('tenant_key', $school))
                 ->orderByDesc('occurred_at')->paginate(50, ['occurred_at', 'action', 'actor_type', 'actor_display', 'tenant_key', 'subject_type', 'subject_id', 'reason']),
         ]);

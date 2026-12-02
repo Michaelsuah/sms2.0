@@ -34,4 +34,10 @@ final class ProvisionSchoolJob implements ShouldQueue
     {
         $provisioning->run($this->runId);
     }
+
+    /** The worker killed the job (timeout, restart): record it on the run so a person can resume (code review C12-1). */
+    public function failed(?\Throwable $e): void
+    {
+        app(ProvisionSchool::class)->recordKilled($this->runId, $e);
+    }
 }

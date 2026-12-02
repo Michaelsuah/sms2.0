@@ -61,8 +61,8 @@ test('onboard a school end to end, then the new School Administrator activates, 
     await maker.getByLabel('Operating currency').selectOption({ label: 'Liberian dollars (LRD)' });
     await maker.getByLabel("Principal's full name").fill('Musu Kollie');
     await maker.getByLabel("Principal's phone").fill('+231 770 000 001');
-    await maker.getByRole('textbox', { name: 'Full name', exact: true }).fill('Varney Flomo');
-    await maker.getByRole('textbox', { name: 'Email', exact: true }).fill(adminEmail);
+    await maker.getByRole('textbox', { name: 'Full name (required)', exact: true }).fill('Varney Flomo');
+    await maker.getByRole('textbox', { name: 'Email (required)', exact: true }).fill(adminEmail);
     await maker.getByRole('button', { name: 'Save draft' }).click();
     await expect(maker).toHaveURL(/\/platform\/onboarding\/ONB-[A-Z0-9]{8}$/);
     const recordUrl = new URL(maker.url()).pathname;

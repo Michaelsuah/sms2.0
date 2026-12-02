@@ -145,7 +145,7 @@ test('AC2: a run stopped by a failure resumes at the failed step; finished steps
     Identities::in(Onboarding::tenant($record), fn () => expect(SchoolUser::query()->count())->toBe(1)->and(StudentIdSequence::query()->count())->toBe(1));
 });
 
-test('AC2: provisioning never runs in a web request, and a finished run does nothing when started again', function () {
+test('AC2: a finished run does nothing when started again (the web-request refusal is in tests/Feature/Onboarding/ProvisioningRobustnessTest.php)', function () {
     $record = Onboarding::provisioned();
     $run = Onboarding::run($record);
     $steps = $run->steps()->get()->mapWithKeys(fn ($s) => [$s->step => (string) $s->finished_at])->all();
@@ -167,4 +167,20 @@ test('AC2: provisioning touches exactly one NEW database: an existing schema und
     expect($run->status)->toBe(ProvisioningRun::FAILED)
         ->and($run->steps()->where('step', 'create_tenant')->value('error'))->toContain('already exists')
         ->and(Onboarding::tenant($record->refresh())->database()->exists())->toBeFalse();
+});
+
+test('AC2 (S12-1): an unexpected failure shows a generic message in the console; the detail stays in the server log', function () {
+    $record = Onboarding::approved();
+    Event::listen(ProvisioningStepStarting::class, function (ProvisioningStepStarting $e) {
+        if ($e->step === 'roles') {
+            throw new RuntimeException('Internal detail: alt_tenant_secretname host=10.0.0.5');
+        }
+    });
+
+    app(OnboardingService::class)->startProvisioning(Onboarding::staff(['tenant.provision']), $record);
+    $run = Onboarding::run($record);
+
+    expect($run->status)->toBe(ProvisioningRun::FAILED)
+        ->and($run->last_error)->toContain('stopped unexpectedly')->not->toContain('alt_tenant_secretname')->not->toContain('10.0.0.5')
+        ->and($run->steps()->where('step', 'roles')->value('error'))->not->toContain('secretname');
 });

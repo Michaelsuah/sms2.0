@@ -50,10 +50,10 @@ Route::middleware('web')->group(function () use ($signedIn) {
             // Prompt 12 (D6-5): single-use activation links for invited and factor-reset accounts.
             if ($side->isCentral()) {
                 Route::livewire('/activate/{token}', Activate::class)->defaults('side', $side->value)
-                    ->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:30,1')->name('activate');
+                    ->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:activation')->name('activate');
             } else {
                 Route::livewire('/activate/{school}/{token}', Activate::class)->defaults('side', $side->value)
-                    ->where(['school' => '[A-Za-z0-9-]{1,8}', 'token' => '[A-Za-z0-9]{48}'])->middleware('throttle:30,1')->name('activate');
+                    ->where(['school' => '[A-Za-z0-9-]{1,8}', 'token' => '[A-Za-z0-9]{48}'])->middleware('throttle:activation')->name('activate');
             }
 
             if ($side->isCentral()) {
