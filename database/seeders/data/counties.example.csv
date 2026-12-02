@@ -1,0 +1,30 @@
+# ALT-EXAMPLE-ONLY
+# ======================================================================================================================
+# EXAMPLE FILE — NOT AN OFFICIAL LIST. NEEDS AFROLANDTECH CONFIRMATION (EV-05, §26.2, §8.5).
+#
+# County codes are assigned in the ORDER of the rows below (01, 02, 03 …). AfroLandTech has not yet supplied the order
+# it wants, nor compared the official Liberian county and education-district lists with its registry (EV-05).
+# The names below are Liberia's fifteen counties in ALPHABETICAL order, used only to demonstrate the import. Alphabetical
+# order gives Bong = 02, which does NOT match the §8.5 example "06 = Bong County": the real order must come from
+# AfroLandTech.
+#
+# The import command refuses this file outside local and testing (marker on the first line).
+# For the real file: one county per row, in AfroLandTech's order, optionally with the expected_code column filled in;
+# the import then refuses everything if any generated code differs from the expected one.
+# ======================================================================================================================
+name,expected_code
+Bomi,
+Bong,
+Gbarpolu,
+Grand Bassa,
+Grand Cape Mount,
+Grand Gedeh,
+Grand Kru,
+Lofa,
+Margibi,
+Maryland,
+Montserrado,
+Nimba,
+River Cess,
+River Gee,
+Sinoe,

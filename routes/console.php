@@ -25,3 +25,6 @@ Schedule::command('queue:prune-failed', ['--hours' => 168])->daily()->onOneServe
 // Prompt 08 (§8.7.2, D-66): scheduled feature activations and deactivations (for example at the start of an academic
 // year) are applied within a minute of their time.
 Schedule::command('features:apply-schedules')->everyMinute()->withoutOverlapping()->onOneServer();
+
+// Prompt 10 (§8.6.4, GOV-01): flag districts without a DEO and counties without a County Education Officer.
+Schedule::command('registries:flag-vacancies')->dailyAt('06:00')->onOneServer();
