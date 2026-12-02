@@ -24,7 +24,7 @@ use InvalidArgumentException;
  */
 final class PermissionCatalog
 {
-    public const VERSION = 2;
+    public const VERSION = 3;
 
     /** Platform domain (§16.1 Platform Operator, §16.1.1, §8.4, §8.4.1, §8.6.5). @var array<string, array{0: string, 1: string, 2?: string}> */
     private const PLATFORM = [
@@ -33,6 +33,11 @@ final class PermissionCatalog
         'identity.administer' => ['foundation.authentication', 'Reset second factors, suspend and reinstate platform accounts (§18.5)'],
         'audit.view' => ['foundation.audit', 'View the platform audit log (§8.2)'],
         'tenant.provision' => ['platform.tenancy', 'Provision schools and their databases (§9.3, §16.1)'],
+        // Prompt 12 (D12-2): onboarding rights are split; each is granted individually (§16.1). The approver can never
+        // be the record's creator or submitter (D12-1, IMPL-REC, Q-123).
+        'onboarding.manage' => ['platform.tenancy', 'Create, edit and submit school onboarding records; apply school profile change requests (§8.5)'],
+        'onboarding.approve' => ['platform.tenancy', 'Approve or reject a school onboarding record another person prepared (§8.5, §15.7, PLT-02)'],
+        'onboarding.contacts_view' => ['platform.tenancy', 'See Principal and first-administrator contact data and the profile photos (§8.5 "restricted to authorized platform roles")'],
         'tenant.lifecycle' => ['platform.tenancy', 'Suspend, cancel and reactivate schools (§9.10)'],
         'tenant.approve_deletion' => ['platform.tenancy', 'Approve permanent tenant deletion alongside a Super Administrator (§9.10.8, D-21, D-60)', 'S'],
         'tenant.export' => ['platform.tenancy', 'Export a school\'s full database (§8.4, §16.2, §19.1)', 'S'],

@@ -30,7 +30,7 @@ use InvalidArgumentException;
  */
 final class FeatureCatalog
 {
-    public const VERSION = 3;
+    public const VERSION = 4;
 
     private const P = 'platform';
 
@@ -49,7 +49,7 @@ final class FeatureCatalog
      */
     private const ENTRIES = [
         // ── §29.A.1 AfroLandTech Central Platform (P) ──────────────────────────────────────────────────────────
-        'platform.tenancy' => ['Tenant & School Management', 'module', null, 'platform', self::P, 'Onboarding approval, provisioning, lifecycle, offboarding', '§29.A.1, §9.3, §9.10', ['platform.geography'], ['jobs' => ['Tenant lifecycle timers (grace, retention, deletion warnings)']]],
+        'platform.tenancy' => ['Tenant & School Management', 'module', null, 'platform', self::P, 'Onboarding approval, provisioning, lifecycle, offboarding', '§29.A.1, §9.3, §9.10', ['platform.geography'], ['release' => 'pilot', 'jobs' => ['Tenant lifecycle timers (grace, retention, deletion warnings)', 'School provisioning runs (Prompt 12)']]],
         'platform.geography' => ['Global Registries & Codes', 'module', null, 'platform', self::P, 'Counties, districts, schools, current-district history', '§29.A.1, §8.5', [], ['release' => 'pilot', 'jobs' => ['registries:flag-vacancies (daily)']]],
         'platform.features' => ['Feature Management', 'module', null, 'platform', self::P, 'Catalog, plans, activation, history (depends on the tenant registry, part of the tenancy foundation)', '§29.A.1, §8.7', [], ['fixed' => true, 'release' => 'pilot', 'jobs' => ['features:apply-schedules (scheduled activation and deactivation)', 'Impact preview and deactivation per school', 'Feature change notices to school administrators']]],
         'platform.billing' => ['Subscription Billing & Mobile Money', 'module', null, 'platform', self::P, 'Per-student charges, payments, allocation, reconciliation (uses the Student Management snapshot)', '§29.A.1, §13', ['platform.learner_identity'], ['jobs' => ['Subscription charge generation', 'Subscription synchronization']]],

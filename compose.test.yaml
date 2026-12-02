@@ -16,7 +16,28 @@ x-test-env: &test-env
 
 services:
   app: { environment: *test-env }
-  queue: { environment: *test-env }
+  # Prompt 12: in browser runs the worker provisions schools and sends the invitation to Mailpit, where the onboarding
+  # journey reads it (§13 manual check path). Pest never uses this mailer (phpunit.xml forces "array").
+  queue:
+    environment:
+      <<: *test-env
+      MAIL_MAILER: smtp
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      mailpit: { condition: service_healthy }
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    # No profile: it starts only as a dependency of the queue worker, which only the browser run starts.
+    user: "65534:65534"
+    read_only: true
+    tmpfs: ["/tmp"]
+    networks: [backend, frontend]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck: { test: ["CMD", "/mailpit", "readyz"], interval: 5s, timeout: 5s, retries: 12 }
   scheduler: { environment: *test-env }
   mysql:
     tmpfs: ["/var/lib/mysql:uid=999,gid=999,mode=0750"]
@@ -66,12 +87,14 @@ services:
       - "/dev/null:/work/.env:ro"
     tmpfs: ["/work/docker/secrets:size=64k,mode=0555"]
     user: "${UID:-1000}:${GID:-1000}"
-    environment: { BASE_URL: "http://web:8080", HOME: /tmp, CI: "${CI:-}" }
+    environment: { BASE_URL: "http://web:8080", MAILPIT_URL: "http://mailpit:8025", HOME: /tmp, CI: "${CI:-}" }
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     networks: [frontend]
     depends_on:
       web: { condition: service_healthy }
+      queue: { condition: service_healthy }
+      mailpit: { condition: service_healthy }
     command: ["npx", "playwright", "test"]
 volumes:
   mysql-data: !reset null

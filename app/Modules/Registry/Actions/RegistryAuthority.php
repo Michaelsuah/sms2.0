@@ -47,10 +47,26 @@ final class RegistryAuthority
 
     private const FEATURES = [self::REGISTRY => 'platform.geography', self::ASSIGNMENTS => 'governance.assignments'];
 
+    /** Prompt 12: what a provisioning actor needs instead of registry.manage, and the only change it may make. */
+    public const PROVISION = 'tenant.provision';
+
+    public const SCHOOL_REGISTRATION = 'school_registration';
+
     public function __construct(private readonly Permissions $permissions, private readonly FeatureGate $features) {}
 
-    public function require(RegistryActor $actor, string $permission): void
+    public function require(RegistryActor $actor, string $permission, ?string $operation = null): void
     {
+        if ($actor->provisioning) {
+            if ($operation !== self::SCHOOL_REGISTRATION || $actor->user === null || $actor->user->domain !== 'platform'
+                || ! $this->permissions->has($actor->user, self::PROVISION)
+                || ! $this->features->allows('platform.tenancy', FeatureAction::Write->value)
+                || ! $this->features->allows('platform.geography', FeatureAction::Write->value)) {
+                throw new AuthorizationException('Provisioning can only register the school of an approved onboarding record, by a holder of tenant.provision.');
+            }
+
+            return;
+        }
+
         if ($actor->user === null) {
             if (! self::consoleActorAllowed($actor->console)) {
                 throw new LogicException('A console registry actor is only possible in an allow-listed artisan command.');

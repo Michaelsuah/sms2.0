@@ -1,5 +1,14 @@
 <div>
-    @if ($recoveryCodes !== [])
+    @if ($needsActivation)
+        <h1 class="mb-2 text-2xl font-bold text-ink sm:text-3xl">Open your activation link first</h1>
+        <p class="mb-4 text-base text-ink-muted" data-testid="needs-activation">
+            For your safety, two-step login on this account can only be set up after you open the activation link we sent to your
+            email in this browser. Open the link, then sign in again. If the link has expired, ask your administrator to send a new one.
+        </p>
+        <form method="POST" action="{{ $logoutUrl }}">@csrf
+            <button type="submit" class="alt-link text-base">Sign out</button>
+        </form>
+    @elseif ($recoveryCodes !== [])
         <h1 class="mb-2 text-2xl font-bold text-ink sm:text-3xl">Save your recovery codes</h1>
         <p class="mb-4 text-base text-ink-muted">
             Two-step login is now on. If you lose your phone, each of these codes lets you sign in once.

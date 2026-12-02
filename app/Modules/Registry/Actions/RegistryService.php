@@ -93,7 +93,7 @@ final class RegistryService
 
     public function registerSchool(RegistryActor $actor, string $districtId, string $name, ?CarbonImmutable $registeredOn = null): Registered
     {
-        $this->authority->require($actor, RegistryAuthority::REGISTRY);
+        $this->authority->require($actor, RegistryAuthority::REGISTRY, RegistryAuthority::SCHOOL_REGISTRATION);
         $name = $this->cleanName($name, 160);
         $registeredOn = ($registeredOn ?? CarbonImmutable::now('UTC'))->startOfDay();
 

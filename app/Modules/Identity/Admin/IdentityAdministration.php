@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Admin;
 
 use App\Modules\Authorization\Access\Permissions;
+use App\Modules\Identity\Activation\AccountActivations;
 use App\Modules\Identity\Contracts\Identity;
+use App\Modules\Identity\Mfa\MfaRequirement;
 use App\Modules\Identity\Mfa\SafeSend;
 use App\Modules\Identity\Sessions\SessionTracker;
 use App\Support\Audit\AuditActor;
@@ -75,6 +77,14 @@ final class IdentityAdministration
 
         $this->audit->record('identity.mfa.reset', $target->auditSubject(), before: ['factors' => $removed], after: ['factors' => []],
             reason: $reason, domain: $target->authGuard()->auditDomain(), actor: AuditActor::fromUser($actor));
+        // D6-5 (Prompt 12): an MFA-required account sets up again only from a single-use activation link sent to its
+        // own email or phone, so whoever knows the password alone cannot register their own authenticator.
+        if (app(MfaRequirement::class)->requiredFor($target)) {
+            app(AccountActivations::class)->issue($target, AccountActivations::FACTOR_RESET, AuditActor::fromUser($actor));
+
+            return;
+        }
+
         $this->notify($target, 'mfa_reset_notice', 'An administrator reset the two-step login on your AfroLandTech SMS account. You will be asked to set it up again the next time you sign in. If you did not ask for this, contact your administrator at once.');
     }
 

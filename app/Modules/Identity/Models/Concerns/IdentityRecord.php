@@ -27,6 +27,7 @@ trait IdentityRecord
         $this->mergeCasts([
             'password' => 'hashed',
             'sms_fallback_allowed' => 'boolean',
+            'activation_required' => 'boolean',
             'password_changed_at' => 'immutable_datetime',
         ]);
         $this->makeHidden(['password', 'opaque_ref']);
@@ -35,6 +36,11 @@ trait IdentityRecord
     public function auditSubject(): AuditSubject
     {
         return AuditSubject::fromModel($this);
+    }
+
+    public function activationRequired(): bool
+    {
+        return $this->getAttribute('activation_required') === true;
     }
 
     /** @param array<string, mixed> $attributes */

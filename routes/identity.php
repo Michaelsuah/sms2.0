@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Dashboard\Http\DashboardController;
 use App\Modules\Identity\Http\Controllers\AccountController;
+use App\Modules\Identity\Livewire\Activate;
 use App\Modules\Identity\Livewire\ConfirmIdentity;
 use App\Modules\Identity\Livewire\ForgotPassword;
 use App\Modules\Identity\Livewire\Login;
@@ -45,6 +46,15 @@ Route::middleware('web')->group(function () use ($signedIn) {
         Route::prefix($side->value)->name($side->value.'.')->middleware('authz.domain:'.$side->domain())->group(function () use ($side) {
             Route::livewire('/login', Login::class)->defaults('side', $side->value)->name('login');
             Route::livewire('/forgot-password', ForgotPassword::class)->defaults('side', $side->value)->name('password.request');
+
+            // Prompt 12 (D6-5): single-use activation links for invited and factor-reset accounts.
+            if ($side->isCentral()) {
+                Route::livewire('/activate/{token}', Activate::class)->defaults('side', $side->value)
+                    ->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:30,1')->name('activate');
+            } else {
+                Route::livewire('/activate/{school}/{token}', Activate::class)->defaults('side', $side->value)
+                    ->where(['school' => '[A-Za-z0-9-]{1,8}', 'token' => '[A-Za-z0-9]{48}'])->middleware('throttle:30,1')->name('activate');
+            }
 
             if ($side->isCentral()) {
                 Route::livewire('/reset-password/{token}', ResetPassword::class)->defaults('side', $side->value)

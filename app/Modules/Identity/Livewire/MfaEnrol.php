@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Livewire;
 
+use App\Modules\Identity\Activation\AccountActivations;
 use App\Modules\Identity\Login\LoginEvents;
 use App\Modules\Identity\Mfa\MfaRequirement;
 use App\Modules\Identity\Mfa\RecoveryCodes;
@@ -33,6 +34,9 @@ final class MfaEnrol extends GuardComponent
 
     public bool $smsSent = false;
 
+    /** D6-5: this account must open its activation link in this browser before setting up two-step login. */
+    public bool $needsActivation = false;
+
     public function mount(string $guard, SecondFactor $factors, MfaRequirement $mfa): void
     {
         $this->guard = AuthGuard::from($guard)->value;
@@ -40,6 +44,14 @@ final class MfaEnrol extends GuardComponent
 
         if ($mfa->hasConfirmedFactor($user)) {
             $this->redirectRoute($this->authGuard()->route($this->state()->mfaVerified($this->authGuard()) ? 'home' : 'mfa.challenge'));
+
+            return;
+        }
+
+        // D6-5 (Prompt 12, P06-F11/F17): an invited or factor-reset privileged account sets up its second factor only
+        // in a session that opened its activation link. No secret is created for anyone else.
+        if (! app(AccountActivations::class)->allowsEnrolment($user, request())) {
+            $this->needsActivation = true;
 
             return;
         }
@@ -60,6 +72,12 @@ final class MfaEnrol extends GuardComponent
 
     public function sendSms(SecondFactor $factors): void
     {
+        if (! app(AccountActivations::class)->allowsEnrolment($this->user(), request())) {
+            $this->needsActivation = true;
+
+            return;
+        }
+
         $this->smsSent = $factors->sendSmsCode($this->user());
 
         if (! $this->smsSent) {
@@ -75,6 +93,12 @@ final class MfaEnrol extends GuardComponent
     /** @param \Closure(): bool $check */
     private function enrolWith(\Closure $check, string $method): void
     {
+        if (! app(AccountActivations::class)->allowsEnrolment($this->user(), request())) {
+            $this->needsActivation = true;
+
+            return;
+        }
+
         $this->validate(['code' => ['required', 'string', 'max:16']], [], ['code' => 'code']);
         $inThisSession = $this->state()->get($this->authGuard(), 'enrolling') === true;
         $ok = $this->throttledCheck(fn () => $inThisSession && $check(), 'code', 'That code is not correct. Check the time on your phone is right and try the newest code.');
@@ -90,6 +114,7 @@ final class MfaEnrol extends GuardComponent
         $this->recoveryCodes = app(RecoveryCodes::class)->issue($user);
         app(LoginEvents::class)->record($guard, $user->identityId(), LoginEvents::MFA_SUCCEEDED, request());
         $this->state()->set($guard, 'enrolling', false);
+        app(AccountActivations::class)->complete($user, request());
         app(AuditLogger::class)->record('identity.mfa.enrolled', $user->auditSubject(), after: ['method' => $method], domain: $guard->auditDomain());
         app(SecondFactor::class)->notifyEnrolled($user);
     }

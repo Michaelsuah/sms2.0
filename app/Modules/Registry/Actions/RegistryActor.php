@@ -13,11 +13,21 @@ use App\Support\Audit\AuditActor;
  */
 final readonly class RegistryActor
 {
-    private function __construct(public ?CentralUser $user, public string $console) {}
+    private function __construct(public ?CentralUser $user, public string $console, public bool $provisioning = false) {}
 
     public static function user(CentralUser $user): self
     {
         return new self($user, '');
+    }
+
+    /**
+     * Prompt 12: the provisioning run allocating the school code of an APPROVED onboarding record (§8.5 Figure 6). It
+     * acts for the person who started provisioning and is checked against tenant.provision, and it may only register a
+     * school: RegistryAuthority refuses it for every other registry change.
+     */
+    public static function provisioning(CentralUser $startedBy): self
+    {
+        return new self($startedBy, '', true);
     }
 
     public static function console(string $command): self
