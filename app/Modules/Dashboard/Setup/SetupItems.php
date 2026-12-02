@@ -15,7 +15,7 @@ final class SetupItems
     public static function all(): array
     {
         return [
-            new SetupItem('school_profile', 'School profile', 'Check your school\'s name, address, contacts and logo.', 'profile.request_change', null, 12),
+            new SetupItem('school_profile', 'School profile', 'Check your school\'s name, address, contacts and logo.', 'profile.request_change', 'school.profile', 12),
             new SetupItem('academic_structure', 'Academic year and structure', 'Set the school year and how it is divided (for example semesters and periods).', 'academic.structure_manage', null, 15),
             new SetupItem('classes_subjects', 'Classes and subjects', 'Add your classes and the subjects taught in each class.', 'academic.structure_manage', null, 17),
             new SetupItem('staff', 'Staff', 'Add your teachers and other staff, and choose each Class Sponsor.', 'users.manage', null, 17),

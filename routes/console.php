@@ -31,3 +31,6 @@ Schedule::command('registries:flag-vacancies')->dailyAt('06:00')->onOneServer();
 
 // Prompt 11 (ADR 0015, §19.2.4): application metrics for node-exporter (queues, failed jobs, response time, errors).
 Schedule::command('monitoring:write-metrics')->everyMinute()->withoutOverlapping()->onOneServer();
+
+// Prompt 12 (AUZ-05): support sessions end on time in both logs, even when nobody opens them again.
+Schedule::command('support:close-expired')->everyMinute()->withoutOverlapping()->onOneServer();

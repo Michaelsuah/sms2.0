@@ -37,7 +37,7 @@ final class DomainMenu
         }
 
         return array_values(array_filter($this->items, fn (MenuItem $item) => $item->guard === $guard
-            && ($item->permission === null || app(Permissions::class)->has($user, $item->permission))
+            && ($item->permission === null || app(Permissions::class)->hasAny($user, explode('|', $item->permission)))
             && $this->featureVisible($user, $item)));
     }
 
@@ -45,7 +45,8 @@ final class DomainMenu
     {
         $feature = $item->feature;
         if ($feature === null && $item->permission !== null) {
-            $feature = PermissionCatalog::find($user->authGuard()->auditDomain(), $item->permission)?->featureKey;
+            // "a|b" (Prompt 12): any of several permissions opens the screen; the first names the feature.
+            $feature = PermissionCatalog::find($user->authGuard()->auditDomain(), explode('|', $item->permission)[0])?->featureKey;
             if ($feature === null) {
                 return false;
             }

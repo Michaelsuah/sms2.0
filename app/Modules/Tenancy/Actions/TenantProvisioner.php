@@ -89,6 +89,15 @@ final class TenantProvisioner
         });
     }
 
+    /**
+     * True when a schema with this school's database name already exists (Prompt 12: provisioning never adopts an
+     * existing schema). Asked as the provisioning account: information_schema lists only schemas the asker can see.
+     */
+    public function schemaExists(Tenant $tenant): bool
+    {
+        return $this->provisioner()->table('information_schema.SCHEMATA')->where('SCHEMA_NAME', self::databaseName($tenant))->exists();
+    }
+
     /** The school database name: alt_tenant_ + key with hyphens as underscores (keys never contain "_"). */
     public static function databaseName(Tenant $tenant): string
     {

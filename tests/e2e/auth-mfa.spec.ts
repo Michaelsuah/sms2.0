@@ -73,7 +73,7 @@ test('school administrator: sign in with the school code and enrol two-step logi
     await page.goto('/school/login');
     await ready(page);
     await expectNoSeriousA11yViolations(page, testInfo);
-    await page.getByLabel('School code').fill('E2E001');
+    await page.getByLabel('School code').fill('01001001');
     await page.getByLabel('Username or email').fill(`admin-${testInfo.project.name}-r${testInfo.retry}`);
     await page.getByLabel('Password').fill(PASSWORD);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -101,7 +101,7 @@ test('school administrator: sign in with the school code and enrol two-step logi
 test('a wrong password gets the generic message', async ({ page }) => {
     await page.goto('/school/login');
     await ready(page);
-    await page.getByLabel('School code').fill('E2E001');
+    await page.getByLabel('School code').fill('01001001');
     await page.getByLabel('Username or email').fill('nobody-here');
     await page.getByLabel('Password').fill('wrong password here');
     await page.getByRole('button', { name: 'Sign in' }).click();

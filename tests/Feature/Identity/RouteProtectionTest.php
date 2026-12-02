@@ -13,7 +13,7 @@ use Tests\Fixtures\Identity\Identities;
 
 uses(RefreshDatabase::class);
 
-const P06_PUBLIC_IDENTITY_ROUTES = ['/\.login$/', '/\.password\.(request|reset)$/'];
+const P06_PUBLIC_IDENTITY_ROUTES = ['/\.login$/', '/\.password\.(request|reset)$/', '/\.activate$/']; // Prompt 12: activation links (D6-5)
 const P06_MFA_PENDING_ROUTES = ['/\.mfa\.(enrol|challenge)$/', '/\.logout$/'];
 
 /** @return list<LaravelRoute> */

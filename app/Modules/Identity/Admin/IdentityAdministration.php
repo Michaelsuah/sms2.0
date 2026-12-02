@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Admin;
 
 use App\Modules\Authorization\Access\Permissions;
+use App\Modules\Identity\Activation\AccountActivations;
 use App\Modules\Identity\Contracts\Identity;
+use App\Modules\Identity\Mfa\MfaRequirement;
 use App\Modules\Identity\Mfa\SafeSend;
 use App\Modules\Identity\Sessions\SessionTracker;
 use App\Support\Audit\AuditActor;
@@ -63,8 +65,12 @@ final class IdentityAdministration
         return $level !== null && $level >= ($this->adminLevel($target) ?? 0);
     }
 
-    /** Removes every second factor and recovery code; the user must enrol again at the next sign-in. */
-    public function resetSecondFactor(Identity $actor, Identity $target, string $reason): void
+    /**
+     * Removes every second factor and recovery code; the user must enrol again at the next sign-in. Returns false when
+     * an MFA-required account has no channel for its activation link (security review S12-7): the caller tells the
+     * administrator, because that person cannot set up two-step login again until a contact is added.
+     */
+    public function resetSecondFactor(Identity $actor, Identity $target, string $reason): bool
     {
         $this->authorise($actor, $target, $reason);
 
@@ -75,7 +81,15 @@ final class IdentityAdministration
 
         $this->audit->record('identity.mfa.reset', $target->auditSubject(), before: ['factors' => $removed], after: ['factors' => []],
             reason: $reason, domain: $target->authGuard()->auditDomain(), actor: AuditActor::fromUser($actor));
+        // D6-5 (Prompt 12): an MFA-required account sets up again only from a single-use activation link sent to its
+        // own email or phone, so whoever knows the password alone cannot register their own authenticator.
+        if (app(MfaRequirement::class)->requiredFor($target)) {
+            return app(AccountActivations::class)->issue($target, AccountActivations::FACTOR_RESET, AuditActor::fromUser($actor), deferred: true);
+        }
+
         $this->notify($target, 'mfa_reset_notice', 'An administrator reset the two-step login on your AfroLandTech SMS account. You will be asked to set it up again the next time you sign in. If you did not ask for this, contact your administrator at once.');
+
+        return true;
     }
 
     public function suspend(Identity $actor, Identity $target, string $reason): void

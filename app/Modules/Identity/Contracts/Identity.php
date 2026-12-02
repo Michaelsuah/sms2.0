@@ -27,6 +27,9 @@ interface Identity extends Authenticatable
 
     public function isSuspended(): bool;
 
+    /** D6-5 (Prompt 12): the account's two-step set-up needs a session opened by its activation link. */
+    public function activationRequired(): bool;
+
     public function smsFallbackAllowed(): bool;
 
     public function phoneNumber(): ?string;

@@ -9,6 +9,8 @@ use App\Modules\Dashboard\Setup\SetupChecklistSeeder;
 use App\Modules\FeatureManagement\FeatureManagementServiceProvider;
 use App\Modules\Identity\IdentityServiceProvider;
 use App\Modules\Monitoring\MonitoringServiceProvider;
+use App\Modules\Onboarding\OnboardingServiceProvider;
+use App\Modules\PlatformAdmin\PlatformAdminServiceProvider;
 use App\Modules\Registry\RegistryServiceProvider;
 use App\Modules\Tenancy\TenancyServiceProvider;
 
@@ -35,6 +37,18 @@ return [
         DashboardServiceProvider::class,
         BackupServiceProvider::class,
         MonitoringServiceProvider::class,
+        OnboardingServiceProvider::class,
+        PlatformAdminServiceProvider::class,
+    ],
+
+    // Prompt 12 (ADR 0017): provisioning hooks filled by later prompts. Null = the step is recorded as "pending_hook"
+    // with its instruction; nothing is invented. academic_structure_hook: a class with run(), executed inside the new
+    // school (Prompt 15).
+    'onboarding' => [
+        'academic_structure_hook' => null,
+        // N12-7 [REC]: tenant key = prefix + school code (s06001001). Tests use a random prefix per run so parallel
+        // test processes never share a school database name.
+        'tenant_key_prefix' => 's',
     ],
 
     // Prompt 11 (ADR 0014; BAK-01, BAK-02, EXP-01; §19, §19.3, D-36). The backup schedule, retention and destination are
@@ -114,6 +128,11 @@ return [
         ],
         'reset' => [
             'expire_minutes' => 30,
+        ],
+        // Prompt 12 (D6-5, ADR 0017 §5) IMPL-REC: invitation and factor-reset activation links. Long enough for a
+        // school administrator who reads email once a day; single use; a new link replaces older ones.
+        'activation' => [
+            'expire_hours' => 72,
         ],
         'mfa' => [
             'issuer' => 'AfroLandTech SMS',
