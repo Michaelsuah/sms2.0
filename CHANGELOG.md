@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Prompt 11 — Backup, restore, monitoring and KVM 4 provisioning baseline (Phase 0 exit)
+- Backup agent `infra/backup` (ADR 0014) in its own image `docker/backup/Dockerfile` (MySQL 8.4.13 tools, signed `mysqlbinlog` 8.4.8, restic 0.20.0): nightly logical backup of the central database and of every school (one export job and one artefact per school), binlog streaming and 15-minute off-server shipping, file storage nightly with a weekly full run, retention 14/8/12 per database, pre-deployment central backup, encrypted by restic before leaving the host. Local off-server stand-in: `offsite` rest-server on its own network.
+- Least-privilege MySQL accounts `alt_backup`, `alt_restore` (only `alt_restore_*`), `alt_monitor` (`docker/mysql/06-backup-users.sh`, `make backup-accounts`); new local secrets from `make init`.
+- Central tables `backup_runs`, `export_jobs`, `restore_drills`, `issuance_holds`. Module `app/Modules/Backup`: tenant export pipeline core (manual exports refused until Prompt 13), `backup:restore-tenant` (isolated restore + checksums, smoke login, decryption check, RTO/RPO), `backup:status`, `backup:assert-recent`.
+- Q-023 safe default: every central dump ends with an issuance hold; registry code allocation is refused until `registries:release-issuance-hold` releases it with evidence (counters forward only, audited).
+- Monitoring (ADR 0015): `compose.monitoring.yaml` (Prometheus, Alertmanager, node/mysqld/redis/blackbox exporters, no published ports), `infra/monitoring` rules for every §19.2.4 signal and the §19.2.5 triggers, application metrics textfile (`monitoring:write-metrics`, `RecordRequestMetrics` middleware). Every alert has a firing and a quiet promtool test; live drill `make monitoring-drill`.
+- KVM 4 provisioning `infra/kvm4` (ADR 0016): idempotent bash with `--plan`, authorization-record gate, D-54 guard, templates for SSH/UFW/fail2ban/unattended upgrades, MySQL, Redis, PHP-FPM, Nginx + certbot, Supervisor (six queues), scheduler, logrotate, backup timers and monitoring.
+- Tests: `make backup-test`, `make monitoring-test`, `make infra-test` (new CI job), Prompt 11 acceptance suite, feature, arch and isolation tests; restore drill evidence in `docs/evidence/dr/`; Phase 0 exit `docs/evidence/PHASE_0_EXIT.md`.
+- **Existing dev stack:** `make init`, `make migrate`, `make backup-accounts`, then `make up`.
+- Docs: ADRs 0014–0016, runbooks (kvm4-provisioning, backup-and-restore, restore-single-school, restore-full-platform, backup-key-management, monitoring-alerts), `docs/modules/backup-monitoring.md`, `docs/decisions/2026-12-02-prompt-11-decisions.md`, open questions Q-120–Q-122.
+
 ### Prompt 10 — County, district and school registries, permanent codes and governance assignments
 - Registry module `app/Modules/Registry` (ADR 0013): central tables `countries` (Liberia seeded as the country reference), `counties`, `districts`, `schools`, `code_counters`, `school_district_assignments`, `governance_assignments`, `governance_assignment_history`, with CHECK constraints on code format, sequence and limits.
 - Codes generated per §8.5 (2 / 5 / 8 digits, strings, leading zeros kept) from per-parent counters locked with `SELECT … FOR UPDATE`; never typed, never changed, never reused; deactivated records keep their codes. 99-district hard limit per county (D-52), 99 counties and 999 schools per district refused, with near-limit warnings (configurable thresholds, Q-022). Concurrency test: 50 parallel processes → 50 unique sequential codes (schools and districts).
