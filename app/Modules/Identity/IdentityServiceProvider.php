@@ -7,6 +7,7 @@ namespace App\Modules\Identity;
 use App\Modules\Identity\Auth\CentralUserProvider;
 use App\Modules\Identity\Auth\SchoolUserProvider;
 use App\Modules\Identity\Console\CreateUserCommand;
+use App\Modules\Identity\Console\DemoAccountsCommand;
 use App\Modules\Identity\Http\Middleware\EnforceSession;
 use App\Modules\Identity\Http\Middleware\EnsureDeviceAllowed;
 use App\Modules\Identity\Http\Middleware\EnsureMfa;
@@ -71,7 +72,7 @@ final class IdentityServiceProvider extends ModuleServiceProvider
         Route::group([], base_path('routes/identity.php'));
 
         if ($this->app->runningInConsole()) {
-            $this->commands([CreateUserCommand::class]);
+            $this->commands([CreateUserCommand::class, DemoAccountsCommand::class]);
         }
     }
 }
