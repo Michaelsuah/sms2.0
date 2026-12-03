@@ -1,0 +1,55 @@
+# Prompt 13 timeline test output (AC1, AC2) — commit 81edfab, 2026-12-03T07:09:40Z
+# Command: docker compose -f compose.yaml -f compose.test.yaml run --rm app vendor/bin/pest tests/Acceptance/Prompt13/Ac1LifecycleTimelineTest.php tests/Acceptance/Prompt13/Ac2PublicDeactivationTest.php --testdox
+
+
+   WARN  Options --no-output and --testdox cannot be used together
+PHPUnit 13.4.7 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: /var/www/html/phpunit.xml
+
+
+   PASS  Tests\Acceptance\Prompt13\Ac1LifecycleTimelineTest
+  ✓ AC1: the D-20 timings are configuration, and the total is 120 days,… 4.22s  
+  ✓ AC1 (§33.6 frozen time): deletion = Cancelled + 120 days, warning o… 1.81s  
+  ✓ AC1: the timeline is frozen at cancellation; later configuration ch… 1.91s  
+  ✓ AC1 (D-25): an approved retention agreement sets this school's peri… 1.67s  
+  ✓ AC1 (D-23): reactivation before the warning is direct and restores…  2.35s  
+  ✓ AC1 (D-23): after the scheduled deletion time, reactivation is no l… 2.27s  
+  ✓ AC1 (D13-3): a school user with subscription.request_cancellation c… 3.51s  
+
+   PASS  Tests\Acceptance\Prompt13\Ac2PublicDeactivationTest
+  ✓ AC2: cancellation, public deactivation, timeline, audit and notice…  1.38s  
+  ✓ AC2: if any part fails, nothing changes: the school stays Cancellat… 1.28s  
+  ✓ AC2: the scheduler applies a dated cancellation the same way, in on… 2.46s  
+  ✓ AC2 (D-23): reactivation restores the approved profile and website…  1.38s  
+  ✓ AC2: an unknown school code gets the same neutral public answer as…  0.02s  
+
+  Tests:    12 passed (93 assertions)
+  Duration: 24.35s
+
+Time: 00:24.280, Memory: 68.50 MB
+
+/var/www/html/tests/Acceptance/Prompt13/Ac1LifecycleTimelineTest.php
+ ✔ AC1: the D-20 timings are configuration, and the total is 120 days, never 134
+ ✔ AC1 (§33.6 frozen time): deletion = Cancelled + 120 days, warning on day 106, offline and Inactive at Cancelled
+ ✔ AC1: the timeline is frozen at cancellation; later configuration changes never move it
+ ✔ AC1 (D-25): an approved retention agreement sets this school's periods; it needs a different Super Administrator
+ ✔ AC1 (D-23): reactivation before the warning is direct and restores everything; after it, two people are needed
+ ✔ AC1 (D-23): after the scheduled deletion time, reactivation is no longer possible
+ ✔ AC1 (D13-3): a school user with subscription.request_cancellation can request and withdraw; others cannot
+
+/var/www/html/tests/Acceptance/Prompt13/Ac2PublicDeactivationTest.php
+ ✔ AC2: cancellation, public deactivation, timeline, audit and notice commit together
+ ✔ AC2: if any part fails, nothing changes: the school stays Cancellation Requested and its pages stay public
+ ✔ AC2: the scheduler applies a dated cancellation the same way, in one transaction per school
+ ✔ AC2 (D-23): reactivation restores the approved profile and website unchanged
+ ✔ AC2: an unknown school code gets the same neutral public answer as a cancelled one
+
+There was 1 PHPUnit test runner warning:
+
+1) Options --no-output and --testdox cannot be used together
+
+OK, but there were issues!
+Tests: 12, Assertions: 93, PHPUnit Warnings: 1.
+
