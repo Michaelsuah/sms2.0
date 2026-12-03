@@ -1,7 +1,7 @@
 # Prompt 13 — Tenant lifecycle, offboarding, retention, deletion approval and tenant DB export — Final Report
 
 Status: Passed with recorded deferrals
-Branch/PR/commit: `prompt/13-tenant-lifecycle`; commits 11a2d62 (code, including the review fixes), 81edfab (tests), 2746cbe (docs); PR: see the execution register
+Branch/PR/commit: `prompt/13-tenant-lifecycle`; commits 11a2d62 (code, including the review fixes), 81edfab (tests), 2746cbe (docs), 002caa7 (evidence); PR #15 (https://github.com/Michaelsuah/sms2.0/pull/15)
 
 Current state found at start: Prompts 05–12 passed. Prompt 05 had the six tenant statuses and the resolver status gate. Prompt 11 had the export pipeline core (manual exports refused until Prompt 13), the backup agent and `export_jobs`. Prompt 12 had the console school page, onboarding and the D-60 approval framework. These were reused, not rewritten. Missing: the timed lifecycle, D-22 deactivation, reactivation rules, data classification, two-person deletion, manual export approval and notice, downloads, the structured school export and the offboarding screens. Details: `CURRENT_STATE.md`.
 
