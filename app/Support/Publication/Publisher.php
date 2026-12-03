@@ -30,7 +30,15 @@ final class Publisher
         }
 
         return DB::connection('central')->transaction(function () use ($type, $subject, $approvedPayload, $approver) {
+            // D-22 (code review C13-4): while the subject's public presence is suspended (a cancelled school), a newly
+            // approved version stays suspended too and replaces the suspended one of its type, so reactivation
+            // restores exactly one current version per type and nothing becomes public early.
+            $suspended = Publication::query()->where('status', PublicationStatus::Suspended->value)
+                ->where('subject_type', $subject->type)->where('subject_id', $subject->id)->lockForUpdate()->exists();
             $this->withdrawCurrent($type, $subject, $approver, 'Replaced by a newer approved version');
+            if ($suspended) {
+                $this->withdrawCurrent($type, $subject, $approver, 'Replaced by a newer approved version', PublicationStatus::Suspended);
+            }
 
             $publication = new Publication;
             $publication->forceFill([
@@ -38,12 +46,12 @@ final class Publisher
                 'subject_type' => $subject->type,
                 'subject_id' => $subject->id,
                 'payload' => $approvedPayload,
-                'status' => PublicationStatus::Published,
+                'status' => $suspended ? PublicationStatus::Suspended : PublicationStatus::Published,
                 'approved_by' => $approver->id,
                 'approved_at' => Carbon::now('UTC'),
             ])->save();
 
-            $this->audit->record('publication.published', $publication, after: ['type' => $type], actor: $approver);
+            $this->audit->record($suspended ? 'publication.published_suspended' : 'publication.published', $publication, after: ['type' => $type], actor: $approver);
 
             return $publication;
         });
@@ -58,10 +66,43 @@ final class Publisher
         return DB::connection('central')->transaction(fn () => $this->withdrawCurrent($type, $subject, $by, $reason));
     }
 
-    private function withdrawCurrent(string $type, AuditSubject $subject, AuditActor $by, string $reason): int
+    /**
+     * D-22 (Prompt 13): withdraws every current publication of a subject (all types) from public view, keeping each
+     * approved payload so reactivation can restore it unchanged. Runs inside the caller's transaction.
+     */
+    public function suspendSubject(string $subjectType, string $subjectId, AuditActor $by, string $reason): int
+    {
+        return $this->switchSubject($subjectType, $subjectId, PublicationStatus::Published, PublicationStatus::Suspended, $by, $reason, 'publication.suspended');
+    }
+
+    /** D-22 / D-23: puts the suspended publications of a subject back exactly as they were approved. */
+    public function restoreSubject(string $subjectType, string $subjectId, AuditActor $by, string $reason): int
+    {
+        return $this->switchSubject($subjectType, $subjectId, PublicationStatus::Suspended, PublicationStatus::Published, $by, $reason, 'publication.restored');
+    }
+
+    private function switchSubject(string $subjectType, string $subjectId, PublicationStatus $from, PublicationStatus $to, AuditActor $by, string $reason, string $action): int
+    {
+        if (trim($reason) === '') {
+            throw new InvalidArgumentException('A change of public visibility records why.');
+        }
+
+        return DB::connection('central')->transaction(function () use ($subjectType, $subjectId, $from, $to, $by, $reason, $action) {
+            $rows = Publication::query()->where('status', $from->value)->where('subject_type', $subjectType)->where('subject_id', $subjectId)->lockForUpdate()->get();
+
+            foreach ($rows as $publication) {
+                $publication->forceFill(['status' => $to])->save();
+                $this->audit->record($action, $publication, before: ['status' => $from->value], after: ['status' => $to->value], reason: $reason, actor: $by);
+            }
+
+            return $rows->count();
+        });
+    }
+
+    private function withdrawCurrent(string $type, AuditSubject $subject, AuditActor $by, string $reason, PublicationStatus $status = PublicationStatus::Published): int
     {
         $current = Publication::query()
-            ->where('status', PublicationStatus::Published->value)
+            ->where('status', $status->value)
             ->where('type', $type)
             ->where('subject_type', $subject->type)
             ->where('subject_id', $subject->id)

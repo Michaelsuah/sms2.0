@@ -1,0 +1,14 @@
+central	scheduled	alt_central_testing	expired	NULL	NULL	NULL	NULL	aaaaaaaa	NULL	NULL
+central	scheduled	alt_central_testing	succeeded	1572	148195	148505	5f18cb4536e1	4b3eaa35	mysql-bin.000003	NULL
+tenant	scheduled	alt_tenant_drill_a	succeeded	1074	84325	84633	eebafb4da149	ea62aee7	mysql-bin.000003	NULL
+tenant	scheduled	alt_tenant_drill_b	succeeded	1046	84325	84633	25fbf6399573	8c273dba	mysql-bin.000003	NULL
+tenant	scheduled	alt_tenant_drill_c	succeeded	1258	84325	84633	cb22ce462588	28a1db08	mysql-bin.000003	NULL
+files	scheduled	NULL	succeeded	750	600355	760205	NULL	23dff7be	NULL	NULL
+tenant	pre_deletion	alt_tenant_drill_b	succeeded	1254	84325	84633	2701eb6ede54	01c9a613	mysql-bin.000003	NULL
+files	pre_deletion	NULL	succeeded	599	13	1120	NULL	3c706db2	NULL	NULL
+tenant	manual	alt_tenant_drill_b	succeeded	1186	84325	84633	1e4cf5d6a7dc	f4a88560	mysql-bin.000003	NULL
+files	manual	NULL	succeeded	589	13	0	NULL	93d1240b	NULL	NULL
+tenant	manual	alt_tenant_drill_b	expired	1027	84325	84633	7c91722a930d	3c2a4a0b	mysql-bin.000003	NULL
+binlog	scheduled	NULL	succeeded	889	NULL	3500408	NULL	d4912abc	mysql-bin.000003	2026-12-02 23:39:24.000000
+central	scheduled	alt_central_testing	failed	1194	NULL	NULL	NULL	NULL	NULL	NULL
+central	pre_deployment	alt_central_testing	succeeded	2046	165143	165450	ddcb21e873a6	7f26aa03	mysql-bin.000006	NULL

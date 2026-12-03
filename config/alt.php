@@ -13,6 +13,8 @@ use App\Modules\Onboarding\OnboardingServiceProvider;
 use App\Modules\PlatformAdmin\PlatformAdminServiceProvider;
 use App\Modules\Registry\RegistryServiceProvider;
 use App\Modules\Tenancy\TenancyServiceProvider;
+use App\Modules\TenantExport\TenantExportServiceProvider;
+use App\Modules\TenantLifecycle\TenantLifecycleServiceProvider;
 
 /*
 | AfroLandTech platform-standard values (Prompt 04 task 11, ADRs 0004–0007).
@@ -39,6 +41,8 @@ return [
         MonitoringServiceProvider::class,
         OnboardingServiceProvider::class,
         PlatformAdminServiceProvider::class,
+        TenantLifecycleServiceProvider::class,
+        TenantExportServiceProvider::class,
     ],
 
     // Prompt 12 (ADR 0017): provisioning hooks filled by later prompts. Null = the step is recorded as "pending_hook"
@@ -71,6 +75,52 @@ return [
         // A scheduled backup older than this is reported as missing by backup:status and the metrics (26 h covers a
         // nightly run plus its duration).
         'stale_after_seconds' => (int) env('ALT_BACKUP_STALE_AFTER_SECONDS', 26 * 3600),
+    ],
+
+    // Prompt 13 (ADR 0018; OFF-01–OFF-08, §9.10, D-20–D-27). The timings are AfroLandTech platform policy (D-20):
+    // configuration, never code. A school gets other values only through an approved written retention agreement
+    // (D-25, retention_agreements). The warning sits INSIDE the retention period and never moves the date; the
+    // additive 30 + 90 + 14 = 134-day reading is superseded and must not be implemented.
+    'lifecycle' => [
+        'grace_days' => 30,
+        'retention_days' => 90,
+        'final_warning_days' => 14,
+        // Business days for "notify within one business day" (D-46): Monday to Friday, less the public holidays that
+        // AfroLandTech enters here (Q-128). None are invented: the list starts empty.
+        'public_holidays' => [],
+        // The ready-made parent notice (D-24). The school decides whether and how to use it.
+        'parent_notice_template' => 'resources/templates/lifecycle/parent-notice.md',
+        // EV-01 / EV-24: while open, Category 2 is never deleted and academic records are never deleted in production.
+        'deletion_gates' => ['EV-01', 'EV-24'],
+        // §9.10.5 "immediately before Permanent Deletion executes" [IMPL-REC, code review C13-6]: a pre-deletion backup
+        // older than this when the deletion is about to run is taken again, and the deletion waits for the new one.
+        'pre_deletion_backup_max_age_hours' => 24,
+    ],
+
+    // Prompt 13 (ADR 0018; EXP-01, §19.1, D-45–D-47).
+    'tenant_export' => [
+        // §19.1 "Manual export files follow the backup retention policy unless a shorter expiry is set". The policy
+        // for manual exports is ADR 0014 B11 (never pruned automatically; removed by an operator). [IMPL-REC] A shorter
+        // expiry, when set, is 1 to 14 days (the daily backup retention window of ADR 0014 B11).
+        'manual_max_expiry_days' => 14,
+        // D13-1 [IMPL-REC]: the agent stages a copy encrypted to AfroLandTech's export public key; the single-use link
+        // is valid for this long once the copy is ready, and the staged copy is deleted after the download or expiry.
+        'download_link_minutes' => 15,
+        'staging_dir' => 'platform-exports',
+        // D-47 / EV-16: a raw database export to a school stays disabled until the contract terms are recorded.
+        'raw_to_school_gate' => 'EV-16',
+        // §19.1 / D-46 reason categories. Legal hold and security investigation suppress the school notice.
+        'reason_categories' => [
+            'backup_verification' => 'Backup or restore verification',
+            'infrastructure_move' => 'Infrastructure move (§9.7)',
+            'offboarding' => 'Offboarding safety copy',
+            'support' => 'Support requested by the school',
+            'legal_hold' => 'Legal hold',
+            'security_investigation' => 'Security investigation',
+        ],
+        'notice_suppressed_for' => ['legal_hold', 'security_investigation'],
+        // Structured self-service export (§9.10.5): how long the school's download stays available.
+        'structured_expiry_days' => 7,
     ],
 
     // Prompt 11 (ADR 0015; INF-02, §19.2.4): application metrics written as a Prometheus textfile for node-exporter.

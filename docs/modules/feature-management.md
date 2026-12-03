@@ -58,8 +58,8 @@ Catalog version 4. 81 entries.
 | Module | B | Pilot | 1 |
 | Module | B | In development | 10 |
 | Module | C | In development | 37 |
-| Module | P | Pilot | 4 |
-| Module | P | In development | 13 |
+| Module | P | Pilot | 5 |
+| Module | P | In development | 12 |
 | Submodule | B | In development | 2 |
 | Submodule | C | In development | 9 |
 | Capability | C | In development | 4 |
@@ -69,7 +69,7 @@ Class: B = base school record set (always active for an active school, D-49); C 
 
 | Key | Name | Level | Parent | Class | Domain | Depends on | Deactivatable | Production gate | Initial release | Permissions | Sections |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `platform.tenancy` | Tenant & School Management | module | — | P | platform | `platform.geography` | No | — | Pilot | 9 | §29.A.1, §9.3, §9.10 |
+| `platform.tenancy` | Tenant & School Management | module | — | P | platform | `platform.geography` | No | — | Pilot | 10 | §29.A.1, §9.3, §9.10 |
 | `platform.geography` | Global Registries & Codes | module | — | P | platform | — | No | — | Pilot | 1 | §29.A.1, §8.5 |
 | `platform.features` | Feature Management | module | — | P | platform | — | No | — | Pilot | 3 | §29.A.1, §8.7 |
 | `platform.billing` | Subscription Billing & Mobile Money | module | — | P | platform | `platform.learner_identity` | No | — | In development | 7 | §29.A.1, §13 |
@@ -78,7 +78,7 @@ Class: B = base school record set (always active for an active school, D-49); C 
 | `platform.mapping` | School Network Mapping | module | — | P | platform | `platform.tenancy` | No | — | In development | 3 | §29.A.1, §8.8 |
 | `platform.learner_identity` | Learner Identity Service | module | — | P | platform | — | No | — | In development | 2 | §29.A.1, §10.2.2 |
 | `platform.transfer_verification` | Transfer Verification Service | module | — | P | platform | — | No | — | In development | 0 | §29.A.1, §10.9.5 |
-| `platform.tenant_export` | Tenant Database Export | module | — | P | platform | — | No | — | In development | 1 | §29.A.1, §19.1, §9.10.5 |
+| `platform.tenant_export` | Tenant Database Export | module | — | P | platform | — | No | — | Pilot | 1 | §29.A.1, §19.1, §9.10.5 |
 | `platform.devices` | Device & Installation Management | module | — | P | platform | — | No | — | In development | 3 | §29.A.1, §14.6 |
 | `platform.learning_services` | Online Learning Service Allocation | module | — | P | platform | — | No | — | In development | 0 | §29.A.1, §10.11.9 |
 | `governance.assignments` | Governance Assignments | module | — | P | governance | `platform.geography` | No | — | Pilot | 5 | §29.A.2, §8.6.4 |

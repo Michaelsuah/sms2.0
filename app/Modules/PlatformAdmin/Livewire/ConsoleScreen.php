@@ -11,6 +11,7 @@ use App\Modules\Onboarding\Actions\OnboardingAuthority;
 use App\Modules\Onboarding\Actions\OnboardingRefused;
 use App\Modules\Onboarding\Provisioning\ProvisioningRefused;
 use App\Modules\Registry\Codes\RegistryRefused;
+use App\Modules\TenantLifecycle\Actions\LifecycleRefused;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -82,7 +83,7 @@ abstract class ConsoleScreen extends Component
 
         try {
             $change();
-        } catch (OnboardingRefused|ProvisioningRefused|RegistryRefused $refused) {
+        } catch (OnboardingRefused|ProvisioningRefused|RegistryRefused|LifecycleRefused $refused) {
             $this->addError($errorKey, $refused->getMessage());
 
             return false;

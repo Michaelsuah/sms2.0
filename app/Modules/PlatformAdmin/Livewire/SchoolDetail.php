@@ -17,6 +17,7 @@ use App\Modules\Registry\Actions\CurrentDistrict;
 use App\Modules\Registry\Models\School;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\TenantStatusChange;
+use App\Modules\TenantLifecycle\Actions\LifecycleAuthority;
 use App\Support\Audit\AuditActor;
 use App\Support\Audit\AuditEvent;
 use App\Support\Audit\AuditLogger;
@@ -117,6 +118,9 @@ final class SchoolDetail extends ConsoleScreen
             'maxMinutes' => (int) config('alt.tenancy.support_access_max_minutes'),
             'onboarding' => $profile?->onboarding_record_id === null ? null : OnboardingRecord::query()->find($profile->onboarding_record_id),
             'mayFeatures' => $this->can('features.activate'),
+            // Prompt 13 (P12-F8): lifecycle and export screens, each authorized again on its own route.
+            'mayLifecycle' => $this->can(LifecycleAuthority::LIFECYCLE) || $this->can(LifecycleAuthority::APPROVE_DELETION) || app(LifecycleAuthority::class)->isSuperAdministrator($actor),
+            'mayExports' => $this->can(LifecycleAuthority::EXPORT) || $this->can(LifecycleAuthority::EXPORT_APPROVE),
         ]);
     }
 

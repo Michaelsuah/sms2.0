@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+| §9.10.4 data classification for deletion (OFF-04, Prompt 13, ADR 0018). Every table of a school database and every
+| class of school file is classified BEFORE any deletion can run:
+|
+|   1 = deletable: purged at Permanent Deletion, with a deletion audit entry and verification
+|   2 = legally/contractually retained: kept in the restricted archive (the school database itself, D13-4) and never
+|       deleted while EV-01 / EV-24 are open
+|   3 = backup copies: age out under the backup retention policy (§19); not live data (listed for completeness)
+|
+| academic_record = true marks academic records: §9.10.6 row 1 blocks their PRODUCTION deletion while EV-01 is open,
+| so they are kept like Category 2 until legal counsel sets the periods.
+|
+| Every module prompt that adds a tenant table (database/migrations/tenant) or a file class MUST add it here.
+| tests/Arch/DataClassificationTest.php fails for an unclassified table, and the deletion job refuses to run when the
+| live school database holds a table that is not listed. Keys: "table:<name>" or "files:<class>".
+*/
+
+return [
+    // Laravel's migration repository of the school database: kept so the archive stays a readable schema.
+    'table:migrations' => ['category' => 2, 'module' => 'tenancy', 'description' => 'Schema version of the retained archive'],
+
+    // Prompt 04 foundations.
+    'table:audit_events' => ['category' => 2, 'module' => 'audit', 'description' => 'School audit log (§18.2); Category 2 until legal review (config alt.audit.retention, EV-01)'],
+    'table:idempotency_keys' => ['category' => 1, 'module' => 'foundation', 'description' => 'Replay protection keys (IR-03)'],
+    'table:file_objects' => ['category' => 1, 'module' => 'files', 'description' => 'Metadata of the school\'s private files'],
+
+    // Prompt 06 identity.
+    'table:users' => ['category' => 1, 'module' => 'identity', 'description' => 'School user accounts'],
+    'table:roles' => ['category' => 1, 'module' => 'identity', 'description' => 'School roles'],
+    'table:user_roles' => ['category' => 1, 'module' => 'identity', 'description' => 'Role assignments'],
+    'table:recovery_codes' => ['category' => 1, 'module' => 'identity', 'description' => 'MFA recovery codes (hashed)'],
+    'table:login_events' => ['category' => 1, 'module' => 'identity', 'description' => 'Sign-in history'],
+    'table:user_sessions' => ['category' => 1, 'module' => 'identity', 'description' => 'Session list'],
+    'table:password_resets' => ['category' => 1, 'module' => 'identity', 'description' => 'Password reset tokens (hashed)'],
+    'table:mfa_factors' => ['category' => 1, 'module' => 'identity', 'description' => 'Second factors (encrypted)'],
+    'table:account_activations' => ['category' => 1, 'module' => 'identity', 'description' => 'Single-use activation links (hashed)'],
+
+    // Prompt 07 authorization.
+    'table:permissions' => ['category' => 1, 'module' => 'authorization', 'description' => 'School copy of the permission catalog'],
+    'table:role_permissions' => ['category' => 1, 'module' => 'authorization', 'description' => 'Role grants'],
+    'table:assignments' => ['category' => 1, 'module' => 'authorization', 'description' => 'Class-subject and sponsor assignments'],
+    'table:assistant_sponsor_grants' => ['category' => 1, 'module' => 'authorization', 'description' => 'Assistant sponsor grants'],
+    'table:approval_requests' => ['category' => 2, 'module' => 'authorization', 'description' => 'Maker-checker requests (D-60): audit and financial control records'],
+    'table:approval_decisions' => ['category' => 2, 'module' => 'authorization', 'description' => 'Maker-checker decisions (D-60)'],
+
+    // Prompt 09 / 12 school set-up.
+    'table:setup_checklist_items' => ['category' => 1, 'module' => 'dashboard', 'description' => 'Guided set-up checklist'],
+    'table:school_settings' => ['category' => 1, 'module' => 'onboarding', 'description' => 'Currency and other school settings'],
+    'table:document_number_patterns' => ['category' => 2, 'module' => 'onboarding', 'description' => 'Document number counters: numbers are never reused and stay verifiable (§10.4.10, D-26)'],
+    'table:student_id_sequences' => ['category' => 2, 'module' => 'onboarding', 'description' => 'Student ID counters: identifiers are never reused (§8.5, §10.2.2)'],
+
+    // School file storage (private/<tenant key>/, ADR 0006). "path" is the folder below the school's storage root
+    // that the class covers ('' = the whole root). Later prompts split out their own classes with their own path
+    // (issued documents, Prompt 27, will be academic records); the deletion job refuses to purge a folder that
+    // contains a retained class (architecture review A-5).
+    'files:school' => ['category' => 1, 'module' => 'files', 'path' => '', 'description' => 'Uploaded school files (photographs, attachments)'],
+
+    // Category 3: listed so the approval screen shows them; never touched by the deletion job (§9.10.4).
+    'backups:school' => ['category' => 3, 'module' => 'backup', 'description' => 'Nightly and pre-deletion backups of the school database; age out under the backup retention policy (§19)'],
+];

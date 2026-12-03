@@ -1,0 +1,28 @@
+# Prompt 13 — current state at start (2 December 2026)
+
+- Branch `prompt/13-tenant-lifecycle` from `main` at 155b23c (PR #14, Prompt 12, merged). Prompts 11 and 12 are "Passed with recorded deferrals", so the dependencies are met. The architecture document's SHA-256 matches CLAUDE.md, and §9.10–§9.10.9, §13.5, §15.6, §18.5, §19.1, §33.6 and the D-20–D-27 and D-45–D-47 records were re-read from it.
+- **Already in place, reused rather than rewritten:**
+  - `TenantStatus` (Prompt 05) has the six §9.10.7 statuses and the transition table. Pending Deletion follows the Q-097 safe default: it is the wait for two-person approval after the scheduled date, and only → Deleted is allowed from it. `ChangeTenantStatus` writes the append-only `tenant_status_history` (database triggers) and a platform audit event.
+  - The resolver gates (`ResolutionPurpose`): Suspended schools can sign in for subscription-only access (§13.5). Archived, Pending Deletion and Deleted schools can't be signed in to. `CrossTenantService::TransferVerification` already allows Suspended and Archived (D-27).
+  - The `export_jobs` table, `TenantExportPipeline` (pre-deletion trigger only) and the backup agent (ADR 0014) cover one school per export, restic encryption, SHA-256, and the export history. The agent already refuses a manual export without a distinct approver (S11-12). Manual triggers are refused in the application (`ManualExportUnavailable`, B7).
+  - The D-60 maker-checker framework (`ApprovalService`, Prompt 07) with the `tenant_deletion` and `manual_tenant_export` operations. Its wiring is left to Prompt 13.
+  - Platform permissions already in the catalogue: `tenant.lifecycle`, `tenant.approve_deletion` (S), `tenant.export` (S), `tenant.export_approve` (S). School permission: `export.data` (MS, feature `platform.tenant_export`). Role `platform_super_administrator`.
+  - The publication store (`Publisher`, `PublicationReader`, Prompt 04). Nothing publishes school profiles or websites yet (Prompt 33). The platform console school page (Prompt 12) shows status history read-only.
+  - `config/alt.php` `audit.retention`: audit events are Category 2 (EV-01).
+- **Missing:**
+  - the timed lifecycle (D-20) and the §9.10.7 registry fields
+  - lifecycle notices and the parent template (D-24)
+  - D-22 public deactivation and restore
+  - reactivation rules (D-23) and retention agreements (D-25)
+  - the data classification registry and its arch test
+  - structured self-service export
+  - manual export request and approval, the D-46 notice, downloads and expiry
+  - deletion requests, two-person approval (D-21), execution, verification and the deletion audit
+  - platform and school UIs
+- **Follow-ups assigned to Prompt 13:**
+  - P05-F5: timed lifecycle and fields
+  - P05-F11: final transition table (Q-097)
+  - P08-F4: export on request for Inactive modules (`FeatureAction::ArchiveExport`)
+  - P11-F1: manual export, notice, links, pre-deletion caller and expiry
+  - P12-F8: lifecycle actions on the console
+- **Uncommitted, unrelated work found in the tree** (demo-accounts command, its test, the `run-demo` skill, one trailing space in the Prompt 12 file). It was carried across untouched and is kept out of Prompt 13 commits.

@@ -132,4 +132,15 @@ return [
     'platform.support.view' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
     'school.profile' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'school:school_administrator' => 200, 'school:principal' => 200, 'student' => 302, 'parent' => 302],
     'school.support-log' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'school:school_administrator' => 200, 'school:principal' => 200, 'student' => 302, 'parent' => 302],
+    // Prompt 13: lifecycle, deletion approval, tenant export and the school's offboarding page. No platform template holds
+    // tenant.lifecycle, tenant.approve_deletion or tenant.export (granted individually, §16.1); the lifecycle and
+    // deletion screens also open for a Platform Super Administrator (D-21, D-23 approver), whose lookup of an unknown
+    // school or request then answers 404. The school page opens for any holder of its view permissions.
+    'platform.console.school.lifecycle' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403, 'platform:platform_super_administrator' => 404],
+    'platform.console.school.exports' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.console.deletions' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403, 'platform:platform_super_administrator' => 200],
+    'platform.console.deletion' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403, 'platform:platform_super_administrator' => 404],
+    'platform.exports.download' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'school.offboarding' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'school:school_administrator' => 200, 'school:principal' => 200, 'school:bursar' => 200, 'student' => 302, 'parent' => 302],
+    'school.offboarding.export' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302],
 ];

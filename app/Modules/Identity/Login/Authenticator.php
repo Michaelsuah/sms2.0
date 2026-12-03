@@ -62,7 +62,7 @@ final class Authenticator
             return $this->complete($side, $user, $password, $accountKey, $device, $request);
         }
 
-        $tenant = $this->schools->tenantForCode((string) $schoolCode);
+        $tenant = $this->schools->tenantForCode((string) $schoolCode, $side);
 
         if ($tenant === null) {
             return $this->complete($side, null, $password, $accountKey, $device, $request);

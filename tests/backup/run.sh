@@ -29,7 +29,10 @@ sql_restore() { agent bash -c 'source /opt/alt-backup/lib/common.sh; init_creden
 artisan() { "${T[@]}" run --rm --no-deps -T "$@"; }
 now() { date -u '+%F %T'; }
 
-cleanup() { "${T[@]}" down -v --remove-orphans >/dev/null 2>&1; rm -rf "$ROOT/storage/app/private/drill-b"; }
+cleanup() {
+    "${T[@]}" down -v --remove-orphans >/dev/null 2>&1; rm -rf "$ROOT/storage/app/private/drill-b"
+    rm -f "$ROOT"/docker/backup/keys/*.pem "$ROOT"/docker/backup/keys/*.off "$ROOT"/storage/app/platform-exports/*.tar
+}
 trap cleanup EXIT
 cleanup
 
@@ -91,6 +94,59 @@ sql "INSERT INTO export_jobs (id, tenant_id, \`trigger\`, include_files, status,
 check "the agent reports the refused manual export as a failure" bash -c "! ${T[*]} exec -T backup alt-backup exports"
 row="$(sql "SELECT status, error FROM export_jobs WHERE id='01kexpmana10000000000000xx'")"
 [[ "$row" == failed*"D-45"* ]] && ok "a manual export without a D-45 approval is refused and recorded" || ko "manual export refused" "$row"
+
+# ---- 2b. Prompt 13 (D13-1, D-45): encrypted single-school download bundle; manual-export expiry -------------------
+# A throwaway RSA-3072 test key pair (the private key exists only for this suite and is removed by cleanup).
+KEYS=docker/backup/keys
+artisan app sh -c "openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out $KEYS/test-private-key.pem 2>/dev/null && openssl pkey -in $KEYS/test-private-key.pem -pubout -out $KEYS/export-public-key.pem" >>"$LOG" 2>&1
+tinker() { artisan app php artisan tinker --execute="$1" 2>>"$LOG" | tail -n 1 | tr -d '\r'; }
+U1="$(tinker 'echo App\Modules\Identity\Models\CentralUser::factory()->create()->id;')"
+U2="$(tinker 'echo App\Modules\Identity\Models\CentralUser::factory()->create()->id;')"
+download() {   # export_job_id -> new download id (status requested)
+    tinker "\$id = (string) Illuminate\Support\Str::ulid(); Illuminate\Support\Facades\DB::connection('central')->table('tenant_export_downloads')->insert(['id' => strtolower(\$id), 'export_job_id' => '$1', 'requested_by' => '$U1', 'requested_at' => now('UTC'), 'status' => 'requested', 'created_at' => now('UTC'), 'updated_at' => now('UTC')]); echo strtolower(\$id);"
+}
+# Security review S13-1: a pre-deletion (non-manual) backup is never staged for download.
+D0="$(download 01kexpprdeexp0000000000000)"
+check "the agent refuses to stage a download of a pre-deletion backup" bash -c "! ${T[*]} exec -T backup alt-backup downloads"
+row="$(sql "SELECT status, error FROM tenant_export_downloads WHERE id='$D0'")"
+[[ "$row" == failed*"approved manual export"* ]] && ok "the non-manual refusal is recorded on the download" || ko "non-manual download refusal" "$row"
+check "no bundle was staged for the pre-deletion backup" test ! -e "storage/app/platform-exports/$D0.tar"
+# An approved manual export (D-45: requested by U1, approved by U2) of school B with its files.
+sql "INSERT INTO export_jobs (id, tenant_id, \`trigger\`, include_files, requested_by, approved_by, reason, status, created_at, updated_at) VALUES ('01kexpmandwn00000000000000', '$B_ID', 'manual', 1, '$U1', '$U2', 'Prompt 13 download test', 'queued', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))" >>"$LOG" 2>&1
+check "the approved manual export with files runs" agent alt-backup exports
+D1="$(download 01kexpmandwn00000000000000)"
+check "the agent stages the requested download" agent alt-backup downloads
+row="$(sql "SELECT status, staged_name, staged_sha256, LENGTH(recipient_key_fingerprint) FROM tenant_export_downloads WHERE id='$D1'")"
+read -r dst dname dsum dfp <<<"$row"
+[[ "$dst" == ready && "$dname" == "$D1.tar" && "$dfp" == 64 ]] && ok "download ready with its bundle name and recipient key fingerprint" || ko "download staged" "$row"
+check "the staged bundle matches its recorded SHA-256" test "$(sha256sum "storage/app/platform-exports/$D1.tar" | cut -d' ' -f1)" == "$dsum"
+check "the staged bundle holds no readable school data (encrypted to the public key)" bash -c "! tar -xOf storage/app/platform-exports/$D1.tar | grep -aq 'Restore Drill Staff drill-b'"
+check "the private key opens the bundle: one school's dump and files, checksums verified" agent bash -c "
+    set -e; d=\$(mktemp -d); cd \$d; tar -xf /data/export-staging/$D1.tar
+    openssl pkeyutl -decrypt -inkey /etc/alt-backup/keys/test-private-key.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -pkeyopt rsa_mgf1_md:sha256 -in key.bin -out env.txt
+    head -n 1 env.txt | tr -d '\n' > pass.txt
+    openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -pass file:pass.txt -in payload.enc -out payload.tar
+    [[ \$(sha256sum payload.tar | cut -d' ' -f1) == \$(sed -n 2p env.txt) ]]
+    mkdir p; tar -C p -xf payload.tar; grep -q 'Restore Drill Staff drill-b' p/alt_tenant_drill_b.sql; ! grep -q 'Restore Drill Staff drill-a' p/alt_tenant_drill_b.sql
+    tar -tf p/files.tar | grep -q 'drill-b/test/one.txt'; ! tar -tf p/files.tar | grep -q drill-c
+    jq -e '.files | length >= 2' p/manifest.json >/dev/null"
+mv "$KEYS/export-public-key.pem" "$KEYS/export-public-key.pem.off"
+D2="$(download 01kexpmandwn00000000000000)"
+check "without the export public key the agent refuses to stage (fail closed)" bash -c "! ${T[*]} exec -T backup alt-backup downloads"
+row="$(sql "SELECT status, error FROM tenant_export_downloads WHERE id='$D2'")"
+[[ "$row" == failed*"public key"* ]] && ok "the refusal is recorded on the download" || ko "missing key refusal" "$row"
+check "no bundle was staged without the key" test ! -e "storage/app/platform-exports/$D2.tar"
+mv "$KEYS/export-public-key.pem.off" "$KEYS/export-public-key.pem"
+# D-45 expiry: an approved manual export past its expiry is removed from the repository and recorded as expired.
+sql "INSERT INTO export_jobs (id, tenant_id, \`trigger\`, include_files, requested_by, approved_by, reason, status, expires_at, created_at, updated_at) VALUES ('01kexpmanqk000000000000000', '$B_ID', 'manual', 0, '$U1', '$U2', 'Prompt 13 expiry test', 'queued', UTC_TIMESTAMP(6) + INTERVAL 1 DAY, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))" >>"$LOG" 2>&1
+check "an approved manual export runs" agent alt-backup exports
+MSNAP="$(sql "SELECT r.snapshot_id FROM export_jobs e JOIN backup_runs r ON r.id = e.backup_run_id WHERE e.id='01kexpmanqk000000000000000' AND e.status='succeeded'")"
+check "a manual export before its expiry is kept" bash -c "${T[*]} exec -T backup alt-backup expire-exports && [[ \"\$(${T[*]} exec -T backup bash -c 'source /opt/alt-backup/lib/common.sh; init_credentials; q \"SELECT status FROM export_jobs WHERE id=\\\"01kexpmanqk000000000000000\\\"\"')\" == succeeded ]]"
+sql "UPDATE export_jobs SET expires_at = UTC_TIMESTAMP(6) - INTERVAL 1 MINUTE WHERE id='01kexpmanqk000000000000000'" >>"$LOG" 2>&1
+check "expire-exports runs" agent alt-backup expire-exports
+check "the expired manual export is recorded as expired" test "$(sql "SELECT status FROM export_jobs WHERE id='01kexpmanqk000000000000000'")" == expired
+check "its snapshot is gone from the repository" bash -c "[[ -n '$MSNAP' ]] && ! ${T[*]} exec -T backup restic cat snapshot '$MSNAP' >/dev/null 2>&1"
+check "the pre-deletion export is not touched by manual expiry" test "$(sql "SELECT status FROM export_jobs WHERE id='01kexpprdeexp0000000000000'")" == succeeded
 
 # ---- 3./4. point-in-time and latest restores -------------------------------------------------------------------
 artisan -e DRILL_STEP=after-backup app php artisan db:seed --class=RestoreDrillSeeder --force --quiet >>"$LOG" 2>&1

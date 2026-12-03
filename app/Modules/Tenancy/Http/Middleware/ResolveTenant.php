@@ -20,6 +20,7 @@ use Symfony\Component\HttpFoundation\Response;
  *
  *   tenant               the user must belong to a school with normal access, otherwise 404 / 403
  *   tenant:subscription  also lets a Suspended school in, for viewing and paying the subscription (§13.5, Prompt 26)
+ *   tenant:offboarding   also Suspended and Archived: identity pages and the restricted offboarding page (§9.10.5, Prompt 13)
  *   tenant:optional      resolves the user's school when there is one, and continues without one otherwise
  *
  * The school comes only from the authenticated user's membership. A school named in the URL, a header, a form field
@@ -60,7 +61,11 @@ final class ResolveTenant
             $session->put(self::SESSION_KEY, $tenant->id);
         }
 
-        $purpose = $mode === 'subscription' ? ResolutionPurpose::SubscriptionOnly : ResolutionPurpose::Request;
+        $purpose = match ($mode) {
+            'subscription' => ResolutionPurpose::SubscriptionOnly,
+            'offboarding' => ResolutionPurpose::Offboarding,
+            default => ResolutionPurpose::Request,
+        };
 
         // Livewire runs persistent middleware as a pipeline that ENDS before the component action runs. Wrapping $next
         // would close the school before the action, so for a Livewire update the school stays resolved until the

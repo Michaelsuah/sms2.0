@@ -115,6 +115,10 @@ services:
       - backup-state:/var/lib/alt-backup
       - metrics-textfile:/var/lib/alt-metrics
       - ./storage/app:/data/storage-app:ro
+      # Prompt 13 (D13-1): encrypted download bundles for the application to serve once; the AfroLandTech export PUBLIC
+      # key (docker/backup/keys/export-public-key.pem, git-ignored; never the private key).
+      - ./storage/app/platform-exports:/data/export-staging
+      - ./docker/backup/keys:/etc/alt-backup/keys:ro
     secrets: [mysql_backup_password, mysql_restore_password, restic_password]
     networks: [backend, offsite]
     depends_on:
