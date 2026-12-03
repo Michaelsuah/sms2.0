@@ -213,6 +213,18 @@ final class TenantProvisioner
         $this->audit->record('tenant.provisioning_failed', $tenant, after: ['step' => $step, 'error' => $e::class], domain: AuditDomain::Platform, tenant: $tenant->tenantKey());
     }
 
+    /**
+     * Locks the school's MySQL account after permanent deletion (Prompt 13, D13-4, §9.10.4): the database stays as the
+     * restricted archive, and nothing can sign in to it with the school's credentials again. Queue/CLI only (D5-2).
+     */
+    public function lockAccount(TenantDatabase $database): void
+    {
+        if (! app()->runningInConsole()) {
+            throw new LogicException('School database accounts are locked only on the queue worker or the CLI (decision D5-2).');
+        }
+        $this->provisioner()->statement("ALTER USER IF EXISTS {$this->account($database)} ACCOUNT LOCK");
+    }
+
     private function provisioner(): Connection
     {
         return DB::connection('provisioner');

@@ -68,8 +68,10 @@ Route::middleware('web')->group(function () use ($signedIn) {
 
     foreach (AuthGuard::cases() as $guard) {
         $g = $guard->value;
-        // Identity pages stay reachable for a Suspended school (subscription-only access, §13.5).
-        $identity = $signedIn($guard, 'tenant:subscription');
+        // Identity pages stay reachable for a Suspended school (subscription-only access, §13.5) and, from Prompt 13, for
+        // STAFF of an Archived one (restricted offboarding page: notices and the export offered at the final warning,
+        // §9.10.5). Students and parents keep the subscription-only gate (architecture review A-3).
+        $identity = $signedIn($guard, $guard === AuthGuard::School ? 'tenant:offboarding' : 'tenant:subscription');
         $normal = $signedIn($guard, 'tenant');
 
         Route::prefix($guard->prefix())->name($g.'.')->middleware('authz.domain:'.$guard->domain())->group(function () use ($g, $guard, $identity, $normal) {

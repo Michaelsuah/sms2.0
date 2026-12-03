@@ -2,6 +2,12 @@
     <x-alt.page-header :title="$school->name" :description="'School code '.$school->code.($district ? ' · current district '.$district->label() : '')"
         :breadcrumbs="[['Platform console', route('platform.console.schools')], [$school->code, null]]" />
     @include('platform-admin::partials.messages')
+    @if ($mayLifecycle || $mayExports)
+        <div class="mb-4 flex flex-wrap gap-2" data-school-links>
+            @if ($mayLifecycle)<x-alt.button variant="secondary" icon="history" :href="route('platform.console.school.lifecycle', ['code' => $school->code])">Lifecycle, cancellation and deletion</x-alt.button>@endif
+            @if ($mayExports)<x-alt.button variant="secondary" icon="layers" :href="route('platform.console.school.exports', ['code' => $school->code])">Database exports</x-alt.button>@endif
+        </div>
+    @endif
 
     <div class="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-school-summary>
         <x-alt.stat-card label="Status" :value="ucfirst(str_replace('_', ' ', $tenant->status->value))" icon="shield-check" />

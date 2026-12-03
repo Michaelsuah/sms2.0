@@ -6,7 +6,9 @@
 #   alt-backup central [TRIGGER]         one central backup (TRIGGER: scheduled | pre_deployment)
 #   alt-backup exports                   run queued tenant exports (export_jobs), one process each
 #   alt-backup restores                  run requested restores (restore_drills), one process each; expire old copies
-#   alt-backup work                      exports, then restores
+#   alt-backup downloads                 stage requested export downloads, encrypted to the export public key (D13-1)
+#   alt-backup expire-exports            remove manual exports past their expiry from the repository (D-45)
+#   alt-backup work                      exports, downloads, restores, then manual-export expiry
 #   alt-backup binlog-stream             stream binary logs into local staging (long-running)
 #   alt-backup binlog-ship               close the current binary log and ship closed ones off-server
 #   alt-backup files [--full]            file storage backup (nightly incremental; --full weekly)
@@ -15,7 +17,7 @@
 #   alt-backup metrics                   write the Prometheus textfile
 #   alt-backup daemon                    local/container scheduler (production uses systemd timers, infra/kvm4)
 #   alt-backup health                    container health check
-#   (internal) export-one ID, restore-one ID
+#   (internal) export-one ID, restore-one ID, stage-one ID
 #
 # Every operation runs as its own process with errexit active (review B1); a failure is recorded by that process's
 # EXIT handler. Dumps, exports, restores, files and retention share the "main" lock; binlog shipping has its own lock,
@@ -33,6 +35,8 @@ source "$LIB/dump.sh"
 source "$LIB/binlog.sh"
 # shellcheck source=../lib/restore.sh
 source "$LIB/restore.sh"
+# shellcheck source=../lib/downloads.sh
+source "$LIB/downloads.sh"
 # shellcheck source=../lib/metrics.sh
 source "$LIB/metrics.sh"
 
@@ -50,7 +54,9 @@ nightly() {
 work() {
     local status=0
     "$SELF" exports || status=1
+    "$SELF" downloads || status=1
     "$SELF" restores || status=1
+    "$SELF" expire-exports || status=1
     ((status == 0)) || fail "queued work failed"
 }
 
@@ -97,6 +103,9 @@ case "$cmd" in
         with_lock main backup_central "$t" ;;
     exports) init_credentials; with_lock main process_exports ;;
     export-one) init_credentials; with_lock main run_export "${1:-}" ;;
+    downloads) init_credentials; with_lock main process_downloads ;;
+    stage-one) init_credentials; with_lock main stage_download "${1:-}" ;;
+    expire-exports) init_credentials; with_lock main expire_manual_exports ;;
     restores) init_credentials; with_lock main process_restores ;;
     restore-one) init_credentials; with_lock main restore_drill "${1:-}" ;;
     work) init_credentials; work ;;
@@ -108,5 +117,5 @@ case "$cmd" in
         if [[ "$db" == alt_restore_* ]]; then checksum_db "$db" "$RESTORE_CNF"; else checksum_db "$db"; fi; echo ;;
     metrics) init_credentials; write_metrics ;;
     daemon) init_credentials; daemon ;;
-    *) sed -n '2,22p' "$SELF" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    *) sed -n '2,24p' "$SELF" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

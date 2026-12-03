@@ -24,7 +24,7 @@ use InvalidArgumentException;
  */
 final class PermissionCatalog
 {
-    public const VERSION = 3;
+    public const VERSION = 4;
 
     /** Platform domain (§16.1 Platform Operator, §16.1.1, §8.4, §8.4.1, §8.6.5). @var array<string, array{0: string, 1: string, 2?: string}> */
     private const PLATFORM = [
@@ -111,6 +111,7 @@ final class PermissionCatalog
         'location.propose_correction' => ['platform.mapping', 'Propose a correction of the school\'s location (§8.8.2)'],
         'subscription.view' => ['platform.billing', 'View the AfroLandTech subscription account (§13.9)'],
         'subscription.initiate' => ['platform.billing', 'Initiate a subscription payment; never confirm it (§13.9, §29.C)'],
+        'subscription.request_cancellation' => ['platform.tenancy', 'Request or withdraw the cancellation of the school\'s AfroLandTech service (§9.10.1, OFF-01; D13-3)', 'MS'],
         'features.request' => ['platform.features', 'See the school\'s active modules and request activation changes; never change them (§8.4.1, §29.C, Prompt 08)'],
         'portal.own_records' => ['portals.student', 'Student portal: own records only (§16.1)'],
         'portal.linked_students' => ['portals.parent', 'Parent portal: formally linked students only (§16.2)'],

@@ -55,4 +55,28 @@ final class ChangeTenantStatus
             return $locked;
         });
     }
+
+    /**
+     * Records a lifecycle event that keeps the status (for example a school suspended for non-payment that is now
+     * cancelled, §13.5 / §9.10.1) in the same append-only history and audit trail. Call inside the caller's transaction.
+     */
+    public function restate(Tenant $tenant, string $reason, ?AuditActor $actor = null): void
+    {
+        if (trim($reason) === '') {
+            throw new InvalidArgumentException('A status change needs a reason.');
+        }
+
+        $actor ??= AuditActor::system();
+        (new TenantStatusChange)->forceFill([
+            'tenant_id' => $tenant->id,
+            'from_status' => $tenant->status,
+            'to_status' => $tenant->status,
+            'reason' => $reason,
+            'actor_type' => $actor->type,
+            'actor_id' => $actor->id,
+            'changed_at' => CarbonImmutable::now('UTC'),
+        ])->save();
+
+        $this->audit->record('tenant.status_restated', $tenant, after: ['status' => $tenant->status->value], reason: $reason, domain: AuditDomain::Platform, tenant: $tenant->tenantKey(), actor: $actor);
+    }
 }

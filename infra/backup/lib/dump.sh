@@ -143,7 +143,7 @@ backup_files() {   # trigger full(0|1)
     run_start files "$trigger" "" ""
     local args=(--tag kind:files --tag "trigger:$trigger" --tag "mode:$([[ $full == 1 ]] && echo full || echo incremental)")
     [[ "$full" == 1 ]] && args+=(--force)
-    out="$(cd "$ALT_BACKUP_FILES_DIR" && restic backup --json --quiet --host "$ALT_BACKUP_SNAPSHOT_HOST" "${args[@]}" --exclude monitoring . | restic_dir_summary)"
+    out="$(cd "$ALT_BACKUP_FILES_DIR" && restic backup --json --quiet --host "$ALT_BACKUP_SNAPSHOT_HOST" "${args[@]}" --exclude monitoring --exclude platform-exports . | restic_dir_summary)"
     IFS=$'\t' read -r snap added total <<<"$out"
     [[ "${snap:-}" =~ ^[0-9a-f]{64}$ ]] || fail "restic did not report a file snapshot"
     run_finish "size_bytes=$total" "stored_bytes=$added" "snapshot_id=$(sq "$snap")"

@@ -34,3 +34,10 @@ Schedule::command('monitoring:write-metrics')->everyMinute()->withoutOverlapping
 
 // Prompt 12 (AUZ-05): support sessions end on time in both logs, even when nobody opens them again.
 Schedule::command('support:close-expired')->everyMinute()->withoutOverlapping()->onOneServer();
+
+// Prompt 13 (§9.10, D-20): lifecycle stages (cancellation effective, archive, final warning, deletion request) and
+// re-dispatch of approved deletions waiting for their backup. Dates are frozen at cancellation; the tick only applies them.
+Schedule::command('lifecycle:tick')->hourly()->withoutOverlapping()->onOneServer();
+
+// Prompt 13 (D-45, D13-1): expire manual exports, download links and structured exports; delete staged ciphertext.
+Schedule::command('exports:expire')->everyFifteenMinutes()->withoutOverlapping()->onOneServer();

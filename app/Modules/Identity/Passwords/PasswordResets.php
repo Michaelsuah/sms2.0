@@ -63,7 +63,7 @@ final class PasswordResets
             return;
         }
 
-        $tenant = $this->schools->tenantForCode((string) $schoolCode);
+        $tenant = $this->schools->tenantForCode((string) $schoolCode, $guard);
 
         if ($tenant === null) {
             return;
@@ -89,7 +89,7 @@ final class PasswordResets
                 fn (string $userId) => CentralUser::query()->where('domain', $guard->value)->find($userId));
         }
 
-        $tenant = $this->schools->tenantForCode((string) $schoolCode);
+        $tenant = $this->schools->tenantForCode((string) $schoolCode, $guard);
 
         return $tenant !== null && (bool) $this->schools->run($tenant, fn () => $this->consume(PasswordReset::class, $token, $password, $request,
             fn (string $userId) => SchoolUser::query()->find($userId)));

@@ -2,7 +2,7 @@
 #
 # Creates the three operational MySQL accounts. None of them is used by the web application.
 #   alt_backup  - backup agent: reads every database (logical dumps), streams binary logs, and records its runs. It can
-#                 write ONLY the central backup_runs, export_jobs and restore_drills tables, nothing else.
+#                 write ONLY the central backup_runs, export_jobs, restore_drills and tenant_export_downloads tables.
 #   alt_restore - backup agent restores and the application's restore verifier: full rights on `alt\_restore\_%`
 #                 schemas only, so a restore can never touch a live school or the central database.
 #   alt_monitor - mysqld-exporter: server status only (PROCESS, REPLICATION CLIENT); no data and no statement text.
@@ -41,6 +41,10 @@ GRANT INSERT, UPDATE ON \`$alt_db\`.\`backup_runs\` TO 'alt_backup'@'%';
 GRANT INSERT, UPDATE ON \`$alt_db\`.\`export_jobs\` TO 'alt_backup'@'%';
 GRANT UPDATE ON \`$alt_db\`.\`restore_drills\` TO 'alt_backup'@'%';
 SQL
+    # Prompt 13 (D13-1): stage export downloads (status, staged file, checksum). Only where the table exists.
+    if [[ "$(alt_root_sql -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = '$alt_db' AND table_name = 'tenant_export_downloads'")" == 1 ]]; then
+        alt_root_sql -e "GRANT UPDATE ON \`$alt_db\`.\`tenant_export_downloads\` TO 'alt_backup'@'%'"
+    fi
     echo "alt_backup: record grants on $alt_db"
 done
 unset alt_secret alt_db

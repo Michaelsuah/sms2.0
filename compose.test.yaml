@@ -64,6 +64,9 @@ services:
       ALT_BACKUP_BINLOG_STREAM: "false"
     volumes: !override
       - ./storage/app:/data/storage-app:ro
+      - ./storage/app/platform-exports:/data/export-staging
+      # tests/backup/run.sh generates a throwaway key pair here (git-ignored).
+      - ./docker/backup/keys:/etc/alt-backup/keys:ro
     tmpfs:
       - "/tmp"
       - "/var/lib/alt-backup:uid=${UID:-1000},gid=${GID:-1000},mode=0700"

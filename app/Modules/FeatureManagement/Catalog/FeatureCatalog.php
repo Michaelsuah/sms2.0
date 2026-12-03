@@ -49,7 +49,7 @@ final class FeatureCatalog
      */
     private const ENTRIES = [
         // ── §29.A.1 AfroLandTech Central Platform (P) ──────────────────────────────────────────────────────────
-        'platform.tenancy' => ['Tenant & School Management', 'module', null, 'platform', self::P, 'Onboarding approval, provisioning, lifecycle, offboarding', '§29.A.1, §9.3, §9.10', ['platform.geography'], ['release' => 'pilot', 'jobs' => ['Tenant lifecycle timers (grace, retention, deletion warnings)', 'School provisioning runs (Prompt 12)']]],
+        'platform.tenancy' => ['Tenant & School Management', 'module', null, 'platform', self::P, 'Onboarding approval, provisioning, lifecycle, offboarding', '§29.A.1, §9.3, §9.10', ['platform.geography'], ['release' => 'pilot', 'jobs' => ['lifecycle:tick (grace, archive, final warning, deletion request; Prompt 13)', 'School provisioning runs (Prompt 12)']]],
         'platform.geography' => ['Global Registries & Codes', 'module', null, 'platform', self::P, 'Counties, districts, schools, current-district history', '§29.A.1, §8.5', [], ['release' => 'pilot', 'jobs' => ['registries:flag-vacancies (daily)']]],
         'platform.features' => ['Feature Management', 'module', null, 'platform', self::P, 'Catalog, plans, activation, history (depends on the tenant registry, part of the tenancy foundation)', '§29.A.1, §8.7', [], ['fixed' => true, 'release' => 'pilot', 'jobs' => ['features:apply-schedules (scheduled activation and deactivation)', 'Impact preview and deactivation per school', 'Feature change notices to school administrators']]],
         'platform.billing' => ['Subscription Billing & Mobile Money', 'module', null, 'platform', self::P, 'Per-student charges, payments, allocation, reconciliation (uses the Student Management snapshot)', '§29.A.1, §13', ['platform.learner_identity'], ['jobs' => ['Subscription charge generation', 'Subscription synchronization']]],
@@ -58,7 +58,7 @@ final class FeatureCatalog
         'platform.mapping' => ['School Network Mapping', 'module', null, 'platform', self::P, 'Coordinates, verification, tiles', '§29.A.1, §8.8', ['platform.tenancy']],
         'platform.learner_identity' => ['Learner Identity Service', 'module', null, 'platform', self::P, 'Learner IDs, duplicate review, merges (serves Student Management)', '§29.A.1, §10.2.2', []],
         'platform.transfer_verification' => ['Transfer Verification Service', 'module', null, 'platform', self::P, 'Cross-school packet release (serves Student Transfers)', '§29.A.1, §10.9.5', []],
-        'platform.tenant_export' => ['Tenant Database Export', 'module', null, 'platform', self::P, 'Backup, moves, offboarding (depends on the resolver, part of the tenancy foundation)', '§29.A.1, §19.1, §9.10.5', []],
+        'platform.tenant_export' => ['Tenant Database Export', 'module', null, 'platform', self::P, 'Backup, moves, offboarding (depends on the resolver, part of the tenancy foundation)', '§29.A.1, §19.1, §9.10.5', [], ['release' => 'pilot', 'jobs' => ['Manual tenant exports (D-45 approval, D-46 notice)', 'Pre-deletion backup (§9.10.5)', 'Structured self-service export', 'exports:expire (links, staged bundles, expired exports)']]],
         'platform.devices' => ['Device & Installation Management', 'module', null, 'platform', self::P, 'Registry, block/revoke', '§29.A.1, §14.6', []],
         'platform.learning_services' => ['Online Learning Service Allocation', 'module', null, 'platform', self::P, 'Media config, quotas, health (serves Online Learning)', '§29.A.1, §10.11.9', []],
 
