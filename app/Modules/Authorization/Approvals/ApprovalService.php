@@ -81,8 +81,9 @@ final class ApprovalService
         ?Money $threshold = null,
         ?int $requiredApprovals = null,
         ?string $approverPermission = null,
+        ?int $ttlHours = null,
     ): ApprovalRequest|CentralApprovalRequest {
-        $this->requireDomain($requester, $operation);
+        $this->requireRequesterDomain($requester, $operation);
         $this->requireReason($reason);
         $requiredApprovals ??= $operation->minimumApprovals();
 
@@ -99,6 +100,11 @@ final class ApprovalService
         if ($amount !== null && $threshold !== null) {
             $amount->compareTo($threshold);
         }
+        // An owning module may give its requests a longer wait (Prompt 14: a location may wait for a site check, ADR 0019
+        // §3). Without it the framework default applies, unchanged.
+        if ($ttlHours !== null && ($ttlHours < 1 || $ttlHours > 24 * 366)) {
+            throw new InvalidArgumentException('A request waits between one hour and one year.');
+        }
 
         $request = $this->newRequest($operation);
         $request->forceFill([
@@ -107,7 +113,7 @@ final class ApprovalService
             'requester_id' => $requester->identityId(), 'approver_permission' => $approverPermission ?? $operation->approverPermission(),
             'required_approvals' => $requiredApprovals, 'amount' => $amount?->amount(), 'currency' => $amount?->currency->code,
             'threshold' => $threshold?->amount(), 'status' => ApprovalStatus::Pending, 'reason' => $reason,
-            'expires_at' => CarbonImmutable::now('UTC')->addHours((int) config('alt.authorization.approval_ttl_hours')),
+            'expires_at' => CarbonImmutable::now('UTC')->addHours($ttlHours ?? (int) config('alt.authorization.approval_ttl_hours')),
         ])->save();
 
         $this->record('approval.requested', $request, $requester, $reason, ['operation' => $operation->value, 'required_approvals' => $requiredApprovals]);
@@ -241,6 +247,14 @@ final class ApprovalService
     private function requireDomain(Identity $user, ApprovalOperation $operation): void
     {
         if (Permissions::domainOf($user) !== $operation->domain()) {
+            throw new AuthorizationException('This operation belongs to another authorization domain.');
+        }
+    }
+
+    /** The maker may come from another domain only where the operation says so (ApprovalOperation::requesterDomains). */
+    private function requireRequesterDomain(Identity $user, ApprovalOperation $operation): void
+    {
+        if (! in_array(Permissions::domainOf($user), $operation->requesterDomains(), true)) {
             throw new AuthorizationException('This operation belongs to another authorization domain.');
         }
     }

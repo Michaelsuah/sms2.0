@@ -1,8 +1,0 @@
-# Map tiles (§8.8.3), enabled in Prompt 14 together with the "maps" profile and the tiles network on web.
-# The variable makes nginx resolve the host at request time, so nginx still starts when tiles is stopped.
-location /tiles/ {
-    set $tiles_upstream tiles:8080;
-    rewrite ^/tiles/(.*)$ /$1 break;
-    proxy_pass http://$tiles_upstream;
-    proxy_set_header Host $host;
-}

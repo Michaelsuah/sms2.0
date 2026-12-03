@@ -41,3 +41,7 @@ Schedule::command('lifecycle:tick')->hourly()->withoutOverlapping()->onOneServer
 
 // Prompt 13 (D-45, D13-1): expire manual exports, download links and structured exports; delete staged ciphertext.
 Schedule::command('exports:expire')->everyFifteenMinutes()->withoutOverlapping()->onOneServer();
+
+// Prompt 14 (§8.8.2, D-60): location verification requests past their window are closed; the previous verified
+// location stays in force.
+Schedule::command('mapping:expire')->dailyAt('02:30')->withoutOverlapping()->onOneServer();

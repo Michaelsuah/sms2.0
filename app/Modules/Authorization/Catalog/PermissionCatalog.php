@@ -24,7 +24,7 @@ use InvalidArgumentException;
  */
 final class PermissionCatalog
 {
-    public const VERSION = 4;
+    public const VERSION = 5;
 
     /** Platform domain (§16.1 Platform Operator, §16.1.1, §8.4, §8.4.1, §8.6.5). @var array<string, array{0: string, 1: string, 2?: string}> */
     private const PLATFORM = [
@@ -51,6 +51,8 @@ final class PermissionCatalog
         'devices.lookup_name' => ['platform.devices', 'Audited lookup of a device owner from the opaque reference (§14.6.1)'],
         'support.access' => ['foundation.tenancy', 'Audited, time-limited support access to one school\'s data (§8.4, §16.1, AUZ-05)'],
         'location.verify' => ['platform.mapping', 'Verify a school\'s coordinates; the capturer cannot verify (§8.8.2, D-60)'],
+        // Prompt 14, D14-1 (catalog version 5): the internal School Network Map (§8.8.1), granted individually (§16.1).
+        'map.view' => ['platform.mapping', 'View the internal School Network Map and school list with location status (§8.8.1)'],
         'directory.moderate' => ['public.directory', 'Moderate and approve public school profile fields (§15.6)'],
         'public.content_edit' => ['public.website', 'Edit AfroLandTech public content (§15.5)'],
         'governance.users_manage' => ['governance.assignments', 'Create governance users and assign their geographic scope (§8.4.1, §8.6.4)'],

@@ -1,0 +1,16 @@
+{
+  "options": {
+    "paths": { "root": "/data", "fonts": "fonts", "styles": "styles", "mbtiles": "" },
+    "serveAllStyles": false,
+    "serveAllFonts": false,
+    "allowRemoteMarkerIcons": false,
+    "allowInlineMarkerImages": false,
+    "maxScaleFactor": 1
+  },
+  "styles": {
+    "alt-base": { "style": "alt-base.json", "serve_rendered": false }
+  },
+  "data": {
+    "liberia": { "mbtiles": "liberia.mbtiles" }
+  }
+}

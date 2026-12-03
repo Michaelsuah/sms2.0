@@ -8,6 +8,7 @@ use App\Modules\Dashboard\DashboardServiceProvider;
 use App\Modules\Dashboard\Setup\SetupChecklistSeeder;
 use App\Modules\FeatureManagement\FeatureManagementServiceProvider;
 use App\Modules\Identity\IdentityServiceProvider;
+use App\Modules\Mapping\MappingServiceProvider;
 use App\Modules\Monitoring\MonitoringServiceProvider;
 use App\Modules\Onboarding\OnboardingServiceProvider;
 use App\Modules\PlatformAdmin\PlatformAdminServiceProvider;
@@ -43,6 +44,7 @@ return [
         PlatformAdminServiceProvider::class,
         TenantLifecycleServiceProvider::class,
         TenantExportServiceProvider::class,
+        MappingServiceProvider::class,
     ],
 
     // Prompt 12 (ADR 0017): provisioning hooks filled by later prompts. Null = the step is recorded as "pending_hook"
@@ -142,6 +144,48 @@ return [
             'platform' => (int) env('ALT_REGISTRY_WARN_COUNTIES', 90),
             'county' => (int) env('ALT_REGISTRY_WARN_DISTRICTS', 90),
             'district' => (int) env('ALT_REGISTRY_WARN_SCHOOLS', 900),
+        ],
+    ],
+
+    // Prompt 14 (§8.8, MAP-01–MAP-05, ADR 0019). Every number here is an implementation recommendation (IMPL-REC),
+    // to be measured or confirmed; none is a product decision.
+    'mapping' => [
+        // How long a capture waits for verification before its D-60 request expires (then it must be captured again).
+        'verification_ttl_days' => (int) env('ALT_MAP_VERIFICATION_TTL_DAYS', 90),
+        // Reported device accuracy above this many metres is shown as a warning (never a refusal: §8.8.2 "manual
+        // correction is always possible").
+        'accuracy_warning_m' => 100,
+        // PLAUSIBILITY HINT ONLY, per country code of the county (GEO-06). A generous box around the country: a point
+        // outside it is shown as a warning the maker must confirm. It is never treated as proof of location and never
+        // as a boundary check (§8.8.2 "A rough bounding box is never treated as proof of location").
+        'plausibility' => [
+            'LR' => ['min_lat' => 4.0, 'max_lat' => 9.0, 'min_lon' => -12.0, 'max_lon' => -7.0],
+        ],
+        // Point-in-country check (§8.8.2): only with AUTHORITATIVE boundary data held locally (EV-13). Until EV-13 is
+        // closed, no boundary check runs and no boundary claim is made. path: a GeoJSON Polygon/MultiPolygon file.
+        'boundary' => [
+            'authoritative' => (bool) env('ALT_MAP_BOUNDARY_AUTHORITATIVE', false),
+            'path' => env('ALT_MAP_BOUNDARY_PATH'),
+        ],
+        // GeoJSON endpoints (§8.8.4): at most this many points per response (the client narrows the view or filters for
+        // more), and a short server-side cache per scope, bounding box and filter.
+        'geo' => [
+            'max_features' => 500,
+            'cache_seconds' => 60,
+            'list_page_size' => 25,
+        ],
+        // Tile service behind Nginx (§8.8.3). The browser loads the style from here; tiles, fonts and the style are
+        // self-hosted. Production hostname (maps.<domain>) is decided in Prompt 43.
+        'tiles' => [
+            'url' => env('ALT_MAP_TILES_URL', '/tiles'),
+            'style' => env('ALT_MAP_STYLE', 'alt-base'),
+            // Null means storage/maps (resolved in MapReleases::root(); config files load without the app in unit tests).
+            'releases_path' => env('ALT_MAP_RELEASES_PATH'),
+        ],
+        // EV-12 (§26.2 row 12): the public map stays disabled until the map dataset and asset licences are verified and
+        // AfroLandTech records EV-12 as closed. Turning the public map on also needs the public directory (Prompt 33).
+        'public' => [
+            'ev12_closed' => false,
         ],
     ],
 

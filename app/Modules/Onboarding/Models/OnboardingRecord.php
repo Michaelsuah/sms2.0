@@ -32,6 +32,8 @@ use Illuminate\Support\Str;
  * @property string|null $address
  * @property string|null $latitude
  * @property string|null $longitude
+ * @property string|null $location_method device | pin | manual (Prompt 14)
+ * @property string|null $location_accuracy_m
  * @property int|null $estimated_enrolment
  * @property string|null $operating_currency
  * @property string|null $plan_key

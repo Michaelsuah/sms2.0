@@ -30,7 +30,7 @@ use InvalidArgumentException;
  */
 final class FeatureCatalog
 {
-    public const VERSION = 4;
+    public const VERSION = 5;
 
     private const P = 'platform';
 
@@ -55,7 +55,8 @@ final class FeatureCatalog
         'platform.billing' => ['Subscription Billing & Mobile Money', 'module', null, 'platform', self::P, 'Per-student charges, payments, allocation, reconciliation (uses the Student Management snapshot)', '§29.A.1, §13', ['platform.learner_identity'], ['jobs' => ['Subscription charge generation', 'Subscription synchronization']]],
         'platform.billing.automated_mobile_money' => ['Automated mobile money confirmation', 'capability', 'platform.billing', 'platform', self::P, 'Provider API confirmation of subscription payments; manual verification always stays available', '§13.4, §33.5, D-33', [], ['gate' => 'EV-09']],
         'platform.sms' => ['SMS Credit Allocation', 'module', null, 'platform', self::P, 'Credit ledger', '§29.A.1, §12.5, D-29, D-31', []],
-        'platform.mapping' => ['School Network Mapping', 'module', null, 'platform', self::P, 'Coordinates, verification, tiles', '§29.A.1, §8.8', ['platform.tenancy']],
+        // Prompt 14 built location verification and the internal/governance map and moved this entry to pilot (catalog version 5).
+        'platform.mapping' => ['School Network Mapping', 'module', null, 'platform', self::P, 'Coordinates, verification, tiles', '§29.A.1, §8.8', ['platform.tenancy'], ['release' => 'pilot']],
         'platform.learner_identity' => ['Learner Identity Service', 'module', null, 'platform', self::P, 'Learner IDs, duplicate review, merges (serves Student Management)', '§29.A.1, §10.2.2', []],
         'platform.transfer_verification' => ['Transfer Verification Service', 'module', null, 'platform', self::P, 'Cross-school packet release (serves Student Transfers)', '§29.A.1, §10.9.5', []],
         'platform.tenant_export' => ['Tenant Database Export', 'module', null, 'platform', self::P, 'Backup, moves, offboarding (depends on the resolver, part of the tenancy foundation)', '§29.A.1, §19.1, §9.10.5', [], ['release' => 'pilot', 'jobs' => ['Manual tenant exports (D-45 approval, D-46 notice)', 'Pre-deletion backup (§9.10.5)', 'Structured self-service export', 'exports:expire (links, staged bundles, expired exports)']]],

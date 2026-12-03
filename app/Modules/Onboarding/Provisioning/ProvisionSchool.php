@@ -18,6 +18,7 @@ use App\Modules\Identity\Activation\AccountActivations;
 use App\Modules\Identity\Models\CentralUser;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\SchoolUser;
+use App\Modules\Mapping\Actions\SchoolLocations;
 use App\Modules\Onboarding\Actions\OnboardingAuthority;
 use App\Modules\Onboarding\Models\OnboardingRecord;
 use App\Modules\Onboarding\Models\OnboardingStatus;
@@ -369,7 +370,8 @@ final class ProvisionSchool
             $profile = new SchoolProfile;
             $profile->forceFill([
                 'school_id' => $school->id, 'tenant_id' => $tenant->id, 'onboarding_record_id' => $record->id, 'category_id' => $record->category_id,
-                'address' => $record->address, 'latitude' => $record->latitude, 'longitude' => $record->longitude, 'location_status' => 'pending',
+                // Prompt 14: the coordinates arrive through the first capture below, never copied unchecked.
+                'address' => $record->address, 'latitude' => null, 'longitude' => null, 'location_status' => 'pending',
                 'estimated_enrolment' => $record->estimated_enrolment, 'operating_currency' => $record->operating_currency,
                 'principal_photo_file_id' => $record->principal_photo_file_id, 'school_photo_file_id' => $record->school_photo_file_id,
                 'public_profile_status' => 'unpublished',
@@ -384,6 +386,10 @@ final class ProvisionSchool
 
             (new SchoolProfileHistory)->forceFill(['school_profile_id' => $profile->id, 'field' => 'profile', 'before' => null,
                 'after' => ['created_from' => $record->reference], 'reason' => 'Created at provisioning', 'changed_by' => $user->id, 'changed_at' => CarbonImmutable::now('UTC')])->save();
+
+            // §8.5, §8.8.2 (Prompt 14): the onboarding coordinates become the first capture, Pending until a different
+            // person verifies them (D-60). In this transaction, so a resumed run never makes a second one.
+            app(SchoolLocations::class)->captureFromOnboarding($record, $profile, $user);
 
             return $profile;
         });

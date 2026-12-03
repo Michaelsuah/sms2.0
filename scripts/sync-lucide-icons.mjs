@@ -16,7 +16,7 @@ export const ICONS = [
     'chevrons-left', 'chevrons-right', 'circle', 'circle-alert', 'circle-check', 'circle-dot', 'circle-help',
     'circle-x', 'clipboard-list', 'clock', 'download', 'eye', 'file-text', 'filter', 'graduation-cap', 'history',
     'house', 'inbox', 'info', 'key-round', 'landmark', 'layers', 'layout-dashboard', 'list-checks', 'loader-circle',
-    'lock', 'log-out', 'mail', 'map', 'menu', 'monitor-smartphone', 'pencil', 'plus', 'printer', 'refresh-cw',
+    'locate-fixed', 'lock', 'log-out', 'mail', 'map', 'map-pin', 'map-pin-check', 'map-pinned', 'menu', 'monitor-smartphone', 'pencil', 'plus', 'printer', 'refresh-cw',
     'repeat', 'school', 'search', 'settings', 'shield-check', 'toggle-right', 'trash-2', 'triangle-alert', 'upload',
     'user', 'user-round', 'users', 'wallet', 'x',
 ];

@@ -52,7 +52,9 @@ services:
       - "./docker/nginx/locations:/etc/nginx/locations:ro"
     depends_on:
       app: { condition: service_healthy }
-    networks: [frontend, backend]
+    # tiles (Prompt 14): nginx is the only other member of the internal tile network (§8.8.3 "exposed only through the
+    # existing Nginx reverse proxy"). Nginx does not depend on the tile service: the application works without it.
+    networks: [frontend, backend, tiles]
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     healthcheck: { test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/up"], interval: 10s, timeout: 5s, retries: 6 }
@@ -140,15 +142,28 @@ services:
     cap_drop: [ALL]
     restart: unless-stopped
   tiles:
-    # School Network Map tile server (§8.8.3), disabled until Prompt 14, which verifies version and licence (EV-12).
+    # School Network Map tile server (§8.8.3, §18.8, §19.2.2, MAP-02; Prompt 14, ADR 0019 §6). Pinned image. Serves ONLY
+    # the active base-map release, mounted read-only (storage/maps/active -> storage/maps/<release>, D-62); no database
+    # network (network "tiles" is internal and holds only this container and nginx), no secrets, no Docker socket, no
+    # privileges, read-only root file system. Starting limit about 0.5 CPU / 512 MB, to be measured (§8.8.3).
     image: maptiler/tileserver-gl-light:v5.7.0
     profiles: [maps]
+    command: ["--config", "/data/config.json", "--port", "8080", "--public_url", "${ALT_MAP_PUBLIC_URL:-/tiles/}"]
+    user: "999:999"   # the image's own non-root "node" user
     read_only: true
-    volumes: ["./storage/maps:/data:ro"]
+    tmpfs: ["/tmp:size=16m"]
+    volumes: ["./storage/maps/active:/data:ro"]
     networks: [tiles]
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
-    deploy: { resources: { limits: { cpus: "0.5", memory: 512M } } }
+    deploy: { resources: { limits: { cpus: "0.5", memory: 512M, pids: 128 } } }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
     restart: unless-stopped
 
 networks:

@@ -46,6 +46,11 @@ final class OnboardingForm extends ConsoleScreen
 
     public string $longitude = '';
 
+    /** Prompt 14: device | pin | manual (§8.8.2). */
+    public string $location_method = '';
+
+    public string $location_accuracy_m = '';
+
     public string $estimated_enrolment = '';
 
     public string $operating_currency = '';
@@ -85,7 +90,7 @@ final class OnboardingForm extends ConsoleScreen
         $record = $this->record($reference);
         abort_unless($record->status->editable(), 404);
         $this->reference = $record->reference;
-        foreach (['school_name', 'county_id', 'district_id', 'category_id', 'address', 'latitude', 'longitude', 'operating_currency', 'plan_key'] as $field) {
+        foreach (['school_name', 'county_id', 'district_id', 'category_id', 'address', 'latitude', 'longitude', 'location_method', 'location_accuracy_m', 'operating_currency', 'plan_key'] as $field) {
             $this->{$field} = (string) $record->{$field};
         }
         $this->estimated_enrolment = (string) $record->estimated_enrolment;
@@ -142,6 +147,7 @@ final class OnboardingForm extends ConsoleScreen
         return view('platform-admin::livewire.onboarding-form', [
             'options' => $service->options($this->county_id),
             'showContacts' => $this->reference === null || $this->showContacts(),
+            'styleUrl' => rtrim((string) config('alt.mapping.tiles.url'), '/').'/styles/'.config('alt.mapping.tiles.style').'/style.json',
         ]);
     }
 
