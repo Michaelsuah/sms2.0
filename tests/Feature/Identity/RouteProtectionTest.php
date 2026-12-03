@@ -62,7 +62,7 @@ test('every signed-in route authenticates with one guard and runs the session, d
         expect($middleware)->toContain("identity.session:{$guard}", "identity.device:{$guard}");
 
         if (! in_array($guard, ['platform', 'governance'], true)) {
-            expect(array_intersect($middleware, ['tenant', 'tenant:subscription']))->not->toBeEmpty("{$name} must resolve the school");
+            expect(array_intersect($middleware, ['tenant', 'tenant:subscription', ...($guard === 'school' ? ['tenant:offboarding'] : [])]))->not->toBeEmpty("{$name} must resolve the school");
         }
 
         if (! matchesAny($name, P06_MFA_PENDING_ROUTES)) {

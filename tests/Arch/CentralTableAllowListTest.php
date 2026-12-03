@@ -82,6 +82,17 @@ const CENTRAL_TABLES = [
     'profile_change_requests' => '§8.5 school change requests applied by AfroLandTech (PLT-03)',
     'support_sessions' => '§8.4, AUZ-05 time-limited audited support access sessions',
     'central_account_activations' => '§18.3/§18.5 single-use activation links of central users (D6-5)',
+    // Prompt 13 lifecycle and tenant export (ADR 0018): §9.10.7 "the central platform database's tenant registry must
+    // be able to hold" these records; §19.1 export history and downloads in the central platform database.
+    'retention_agreements' => '§9.10.7, D-25 per-tenant timings by approved written agreement (OFF-08)',
+    'tenant_lifecycle_notices' => '§9.10.7 deletion warning log; D-24 stage notices; D-46 export notices',
+    'reactivation_requests' => '§9.10.3, D-23 reactivation after the final warning with platform approval (OFF-03)',
+    'data_classifications' => '§9.10.4 data classification for deletion (OFF-04)',
+    'deletion_requests' => '§9.10.7/§9.10.8 authorized deletion approval requests (OFF-06)',
+    'deletion_approvals' => '§9.10.8 two-person deletion approvals (D-21, append-only)',
+    'deletion_audit' => '§9.10.7 deletion audit log and data-deletion verification (append-only)',
+    'tenant_export_downloads' => '§19.1 single-use download links and every download (EXP-01)',
+    'structured_exports' => '§9.10.7 data export records of the school\'s structured export (OFF-05)',
 ];
 
 test('every table created by a central migration is on the central allow-list', function () {

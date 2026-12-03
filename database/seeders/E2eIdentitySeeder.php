@@ -74,13 +74,19 @@ final class E2eIdentitySeeder extends Seeder
         $roles = [
             'e2e_onboarding' => ['E2E onboarding preparer', ['onboarding.manage', 'onboarding.contacts_view', 'tenant.provision']],
             'e2e_onboarding_approver' => ['E2E onboarding approver', ['onboarding.approve']],
+            // Prompt 13: lifecycle staff for the lifecycle screens journey.
+            'e2e_lifecycle' => ['E2E lifecycle operator', ['tenant.lifecycle', 'tenant.export', 'onboarding.manage']],
         ];
         foreach ($roles as $key => [$name, $permissions]) {
             $role = CentralRole::query()->firstOrCreate(['key' => $key], ['domain' => 'platform', 'name' => $name, 'admin_level' => null]);
             $role->permissions()->sync(CentralPermission::query()->where('domain', 'platform')->whereIn('key', $permissions)->pluck('id')->all());
             foreach (['desktop-chromium', 'mobile'] as $project) {
                 foreach ([0, 1] as $retry) {
-                    $prefix = $key === 'e2e_onboarding' ? 'onboarding' : 'approver';
+                    $prefix = match ($key) {
+                        'e2e_onboarding' => 'onboarding',
+                        'e2e_lifecycle' => 'lifecycle',
+                        default => 'approver',
+                    };
                     $user = CentralUser::query()->firstOrCreate(['email' => "{$prefix}.{$project}.r{$retry}@e2e.test"], [
                         'domain' => 'platform', 'name' => $name.' '.$project, 'password' => self::PASSWORD, 'status' => 'active',
                     ]);
@@ -94,10 +100,13 @@ final class E2eIdentitySeeder extends Seeder
 
             foreach (['desktop-chromium', 'mobile'] as $project) {
                 foreach ([0, 1] as $retry) {
-                    $user = SchoolUser::query()->firstOrCreate(['username' => "admin-{$project}-r{$retry}"], [
-                        'user_type' => 'staff', 'name' => 'E2E School Admin', 'password' => self::PASSWORD, 'status' => 'active',
-                    ]);
-                    $user->roles()->syncWithoutDetaching([$role->id]);
+                    // Prompt 13: a second administrator per run for the offboarding page journey (own MFA enrolment).
+                    foreach (['admin', 'offboard'] as $prefix) {
+                        $user = SchoolUser::query()->firstOrCreate(['username' => "{$prefix}-{$project}-r{$retry}"], [
+                            'user_type' => 'staff', 'name' => 'E2E School Admin', 'password' => self::PASSWORD, 'status' => 'active',
+                        ]);
+                        $user->roles()->syncWithoutDetaching([$role->id]);
+                    }
                 }
             }
         });
