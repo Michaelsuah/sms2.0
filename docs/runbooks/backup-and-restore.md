@@ -50,6 +50,7 @@ GRANT SELECT, SHOW VIEW, TRIGGER, LOCK TABLES, EVENT, RELOAD, REPLICATION CLIENT
 GRANT INSERT, UPDATE ON alt_central.backup_runs TO 'alt_backup'@'localhost';
 GRANT INSERT, UPDATE ON alt_central.export_jobs TO 'alt_backup'@'localhost';
 GRANT UPDATE ON alt_central.restore_drills TO 'alt_backup'@'localhost';
+GRANT UPDATE ON alt_central.tenant_export_downloads TO 'alt_backup'@'localhost';   -- Prompt 13 (D13-1), after the Prompt 13 migration
 CREATE USER 'alt_restore'@'localhost' IDENTIFIED BY '<from secrets>';
 GRANT ALL PRIVILEGES ON `alt\_restore\_%`.* TO 'alt_restore'@'localhost';
 GRANT REPLICATION_APPLIER, SESSION_VARIABLES_ADMIN ON *.* TO 'alt_restore'@'localhost';

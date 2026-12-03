@@ -7,7 +7,7 @@ Claude Code must never invent any value in this table: no prices, agreements, le
 
 | ID | Item to obtain | Responsible party | Blocks (production only) | Safe interim behaviour (build it this way) | Gate implemented in prompt | Source |
 |---|---|---|---|---|---|---|
-| EV-01 | Liberian legal retention periods for academic, financial and minors' data | AfroLandTech legal counsel | Permanent deletion of Category 2 / academic records | Category 2 never deleted; exports offered | 13 | §26.2 row 1; §9.10.2, §9.10.6 rows 1 and 3 |
+| EV-01 | Liberian legal retention periods for academic, financial and minors' data | AfroLandTech legal counsel | Permanent deletion of Category 2 / academic records | Category 2 never deleted; exports offered | 13 — gate implemented 2026-12-02 (`DataClassifications::retentionGateOpen`, deletion screen banner; Category 2 and academic records kept); **still open** | §26.2 row 1; §9.10.2, §9.10.6 rows 1 and 3 |
 | EV-02 | Legality of document financial holds (D-40) | Legal counsel; education authority | Production activation of holds | Holds built; platform availability flag OFF | 27 | §26.2 row 2; §10.6.3; D-40 |
 | EV-03 | Consent and legal rules for recording minors (D-55) | Legal counsel | Production recording | Recording disabled in production | 32 | §26.2 row 3; §10.11.12; D-55 |
 | EV-04 | Age of majority and valid consent for transfers | Legal counsel | None (configurable) | Configured value + documented source | 28 | §26.2 row 4; §10.9.4 |
@@ -22,7 +22,7 @@ Claude Code must never invent any value in this table: no prices, agreements, le
 | EV-13 | Authoritative Liberia boundary data | Technical lead | Boundary validation claims | Format/range checks + human verification | 14 | §26.2 row 13; §8.8.2 |
 | EV-14 | Jitsi Meet pilot results (D-53/D-54) | Technical lead; management budget for the separate server | Phase 4B production | Lightweight learning only | 32 | §26.2 row 14; §10.11.7, §10.11.9; D-53, D-54 |
 | EV-15 | Measured KVM 4 capacity | Technical lead | Large onboarding batches | Capacity review before every batch | 39, 44 | §26.2 row 15; §9.6, §19.2.4 |
-| EV-16 | Raw export contract terms (D-47) | Management | Raw exports | Structured exports only | 13 | §26.2 row 16; §19.1; D-47 |
+| EV-16 | Raw export contract terms (D-47) | Management | Raw exports | Structured exports only | 13 — gate implemented 2026-12-02 (`RawExportRelease` disabled and audited; structured export only); **still open** | §26.2 row 16; §19.1; D-47 |
 | EV-17 | Accounting retention for subscription records | AfroLandTech accountant | Deleting subscription history | Never deleted | 26 | §26.2 row 17; §9.10.6 row 4 |
 | EV-18 | Retention end date for verification index after offboarding (D-26) | Legal counsel | Purging index rows | Retained indefinitely | 27 | §9.10.6; §26.0 D-26; §33.7 |
 | EV-19 | Legal duty to inform parents of deletion (D-24) | Legal counsel | None | AfroLandTech notifies the school; template provided | 13 | §9.10.6; §26.0 (D-24) |
@@ -30,7 +30,7 @@ Claude Code must never invent any value in this table: no prices, agreements, le
 | EV-21 | Explicit written authorization to deploy to production | AfroLandTech management | Prompt 43 | Hooks block deployment commands | 02, 43 | Programme (CLAUDE.md non-negotiable 8) |
 | EV-22 | Pilot school selection, agreements and staff availability for usability tests | Management | Prompt 44 | — | 44 | §33.6 bullet 11; §27 Ongoing |
 | EV-23 | School service agreement terms: §9.10 lifecycle, export rights and deletion on cancellation or non-payment | AfroLandTech management | Signing pilot agreements | No pilot agreement signed until the text covers §9.10 | 13, 44 | §9.10.6 row 2 (not in the §26.2 table; added in Prompt 01) |
-| EV-24 | Sector-specific record preservation rules from the education authority | Management with the education authority | Production deletion of academic records | As EV-01: no Category 2 deletion | 13 | §9.10.6 row 3 (not in the §26.2 table; added in Prompt 01) |
+| EV-24 | Sector-specific record preservation rules from the education authority | Management with the education authority | Production deletion of academic records | As EV-01: no Category 2 deletion | 13 — gate implemented 2026-12-02 with EV-01 (`alt.lifecycle.deletion_gates`); **still open** | §9.10.6 row 3 (not in the §26.2 table; added in Prompt 01) |
 | EV-25 | Licence confirmation for UI component sources (Flux UI free components or other Tailwind libraries) | AfroLandTech technical lead | Use of that library | Build the component library without it | 09 | D-64, §30.1 |
 | EV-26 | Incident response plan owner: named incident lead and contact list; named roles allowed to hold encryption keys | AfroLandTech management | Production deployment | Plan template with blanks; no names invented | 38, 43 | §18.5 (incident response, key management) |
 
