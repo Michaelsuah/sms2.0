@@ -12,6 +12,7 @@ use App\Modules\TenantExport\Models\StructuredExport;
 use App\Modules\TenantLifecycle\Actions\LifecycleAuthority;
 use App\Modules\TenantLifecycle\Classification\DataClassifications;
 use App\Modules\TenantLifecycle\Deletion\DeletionWorkflow;
+use App\Modules\TenantLifecycle\Models\DeletionEvidencePackage;
 use App\Modules\TenantLifecycle\Models\DeletionRequest;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
@@ -88,6 +89,7 @@ final class DeletionRequestPage extends ConsoleScreen
             'classifications' => app(DataClassifications::class)->all(),
             'academicBlocked' => app(DataClassifications::class)->academicDeletionBlocked(),
             'gateOpen' => app(DataClassifications::class)->retentionGateOpen(),
+            'evidence' => DeletionEvidencePackage::query()->where('deletion_request_id', $request->id)->first(),
             'mayLifecycle' => $authority->allows($actor, LifecycleAuthority::LIFECYCLE),
             'mayDecide' => $request->requested_by !== $actor->id && ($authority->isSuperAdministrator($actor) || $authority->allows($actor, LifecycleAuthority::APPROVE_DELETION)),
             'isRequester' => $request->requested_by === $actor->id,

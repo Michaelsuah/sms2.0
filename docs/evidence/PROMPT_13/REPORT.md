@@ -1,13 +1,12 @@
 # Prompt 13 — Tenant lifecycle, offboarding, retention, deletion approval and tenant DB export — Final Report
 
-Status: Passed with recorded deferrals
-Branch/PR/commit: `prompt/13-tenant-lifecycle`; commits 11a2d62 (code, including the review fixes), 81edfab (tests), 2746cbe (docs), 002caa7 (evidence); PR #15 (https://github.com/Michaelsuah/sms2.0/pull/15)
+Status: Passed with recorded deferrals (updated 3 December 2026 with the AfroLandTech answers)
+Branch/PR/commit: `prompt/13-tenant-lifecycle`; commits 11a2d62 (code, including the review fixes), 81edfab (tests), 2746cbe (docs), 002caa7 (evidence); answers phase ff418c4 (code), eec0703 (tests), 05d27e2 (docs); PR #15 (https://github.com/Michaelsuah/sms2.0/pull/15)
 
 Current state found at start: Prompts 05–12 passed. Prompt 05 had the six tenant statuses and the resolver status gate. Prompt 11 had the export pipeline core (manual exports refused until Prompt 13), the backup agent and `export_jobs`. Prompt 12 had the console school page, onboarding and the D-60 approval framework. These were reused, not rewritten. Missing: the timed lifecycle, D-22 deactivation, reactivation rules, data classification, two-person deletion, manual export approval and notice, downloads, the structured school export and the offboarding screens. Details: `CURRENT_STATE.md`.
 
 Requirements addressed:
-- OFF-01 Done; OFF-02 Done (a warning period set per agreement is P13-F7); OFF-04 Done; OFF-06 Done.
-- OFF-03 Partial: direct and late reactivation are done. A school's in-app reactivation request is P13-F8; today the school contacts AfroLandTech and a platform user records it.
+- OFF-01 Done; OFF-02 Done (a warning period set per agreement is P13-F7); OFF-03 Done (direct and late reactivation, and since the Q-131 answer the school's in-app reactivation request); OFF-04 Done (with per-table `retention_verified`, Q-134); OFF-06 Done (with the EV-01 evidence package).
 - OFF-05 Partial: the structured CSV export is done. Issued documents (PDF) are P13-F3 (Prompt 27).
 - OFF-07 Partial: D-22 data changes are done. Rendering the holding page and the directory label is P13-F2 (Prompt 33).
 - OFF-08 Partial: notices are recorded in-app. External delivery is P13-F1 (Prompt 18). The capability consumers are P13-F5 (Prompts 26, 27 and 28).
@@ -27,6 +26,8 @@ What was built:
   - `DataClassifications` + `lifecycle:sync-classifications`.
   - `DeletionWorkflow`: raise, submit, decide, refreshBackup.
   - `ExecuteTenantDeletion` + job + `lifecycle:execute-deletion`: lock per request, inventory before the purge, resume after interruption, verification, account lock, immutable audit.
+  - `DeletionEvidence` (EV-01): precheck before anything is removed; permanent append-only central evidence package with a table-level manifest and SHA-256.
+  - School reactivation request (Q-131): asked by the school, completed by AfroLandTech's reactivation or declined, expired at Pending Deletion.
   - Platform screens (lifecycle, deletion requests) and the school screen "Your school on AfroLandTech".
 - **`app/Modules/TenantExport`**
   - `ManualExports`: D-45 through D-60 `ManualTenantExport`, D-46 notice, optional shorter expiry.
@@ -56,18 +57,20 @@ Database changes:
   - New tables: `retention_agreements`, `tenant_lifecycle_notices`, `reactivation_requests`, `data_classifications`, `deletion_requests` (with `purge_started_at`, `inventory`, `account_locked_at`), `tenant_export_downloads`, `structured_exports`.
   - Append-only (triggers): `deletion_approvals`, `deletion_audit`.
   - New columns on `export_jobs`: `reason_category`, `notice_suppressed`, `approval_request_id`, `approved_at`.
+- **Central:** migration `2026_12_04_000002_add_deletion_evidence_and_school_reactivation` (after the AfroLandTech answers): `data_classifications.retention_verified`; `deletion_evidence_packages` (append-only triggers); `school_reactivation_requests`.
 - **Tenant:** none; existing tables are classified in `config/data_classification.php`.
 
 Tests:
-- **Commands:** `make test-fast`, `make e2e`, `make backup-test`, `make scan`. Outputs are in `test-output/` (the manifest names commit 2746cbe; "with uncommitted changes" refers only to the unrelated demo-accounts files and the register).
-- **Pest (all groups except isolation):** 1,191 passed, 16,136 assertions, 0 failed. Coverage gate passed: app/Modules 86.7%, app/Support 90.6%.
+- **Commands:** `make test-fast`, `make e2e`, `make backup-test`, `make scan`. Outputs are in `test-output/` (refreshed after the answers phase; "with uncommitted changes" in the manifest refers only to the unrelated demo-accounts files and the register).
+- **Pest (all groups except isolation):** 1,197 passed, 16,247 assertions, 0 failed. Coverage gate passed: app/Modules 86.8%, app/Support 90.6%.
 - **New in Prompt 13:**
   - Acceptance: 29 (`tests/Acceptance/Prompt13`).
   - Review regression tests: 17 (`tests/Feature/TenantLifecycle/ReviewFindingsTest.php`).
   - Screens: 12; capabilities: 1 test over a dataset of statuses.
-  - Data classification arch test: 4.
+  - Data classification arch test: 5 (adds: every Category 1 entry states `retention_verified`).
+  - AfroLandTech answers: 6 (`tests/Feature/TenantLifecycle/AfroLandTechAnswersTest.php`: evidence package contents and append-only; missing evidence fails with nothing removed; a package that cannot be stored interrupts and the resumed run records the failure; school reactivation flow; expiry at Pending Deletion; isolation).
   - Permission matrix extended for every new route.
-- **Isolation:** 111 passed, 349 assertions, including AC5 (3) and `tests/Isolation/LifecycleExportIsolationTest.php` (4).
+- **Isolation:** 112 passed, 355 assertions, including AC5 (3) and `tests/Isolation/LifecycleExportIsolationTest.php` (4).
 - **Playwright:** 59 passed (desktop and throttled mobile), including `tests/e2e/lifecycle.spec.ts` with the axe gate (4 runs).
 - **Backup suite:** 86 passed, 0 failed. Section 2b covers:
   - the bundle encrypted to the public key and opened with the test private key, holding one school only with verified checksums;
@@ -81,9 +84,9 @@ Tests:
 Acceptance criteria:
 - AC1 PASS — `ACCEPTANCE_CHECKLIST.md`, `tests/Acceptance/Prompt13/Ac1LifecycleTimelineTest.php`, `TIMELINE_TEST_OUTPUT.txt`
 - AC2 PASS — `Ac2PublicDeactivationTest.php`, `ReviewFindingsTest` (C13-4)
-- AC3 PASS — `Ac3AuthorizedDeletionTest.php`, `tests/Arch/DataClassificationTest.php`, `ReviewFindingsTest` (C13-1, C13-2, C13-6, A-5, A-10)
+- AC3 PASS — `Ac3AuthorizedDeletionTest.php` (updated for Q-134), `AfroLandTechAnswersTest.php`, `tests/Arch/DataClassificationTest.php`, `ReviewFindingsTest` (C13-1, C13-2, C13-6, A-5, A-10)
 - AC4 PASS — `Ac4ExportPipelineTest.php`, `tests/backup/run.sh` 2b, `ReviewFindingsTest` (S13-1, S13-5, S13-14, A-4)
-- AC5 PASS — `Ac5ExportDeletionIsolationTest.php`, `tests/Isolation/LifecycleExportIsolationTest.php`
+- AC5 PASS — `Ac5ExportDeletionIsolationTest.php` (updated for Q-134), `tests/Isolation/LifecycleExportIsolationTest.php`
 
 Reviews (the independent agents and their reports in `docs/reviews/`):
 - **Code review:** request changes.
@@ -100,7 +103,7 @@ Reviews (the independent agents and their reports in `docs/reviews/`):
 - The fixes came after the reviews. A re-review of commit 11a2d62 is recommended before merge.
 
 External gates honoured:
-- **EV-01 / EV-24:** Category 2 and academic records are never deleted. The gate fails closed everywhere except local and testing. The deletion screen shows the block.
+- **EV-01 / EV-24:** Category 2, academic records and Category 1 data whose retention is not verified (Q-134) are never deleted. Every deletion leaves a permanent central evidence package. The gate fails closed everywhere except local and testing. The deletion screen shows the block.
 - **EV-16 / D-47:** raw export to schools is disabled and an attempt is audited.
 - Nothing was invented:
   - The public holiday list is empty (Q-128).
@@ -112,8 +115,10 @@ ADRs written: ADR 0018 (tenant lifecycle, offboarding, retention, authorized del
 
 Deviations / open issues / questions for AfroLandTech:
 - **Decisions:** D13-1–D13-4 were answered in the session.
-- **Questions:** Q-128 (public holidays), Q-129 (holding both deletion rights), Q-130 (keep the submit step: three people for a deletion), Q-131 (a school may not withdraw a cancellation that AfroLandTech started), Q-132 (only approved manual exports are downloadable), Q-133 (staff-only sign-in to a cancelled school), Q-134 (confirm the Category 1/2 split with EV-01). The safe defaults are applied.
+- **Questions:** Q-128–Q-134 were **answered by AfroLandTech on 3 December 2026** (`docs/decisions/2026-12-03-prompt-13-answers.md`). Q-128–Q-130, Q-132 and Q-133 confirmed the applied defaults. Q-131 added the school reactivation request. Q-134 and the EV-01 evidence requirement added the per-table verified flag and the evidence package. Clarifications chosen in the session: keep D13-4, a verified flag per table, and build the reactivation request now.
+- **EV-01 legal retention periods** remain open: until then only the eight technical tables marked verified are purged.
 - **Existing tests changed, none weakened:**
+  - Prompt 13 AC3 and AC5 follow the Q-134 answer: unverified `users`, `file_objects` and school files are now kept, not purged; a verified table is still purged; every other assertion is unchanged.
   - Prompt 08 AC1 lists `platform.tenant_export` as released (D9-1).
   - The route protection test accepts `tenant:offboarding` for the staff guard.
   - The permission matrix and the central-table allow-list cover the new routes and tables.
@@ -122,7 +127,7 @@ Deviations / open issues / questions for AfroLandTech:
   - P13-F13: the §13 manual walk-through by a person (`MANUAL_CHECK.md`; `lifecycle:tick --as-of` gives the time travel).
   - P13-F1 notifier (Prompt 18); P13-F2 holding page and directory label (33); P13-F3 documents in the export (27).
   - P13-F4 raw export release (after EV-16); P13-F5 capability consumers (26, 27, 28); P13-F6 streaming (34).
-  - P13-F7 warning period per agreement (26); P13-F8 in-app reactivation request (26); P13-F9 subscription capability alignment (26).
+  - P13-F7 warning period per agreement (26); P13-F9 subscription capability alignment (26).
   - P13-F10 `OPTIMIZE` after the purge, and binary logs as Category 3 (39).
   - P13-F11 bundle signature and tmpfs staging (43).
   - P13-F12 Category 3 retention clock (after EV-01).

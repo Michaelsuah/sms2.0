@@ -1,160 +1,160 @@
-<testsuites id="" name="" tests="59" failures="0" skipped="0" errors="0" time="86.37310099999999">
-<testsuite name="auth-mfa.spec.ts" timestamp="2026-12-03T07:02:13.001Z" hostname="desktop-chromium" tests="4" failures="0" skipped="0" time="31.149" errors="0">
-<testcase name="platform staff: sign in, refused until MFA, enrol with an authenticator, then reach home" classname="auth-mfa.spec.ts" time="11.959">
+<testsuites id="" name="" tests="59" failures="0" skipped="0" errors="0" time="77.856346">
+<testsuite name="auth-mfa.spec.ts" timestamp="2026-12-03T08:27:58.846Z" hostname="desktop-chromium" tests="4" failures="0" skipped="0" time="27.917" errors="0">
+<testcase name="platform staff: sign in, refused until MFA, enrol with an authenticator, then reach home" classname="auth-mfa.spec.ts" time="10.868">
 </testcase>
-<testcase name="sign-in still sends the device details when the JavaScript bundle cannot load" classname="auth-mfa.spec.ts" time="3.721">
+<testcase name="sign-in still sends the device details when the JavaScript bundle cannot load" classname="auth-mfa.spec.ts" time="3.299">
 </testcase>
-<testcase name="school administrator: sign in with the school code and enrol two-step login" classname="auth-mfa.spec.ts" time="11.454">
+<testcase name="school administrator: sign in with the school code and enrol two-step login" classname="auth-mfa.spec.ts" time="10.135">
 </testcase>
-<testcase name="a wrong password gets the generic message" classname="auth-mfa.spec.ts" time="4.015">
-</testcase>
-</testsuite>
-<testsuite name="axe-gate.spec.ts" timestamp="2026-12-03T07:02:13.001Z" hostname="desktop-chromium" tests="3" failures="0" skipped="0" time="7.863" errors="0">
-<testcase name="the gate fails on a critical violation (image without alternative text)" classname="axe-gate.spec.ts" time="2.851">
-</testcase>
-<testcase name="the gate fails on a serious violation (insufficient colour contrast)" classname="axe-gate.spec.ts" time="2.693">
-</testcase>
-<testcase name="the gate passes accessible markup" classname="axe-gate.spec.ts" time="2.319">
+<testcase name="a wrong password gets the generic message" classname="auth-mfa.spec.ts" time="3.615">
 </testcase>
 </testsuite>
-<testsuite name="lifecycle.spec.ts" timestamp="2026-12-03T07:02:13.001Z" hostname="desktop-chromium" tests="2" failures="0" skipped="0" time="24.635" errors="0">
-<testcase name="platform lifecycle operator: lifecycle, exports and deletion screens" classname="lifecycle.spec.ts" time="16.227">
+<testsuite name="axe-gate.spec.ts" timestamp="2026-12-03T08:27:58.846Z" hostname="desktop-chromium" tests="3" failures="0" skipped="0" time="6.989" errors="0">
+<testcase name="the gate fails on a critical violation (image without alternative text)" classname="axe-gate.spec.ts" time="2.235">
 </testcase>
-<testcase name="school administrator: the offboarding page with the structured export" classname="lifecycle.spec.ts" time="8.408">
+<testcase name="the gate fails on a serious violation (insufficient colour contrast)" classname="axe-gate.spec.ts" time="2.264">
 </testcase>
-</testsuite>
-<testsuite name="onboarding.spec.ts" timestamp="2026-12-03T07:02:13.001Z" hostname="desktop-chromium" tests="1" failures="0" skipped="0" time="41.689" errors="0">
-<testcase name="onboard a school end to end, then the new School Administrator activates, enrols MFA and sees the checklist" classname="onboarding.spec.ts" time="41.689">
+<testcase name="the gate passes accessible markup" classname="axe-gate.spec.ts" time="2.49">
 </testcase>
 </testsuite>
-<testsuite name="smoke.spec.ts" timestamp="2026-12-03T07:02:13.001Z" hostname="desktop-chromium" tests="1" failures="0" skipped="0" time="3.223" errors="0">
-<testcase name="the welcome page loads and passes the accessibility gate" classname="smoke.spec.ts" time="3.223">
+<testsuite name="lifecycle.spec.ts" timestamp="2026-12-03T08:27:58.846Z" hostname="desktop-chromium" tests="2" failures="0" skipped="0" time="21.754" errors="0">
+<testcase name="platform lifecycle operator: lifecycle, exports and deletion screens" classname="lifecycle.spec.ts" time="14.116">
+</testcase>
+<testcase name="school administrator: the offboarding page with the structured export" classname="lifecycle.spec.ts" time="7.638">
 </testcase>
 </testsuite>
-<testsuite name="ui/accessibility.spec.ts" timestamp="2026-12-03T07:02:13.001Z" hostname="desktop-chromium" tests="4" failures="0" skipped="0" time="25.065" errors="0">
-<testcase name="AC4: the component gallery has no serious or critical accessibility violation" classname="ui/accessibility.spec.ts" time="8.478">
-</testcase>
-<testcase name="AC4: the gallery with the modal open has no serious or critical violation" classname="ui/accessibility.spec.ts" time="6.642">
-</testcase>
-<testcase name="AC4: sign-in pages have no serious or critical violation" classname="ui/accessibility.spec.ts" time="7.463">
-</testcase>
-<testcase name="AC4: error pages are friendly and accessible" classname="ui/accessibility.spec.ts" time="2.482">
+<testsuite name="onboarding.spec.ts" timestamp="2026-12-03T08:27:58.846Z" hostname="desktop-chromium" tests="1" failures="0" skipped="0" time="35.631" errors="0">
+<testcase name="onboard a school end to end, then the new School Administrator activates, enrols MFA and sees the checklist" classname="onboarding.spec.ts" time="35.631">
 </testcase>
 </testsuite>
-<testsuite name="ui/gallery-snapshots.spec.ts" timestamp="2026-12-03T07:02:13.001Z" hostname="desktop-chromium" tests="1" failures="0" skipped="0" time="5.003" errors="0">
-<testcase name="the component gallery looks as approved" classname="ui/gallery-snapshots.spec.ts" time="5.003">
+<testsuite name="smoke.spec.ts" timestamp="2026-12-03T08:27:58.846Z" hostname="desktop-chromium" tests="1" failures="0" skipped="0" time="2.714" errors="0">
+<testcase name="the welcome page loads and passes the accessibility gate" classname="smoke.spec.ts" time="2.714">
 </testcase>
 </testsuite>
-<testsuite name="ui/keyboard.spec.ts" timestamp="2026-12-03T07:02:13.001Z" hostname="desktop-chromium" tests="7" failures="0" skipped="0" time="23.831" errors="0">
-<testcase name="AC4: the modal traps focus while open, closes with Escape and returns focus to the opener" classname="ui/keyboard.spec.ts" time="5.146">
+<testsuite name="ui/accessibility.spec.ts" timestamp="2026-12-03T08:27:58.846Z" hostname="desktop-chromium" tests="4" failures="0" skipped="0" time="20.708" errors="0">
+<testcase name="AC4: the component gallery has no serious or critical accessibility violation" classname="ui/accessibility.spec.ts" time="6.836">
 </testcase>
-<testcase name="AC4: data table rows move with ArrowDown, ArrowUp, Home and End (roving focus)" classname="ui/keyboard.spec.ts" time="3.048">
+<testcase name="AC4: the gallery with the modal open has no serious or critical violation" classname="ui/accessibility.spec.ts" time="5.406">
 </testcase>
-<testcase name="AC4: sortable headers and search work from the keyboard" classname="ui/keyboard.spec.ts" time="3.78">
+<testcase name="AC4: sign-in pages have no serious or critical violation" classname="ui/accessibility.spec.ts" time="6.467">
 </testcase>
-<testcase name="AC4: tabs switch with the arrow keys and only the selected tab is in the Tab order" classname="ui/keyboard.spec.ts" time="2.635">
-</testcase>
-<testcase name="AC4: the dropdown closes with Escape and focus returns to its button" classname="ui/keyboard.spec.ts" time="2.545">
-</testcase>
-<testcase name="the confirmation states what will happen, focuses Cancel for a destructive action, and Escape does nothing" classname="ui/keyboard.spec.ts" time="3.414">
-</testcase>
-<testcase name="toasts appear as live messages and can be dismissed" classname="ui/keyboard.spec.ts" time="3.263">
+<testcase name="AC4: error pages are friendly and accessible" classname="ui/accessibility.spec.ts" time="1.999">
 </testcase>
 </testsuite>
-<testsuite name="ui/page-weight.spec.ts" timestamp="2026-12-03T07:02:13.001Z" hostname="desktop-chromium" tests="1" failures="0" skipped="0" time="2.088" errors="0">
-<testcase name="AC6: page weight is within budget on first load" classname="ui/page-weight.spec.ts" time="2.088">
+<testsuite name="ui/gallery-snapshots.spec.ts" timestamp="2026-12-03T08:27:58.846Z" hostname="desktop-chromium" tests="1" failures="0" skipped="0" time="4.23" errors="0">
+<testcase name="the component gallery looks as approved" classname="ui/gallery-snapshots.spec.ts" time="4.23">
 </testcase>
 </testsuite>
-<testsuite name="ui/security.spec.ts" timestamp="2026-12-03T07:02:13.001Z" hostname="desktop-chromium" tests="4" failures="0" skipped="0" time="11.597" errors="0">
-<testcase name="SEC9-01: an HTML payload in a confirmation title or button never runs" classname="ui/security.spec.ts" time="2.895">
+<testsuite name="ui/keyboard.spec.ts" timestamp="2026-12-03T08:27:58.846Z" hostname="desktop-chromium" tests="7" failures="0" skipped="0" time="18.111" errors="0">
+<testcase name="AC4: the modal traps focus while open, closes with Escape and returns focus to the opener" classname="ui/keyboard.spec.ts" time="4.055">
 </testcase>
-<testcase name="S9: a failed Livewire request (403) shows a plain-language toast, not an error frame" classname="ui/security.spec.ts" time="3.179">
+<testcase name="AC4: data table rows move with ArrowDown, ArrowUp, Home and End (roving focus)" classname="ui/keyboard.spec.ts" time="2.424">
 </testcase>
-<testcase name="S9: a failed Livewire request (419) shows a plain-language toast, not an error frame" classname="ui/security.spec.ts" time="2.809">
+<testcase name="AC4: sortable headers and search work from the keyboard" classname="ui/keyboard.spec.ts" time="2.92">
 </testcase>
-<testcase name="S9: a failed Livewire request (500) shows a plain-language toast, not an error frame" classname="ui/security.spec.ts" time="2.714">
+<testcase name="AC4: tabs switch with the arrow keys and only the selected tab is in the Tab order" classname="ui/keyboard.spec.ts" time="1.838">
 </testcase>
-</testsuite>
-<testsuite name="auth-mfa.spec.ts" timestamp="2026-12-03T07:02:13.001Z" hostname="mobile" tests="5" failures="0" skipped="0" time="56.971" errors="0">
-<testcase name="platform staff: sign in, refused until MFA, enrol with an authenticator, then reach home" classname="auth-mfa.spec.ts" time="18.364">
+<testcase name="AC4: the dropdown closes with Escape and focus returns to its button" classname="ui/keyboard.spec.ts" time="1.799">
 </testcase>
-<testcase name="sign-in still sends the device details when the JavaScript bundle cannot load" classname="auth-mfa.spec.ts" time="8.371">
+<testcase name="the confirmation states what will happen, focuses Cancel for a destructive action, and Escape does nothing" classname="ui/keyboard.spec.ts" time="2.402">
 </testcase>
-<testcase name="school administrator: sign in with the school code and enrol two-step login" classname="auth-mfa.spec.ts" time="17.686">
-</testcase>
-<testcase name="a wrong password gets the generic message" classname="auth-mfa.spec.ts" time="7.474">
-</testcase>
-<testcase name="the sign-in and enrolment pages fit a 360 px screen without horizontal scrolling" classname="auth-mfa.spec.ts" time="5.076">
+<testcase name="toasts appear as live messages and can be dismissed" classname="ui/keyboard.spec.ts" time="2.673">
 </testcase>
 </testsuite>
-<testsuite name="axe-gate.spec.ts" timestamp="2026-12-03T07:02:13.001Z" hostname="mobile" tests="3" failures="0" skipped="0" time="6.326" errors="0">
-<testcase name="the gate fails on a critical violation (image without alternative text)" classname="axe-gate.spec.ts" time="2.199">
-</testcase>
-<testcase name="the gate fails on a serious violation (insufficient colour contrast)" classname="axe-gate.spec.ts" time="2.083">
-</testcase>
-<testcase name="the gate passes accessible markup" classname="axe-gate.spec.ts" time="2.044">
+<testsuite name="ui/page-weight.spec.ts" timestamp="2026-12-03T08:27:58.846Z" hostname="desktop-chromium" tests="1" failures="0" skipped="0" time="1.903" errors="0">
+<testcase name="AC6: page weight is within budget on first load" classname="ui/page-weight.spec.ts" time="1.903">
 </testcase>
 </testsuite>
-<testsuite name="lifecycle.spec.ts" timestamp="2026-12-03T07:02:13.001Z" hostname="mobile" tests="2" failures="0" skipped="0" time="36.893" errors="0">
-<testcase name="platform lifecycle operator: lifecycle, exports and deletion screens" classname="lifecycle.spec.ts" time="22.241">
+<testsuite name="ui/security.spec.ts" timestamp="2026-12-03T08:27:58.846Z" hostname="desktop-chromium" tests="4" failures="0" skipped="0" time="10.18" errors="0">
+<testcase name="SEC9-01: an HTML payload in a confirmation title or button never runs" classname="ui/security.spec.ts" time="2.382">
 </testcase>
-<testcase name="school administrator: the offboarding page with the structured export" classname="lifecycle.spec.ts" time="14.652">
+<testcase name="S9: a failed Livewire request (403) shows a plain-language toast, not an error frame" classname="ui/security.spec.ts" time="2.569">
 </testcase>
-</testsuite>
-<testsuite name="onboarding.spec.ts" timestamp="2026-12-03T07:02:13.001Z" hostname="mobile" tests="1" failures="0" skipped="0" time="36.751" errors="0">
-<testcase name="onboard a school end to end, then the new School Administrator activates, enrols MFA and sees the checklist" classname="onboarding.spec.ts" time="36.751">
+<testcase name="S9: a failed Livewire request (419) shows a plain-language toast, not an error frame" classname="ui/security.spec.ts" time="2.855">
 </testcase>
-</testsuite>
-<testsuite name="smoke.spec.ts" timestamp="2026-12-03T07:02:13.001Z" hostname="mobile" tests="3" failures="0" skipped="0" time="7.206" errors="0">
-<testcase name="the welcome page loads and passes the accessibility gate" classname="smoke.spec.ts" time="3.23">
-</testcase>
-<testcase name="the welcome page fits a 360 px screen without horizontal scrolling" classname="smoke.spec.ts" time="1.987">
-</testcase>
-<testcase name="the mobile project really is throttled" classname="smoke.spec.ts" time="1.989">
+<testcase name="S9: a failed Livewire request (500) shows a plain-language toast, not an error frame" classname="ui/security.spec.ts" time="2.374">
 </testcase>
 </testsuite>
-<testsuite name="ui/accessibility.spec.ts" timestamp="2026-12-03T07:02:13.001Z" hostname="mobile" tests="5" failures="0" skipped="0" time="43.884" errors="0">
-<testcase name="AC4: the component gallery has no serious or critical accessibility violation" classname="ui/accessibility.spec.ts" time="11.265">
+<testsuite name="auth-mfa.spec.ts" timestamp="2026-12-03T08:27:58.846Z" hostname="mobile" tests="5" failures="0" skipped="0" time="50.567" errors="0">
+<testcase name="platform staff: sign in, refused until MFA, enrol with an authenticator, then reach home" classname="auth-mfa.spec.ts" time="16.15">
 </testcase>
-<testcase name="AC4: the gallery with the modal open has no serious or critical violation" classname="ui/accessibility.spec.ts" time="10.581">
+<testcase name="sign-in still sends the device details when the JavaScript bundle cannot load" classname="auth-mfa.spec.ts" time="8.222">
 </testcase>
-<testcase name="AC4: sign-in pages have no serious or critical violation" classname="ui/accessibility.spec.ts" time="10.95">
+<testcase name="school administrator: sign in with the school code and enrol two-step login" classname="auth-mfa.spec.ts" time="14.138">
 </testcase>
-<testcase name="AC4: error pages are friendly and accessible" classname="ui/accessibility.spec.ts" time="1.772">
+<testcase name="a wrong password gets the generic message" classname="auth-mfa.spec.ts" time="7.239">
 </testcase>
-<testcase name="the gallery fits a 360 px screen and the mobile menu opens as an accessible dialog" classname="ui/accessibility.spec.ts" time="9.316">
-</testcase>
-</testsuite>
-<testsuite name="ui/gallery-snapshots.spec.ts" timestamp="2026-12-03T07:02:13.001Z" hostname="mobile" tests="1" failures="0" skipped="0" time="8.495" errors="0">
-<testcase name="the component gallery looks as approved" classname="ui/gallery-snapshots.spec.ts" time="8.495">
+<testcase name="the sign-in and enrolment pages fit a 360 px screen without horizontal scrolling" classname="auth-mfa.spec.ts" time="4.818">
 </testcase>
 </testsuite>
-<testsuite name="ui/keyboard.spec.ts" timestamp="2026-12-03T07:02:13.001Z" hostname="mobile" tests="6" failures="0" skipped="0" time="51.202" errors="0">
-<testcase name="AC4: the modal traps focus while open, closes with Escape and returns focus to the opener" classname="ui/keyboard.spec.ts" time="9.414">
+<testsuite name="axe-gate.spec.ts" timestamp="2026-12-03T08:27:58.846Z" hostname="mobile" tests="3" failures="0" skipped="0" time="4.274" errors="0">
+<testcase name="the gate fails on a critical violation (image without alternative text)" classname="axe-gate.spec.ts" time="1.457">
 </testcase>
-<testcase name="AC4: tabs switch with the arrow keys and only the selected tab is in the Tab order" classname="ui/keyboard.spec.ts" time="7.135">
+<testcase name="the gate fails on a serious violation (insufficient colour contrast)" classname="axe-gate.spec.ts" time="1.434">
 </testcase>
-<testcase name="AC4: the dropdown closes with Escape and focus returns to its button" classname="ui/keyboard.spec.ts" time="8.991">
-</testcase>
-<testcase name="the confirmation states what will happen, focuses Cancel for a destructive action, and Escape does nothing" classname="ui/keyboard.spec.ts" time="9.354">
-</testcase>
-<testcase name="toasts appear as live messages and can be dismissed" classname="ui/keyboard.spec.ts" time="7.668">
-</testcase>
-<testcase name="phones sort with a labelled select and see cards instead of the table" classname="ui/keyboard.spec.ts" time="8.64">
+<testcase name="the gate passes accessible markup" classname="axe-gate.spec.ts" time="1.383">
 </testcase>
 </testsuite>
-<testsuite name="ui/page-weight.spec.ts" timestamp="2026-12-03T07:02:13.001Z" hostname="mobile" tests="1" failures="0" skipped="0" time="6.429" errors="0">
-<testcase name="AC6: page weight is within budget on first load" classname="ui/page-weight.spec.ts" time="6.429">
+<testsuite name="lifecycle.spec.ts" timestamp="2026-12-03T08:27:58.846Z" hostname="mobile" tests="2" failures="0" skipped="0" time="31.981" errors="0">
+<testcase name="platform lifecycle operator: lifecycle, exports and deletion screens" classname="lifecycle.spec.ts" time="20.017">
+</testcase>
+<testcase name="school administrator: the offboarding page with the structured export" classname="lifecycle.spec.ts" time="11.964">
 </testcase>
 </testsuite>
-<testsuite name="ui/security.spec.ts" timestamp="2026-12-03T07:02:13.001Z" hostname="mobile" tests="4" failures="0" skipped="0" time="29.313" errors="0">
-<testcase name="SEC9-01: an HTML payload in a confirmation title or button never runs" classname="ui/security.spec.ts" time="7.948">
+<testsuite name="onboarding.spec.ts" timestamp="2026-12-03T08:27:58.846Z" hostname="mobile" tests="1" failures="0" skipped="0" time="28.047" errors="0">
+<testcase name="onboard a school end to end, then the new School Administrator activates, enrols MFA and sees the checklist" classname="onboarding.spec.ts" time="28.047">
 </testcase>
-<testcase name="S9: a failed Livewire request (403) shows a plain-language toast, not an error frame" classname="ui/security.spec.ts" time="7.054">
+</testsuite>
+<testsuite name="smoke.spec.ts" timestamp="2026-12-03T08:27:58.846Z" hostname="mobile" tests="3" failures="0" skipped="0" time="6.81" errors="0">
+<testcase name="the welcome page loads and passes the accessibility gate" classname="smoke.spec.ts" time="3.139">
 </testcase>
-<testcase name="S9: a failed Livewire request (419) shows a plain-language toast, not an error frame" classname="ui/security.spec.ts" time="7.148">
+<testcase name="the welcome page fits a 360 px screen without horizontal scrolling" classname="smoke.spec.ts" time="1.91">
 </testcase>
-<testcase name="S9: a failed Livewire request (500) shows a plain-language toast, not an error frame" classname="ui/security.spec.ts" time="7.163">
+<testcase name="the mobile project really is throttled" classname="smoke.spec.ts" time="1.761">
+</testcase>
+</testsuite>
+<testsuite name="ui/accessibility.spec.ts" timestamp="2026-12-03T08:27:58.846Z" hostname="mobile" tests="5" failures="0" skipped="0" time="44.755" errors="0">
+<testcase name="AC4: the component gallery has no serious or critical accessibility violation" classname="ui/accessibility.spec.ts" time="11.506">
+</testcase>
+<testcase name="AC4: the gallery with the modal open has no serious or critical violation" classname="ui/accessibility.spec.ts" time="10.797">
+</testcase>
+<testcase name="AC4: sign-in pages have no serious or critical violation" classname="ui/accessibility.spec.ts" time="11.929">
+</testcase>
+<testcase name="AC4: error pages are friendly and accessible" classname="ui/accessibility.spec.ts" time="1.937">
+</testcase>
+<testcase name="the gallery fits a 360 px screen and the mobile menu opens as an accessible dialog" classname="ui/accessibility.spec.ts" time="8.586">
+</testcase>
+</testsuite>
+<testsuite name="ui/gallery-snapshots.spec.ts" timestamp="2026-12-03T08:27:58.846Z" hostname="mobile" tests="1" failures="0" skipped="0" time="8.136" errors="0">
+<testcase name="the component gallery looks as approved" classname="ui/gallery-snapshots.spec.ts" time="8.136">
+</testcase>
+</testsuite>
+<testsuite name="ui/keyboard.spec.ts" timestamp="2026-12-03T08:27:58.846Z" hostname="mobile" tests="6" failures="0" skipped="0" time="46.207" errors="0">
+<testcase name="AC4: the modal traps focus while open, closes with Escape and returns focus to the opener" classname="ui/keyboard.spec.ts" time="8.768">
+</testcase>
+<testcase name="AC4: tabs switch with the arrow keys and only the selected tab is in the Tab order" classname="ui/keyboard.spec.ts" time="6.945">
+</testcase>
+<testcase name="AC4: the dropdown closes with Escape and focus returns to its button" classname="ui/keyboard.spec.ts" time="7.011">
+</testcase>
+<testcase name="the confirmation states what will happen, focuses Cancel for a destructive action, and Escape does nothing" classname="ui/keyboard.spec.ts" time="8.158">
+</testcase>
+<testcase name="toasts appear as live messages and can be dismissed" classname="ui/keyboard.spec.ts" time="7.161">
+</testcase>
+<testcase name="phones sort with a labelled select and see cards instead of the table" classname="ui/keyboard.spec.ts" time="8.164">
+</testcase>
+</testsuite>
+<testsuite name="ui/page-weight.spec.ts" timestamp="2026-12-03T08:27:58.846Z" hostname="mobile" tests="1" failures="0" skipped="0" time="5.981" errors="0">
+<testcase name="AC6: page weight is within budget on first load" classname="ui/page-weight.spec.ts" time="5.981">
+</testcase>
+</testsuite>
+<testsuite name="ui/security.spec.ts" timestamp="2026-12-03T08:27:58.846Z" hostname="mobile" tests="4" failures="0" skipped="0" time="29.033" errors="0">
+<testcase name="SEC9-01: an HTML payload in a confirmation title or button never runs" classname="ui/security.spec.ts" time="7.876">
+</testcase>
+<testcase name="S9: a failed Livewire request (403) shows a plain-language toast, not an error frame" classname="ui/security.spec.ts" time="7.124">
+</testcase>
+<testcase name="S9: a failed Livewire request (419) shows a plain-language toast, not an error frame" classname="ui/security.spec.ts" time="6.949">
+</testcase>
+<testcase name="S9: a failed Livewire request (500) shows a plain-language toast, not an error frame" classname="ui/security.spec.ts" time="7.084">
 </testcase>
 </testsuite>
 </testsuites>

@@ -55,10 +55,10 @@ Every blocking, high, medium and should-fix finding is resolved below or recorde
 | A-5 | Medium | Each file class has a `path`; the deletion refuses when a retained class lies inside a purged folder | A-5 test |
 | A-6 | Low | Follow-up P13-F9 (before Prompt 26) | — |
 | A-7 | Low | IMPL-REC labels added (D-25 "different" Super Administrator, reason categories, 7-day structured export); per-agreement warning period is follow-up P13-F7 | — |
-| A-8 | Low | OFF-03 set to Partial in the traceability matrix; in-app school reactivation request is P13-F8 | — |
+| A-8 | Low | OFF-03 was set to Partial with P13-F8; after the Q-131 answer (3 Dec 2026) the in-app school reactivation request is built and OFF-03 is Done | `AfroLandTechAnswersTest` |
 | A-9 | Low | Follow-up P13-F10 (`OPTIMIZE TABLE`; binlogs as Category 3) | — |
 | A-10 | Low | `academicDeletionBlocked()` fails closed: blocked everywhere except `local` and `testing` | A-10 test |
 | A-11 | Info | In P13-F9 | — |
-| A-12 | Info | Q-134 | — |
+| A-12 | Info | Q-134 answered 3 Dec 2026: per-table `retention_verified`, evidence package (`docs/decisions/2026-12-03-prompt-13-answers.md`) | AC3, `AfroLandTechAnswersTest` |
 
 Conditions: G-1 (evidence) — this folder; C-1 — A-1 fixed; C-2 — A-2, A-3, A-4 resolved; C-3 — A-8 resolved; C-4 — A-5 fixed now, A-6/A-10/A-11 tracked or fixed.

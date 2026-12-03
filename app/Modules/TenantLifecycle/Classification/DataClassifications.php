@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class DataClassifications
 {
-    /** @return array<string, array{category: int, module: string, description: string, academic_record?: bool}> */
+    /** @return array<string, array{category: int, module: string, description: string, academic_record?: bool, retention_verified?: bool}> */
     public function all(): array
     {
         return (array) config('data_classification');
@@ -52,8 +52,9 @@ final class DataClassifications
     }
 
     /**
-     * What happens to each object at deletion: purged, retained (Category 2 / 3) or retained_gate (academic record
-     * while EV-01 is open in production).
+     * What happens to each object at deletion: purged (verified Category 1), retained (Category 2 / 3),
+     * retained_unverified (Category 1 whose legal retention is not verified yet, Q-134) or retained_gate (academic
+     * record while EV-01 is open).
      */
     public function treatment(string $object): string
     {
@@ -64,6 +65,10 @@ final class DataClassifications
         if ($entry['category'] !== 1) {
             return 'retained';
         }
+        // Q-134 (AfroLandTech, 3 December 2026): never delete records whose legal retention is unverified.
+        if (($entry['retention_verified'] ?? false) !== true) {
+            return 'retained_unverified';
+        }
 
         return ($entry['academic_record'] ?? false) && $this->academicDeletionBlocked() ? 'retained_gate' : 'purged';
     }
@@ -71,20 +76,26 @@ final class DataClassifications
     /**
      * The summary shown to the approvers (§9.10.8).
      *
-     * @return array{categories: array<int, list<string>>, academic_blocked: bool, gate_open: bool, retained_gate: list<string>}
+     * @return array{categories: array<int, list<string>>, academic_blocked: bool, gate_open: bool, retained_gate: list<string>, retained_unverified: list<string>, purged: list<string>}
      */
     public function summary(): array
     {
         $categories = [1 => [], 2 => [], 3 => []];
         $gated = [];
+        $unverified = [];
+        $purged = [];
         foreach ($this->all() as $object => $entry) {
             $categories[$entry['category']][] = $object;
-            if ($this->treatment($object) === 'retained_gate') {
-                $gated[] = $object;
-            }
+            match ($this->treatment($object)) {
+                'retained_gate' => $gated[] = $object,
+                'retained_unverified' => $unverified[] = $object,
+                'purged' => $purged[] = $object,
+                default => null,
+            };
         }
 
-        return ['categories' => $categories, 'academic_blocked' => $this->academicDeletionBlocked(), 'gate_open' => $this->retentionGateOpen(), 'retained_gate' => $gated];
+        return ['categories' => $categories, 'academic_blocked' => $this->academicDeletionBlocked(), 'gate_open' => $this->retentionGateOpen(),
+            'retained_gate' => $gated, 'retained_unverified' => $unverified, 'purged' => $purged];
     }
 
     public function sync(): int
@@ -96,6 +107,7 @@ final class DataClassifications
             foreach ($this->all() as $object => $entry) {
                 DataClassificationRecord::query()->updateOrCreate(['object' => $object], [
                     'kind' => strstr($object, ':', true), 'category' => $entry['category'], 'academic_record' => (bool) ($entry['academic_record'] ?? false),
+                    'retention_verified' => (bool) ($entry['retention_verified'] ?? false),
                     'module' => $entry['module'], 'description' => $entry['description'], 'synced_at' => $now,
                 ]);
             }

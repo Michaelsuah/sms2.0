@@ -60,6 +60,8 @@ function p13ApprovedDeletion(string $label): array
 }
 
 test('C13-1 / A-1: a deletion interrupted after the purge started stays executing, keeps its inventory and resumes with the real counts', function () {
+    // Treat users and files as verified here so the interruption happens after real rows and files were removed (Q-134).
+    config(['data_classification.table:users.retention_verified' => true, 'data_classification.files:school.retention_verified' => true]);
     [$tenant, $request] = p13ApprovedDeletion('resume');
     Lifecycle::backupSucceeded($request->pre_deletion_export_id);
     $backupId = $request->pre_deletion_export_id;
@@ -217,6 +219,7 @@ test('A-4: a manual export without a set expiry follows the backup retention pol
 test('A-5: a retained file class inside a purged folder stops the deletion before anything is removed', function () {
     [, $request] = p13ApprovedDeletion('overlap');
     Lifecycle::backupSucceeded($request->pre_deletion_export_id);
+    config(['data_classification.files:school.retention_verified' => true]);
     config(['data_classification.files:issued_documents' => ['category' => 2, 'module' => 'documents', 'path' => 'documents', 'description' => 'Test only']]);
 
     expect(app(ExecuteTenantDeletion::class)($request->id))->toBe('failed')

@@ -58,6 +58,24 @@
         </x-alt.card>
     @endif
 
+    @if (in_array($status, ['suspended', 'archived'], true) && ($mayCancel || $reactivationRequests->isNotEmpty()))
+        <x-alt.card title="Ask AfroLandTech to reactivate your school" class="mt-4" data-school-reactivation>
+            @if ($reactivationRequests->isNotEmpty())
+                <ul class="mb-3 flex flex-col gap-1 text-sm">
+                    @foreach ($reactivationRequests as $r)
+                        <li>{{ $r->requested_at->setTimezone('Africa/Monrovia')->format('j M Y H:i') }} · {{ ucfirst($r->status) }}@if ($r->decision_reason) · {{ $r->decision_reason }}@endif</li>
+                    @endforeach
+                </ul>
+            @endif
+            @if ($mayCancel && ! $reactivationRequests->contains('status', 'pending'))
+                <p class="mb-2 text-sm">AfroLandTech reviews the request. Nothing is deleted while it is open; after the final deletion warning, reactivation also needs a settlement and a second AfroLandTech approval.</p>
+                @error('reactivationReason')<x-alt.alert type="danger" class="mb-2">{{ $message }}</x-alt.alert>@enderror
+                <x-alt.field.textarea name="reason" label="Why should your school be reactivated?" wire:model="reason" rows="2" />
+                <x-alt.button class="mt-2" wire:click="requestReactivation">Send reactivation request</x-alt.button>
+            @endif
+        </x-alt.card>
+    @endif
+
     @if ($mayCancel && in_array($status, ['active', 'cancellation_requested'], true) && ! $tenant->cancelled_at)
         <x-alt.card title="Cancel the AfroLandTech service" class="mt-4">
             @error('reason')<x-alt.alert type="danger" class="mb-2">{{ $message }}</x-alt.alert>@enderror

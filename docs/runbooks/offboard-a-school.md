@@ -13,6 +13,7 @@ Who: `tenant.lifecycle` (cancel, reactivate, submit deletion), a **different** P
 ## 2. Reactivate
 
 - Before the final warning: **Reactivate** with the reason (payment received, contract renewed). Access, website and listing come back; the deletion date is cleared.
+- The school can ask from its own page (*Your school on AfroLandTech* → "Ask AfroLandTech to reactivate your school"). The request appears on the lifecycle page under **Reactivation requested by the school**: reactivate as below (the request is completed) or **Decline** with a reason. A pending request expires when the school reaches Pending Deletion.
 - After the final warning starts: **Request reactivation** with the settlement reference (receipt, agreement). A different Platform Super Administrator approves it on the same page before the scheduled deletion time. After that time it is no longer possible.
 
 ## 3. A different retention period (D-25)
@@ -27,7 +28,7 @@ Only with a signed written agreement: record its reference, date and periods; a 
 4. The deletion runs on the queue once the backup has succeeded. A backup older than 24 hours when the deletion is about to run is taken again first (`alt.lifecycle.pre_deletion_backup_max_age_hours`). If the backup failed, the request fails before anything is removed: submit a new one.
    **Interrupted deletion.** Once removal has started, the request is never marked failed: it stays **executing** with the error, the counts taken before removal are kept on the request, and the hourly `lifecycle:tick` runs it again. Fix the cause shown in the logs (`tenant.deletion_interrupted`), then wait for the next run or use the operator fallback below. Never submit a new request for that school.
    **Open connections.** Locking the school's MySQL account refuses new logins only. If the account had open sessions (it should not: the application refuses a Deleted school), end them as root: `SELECT id FROM information_schema.PROCESSLIST WHERE USER = '<school user>'` then `KILL <id>`. If the request fails with "unclassified tables", a developer must classify the tables in `config/data_classification.php` (and run `php artisan lifecycle:sync-classifications`) before a new request.
-5. Check the result: request **completed** and **verified**; every Category 1 table "purged", Category 2 "retained"; school **Deleted**, archive "retained_archive".
+5. Check the result: request **completed** and **verified**; verified Category 1 objects "purged", unverified ones "retained_unverified" (Q-134), Category 2 "retained"; school **Deleted**, archive "retained_archive"; the **Deletion evidence package (EV-01)** card shows its recorded time and SHA-256. If the request fails with "required evidence is missing", nothing was removed: supply what is named (for example a new submission after a failed backup).
 6. While EV-01/EV-24 are open (see the banner), academic records and Category 2 are kept. The archive is the school's database; nobody can sign in to it. Reading it needs the provisioning account and an audited operator procedure.
 
 Operator fallback (server shell, audited): `php artisan lifecycle:execute-deletion <request id>` (prints the result; nothing runs without both approvals and the backup).

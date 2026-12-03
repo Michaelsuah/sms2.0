@@ -17,6 +17,7 @@ use App\Modules\TenantLifecycle\Models\DeletionRequest;
 use App\Modules\TenantLifecycle\Models\LifecycleNotice;
 use App\Modules\TenantLifecycle\Models\ReactivationRequest;
 use App\Modules\TenantLifecycle\Models\RetentionAgreement;
+use App\Modules\TenantLifecycle\Models\SchoolReactivationRequest;
 use App\Modules\TenantLifecycle\Timeline\LifecycleTimings;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
@@ -114,6 +115,12 @@ final class LifecyclePage extends ConsoleScreen
         $this->attempt(fn () => $lifecycle->decideLateReactivation($this->actor(), $request, $approve, (string) ($this->decision[$id] ?? '')), $approve ? 'Reactivation approved. The school is active again.' : 'Reactivation rejected.', 'decision-'.$id);
     }
 
+    public function declineSchoolReactivation(string $id, TenantLifecycle $lifecycle): void
+    {
+        $request = SchoolReactivationRequest::query()->whereKey($id)->where('tenant_id', $this->tenant($this->code)->id)->first() ?? abort(404);
+        $this->attempt(fn () => $lifecycle->declineSchoolReactivation($this->actor(), $request, (string) ($this->decision[$id] ?? '')), 'The school\'s request is declined; the school sees your reason.', 'decision-'.$id);
+    }
+
     public function recordAgreement(RetentionAgreements $agreements): void
     {
         $this->validate(['agreementReference' => 'required|string|max:128', 'agreementSignedOn' => 'required|date_format:Y-m-d', 'agreementGrace' => 'required|integer|min:0', 'agreementRetention' => 'required|integer|min:1']);
@@ -141,6 +148,7 @@ final class LifecyclePage extends ConsoleScreen
             'history' => TenantStatusChange::query()->where('tenant_id', $tenant->id)->orderByDesc('changed_at')->limit(30)->get(),
             'notices' => LifecycleNotice::query()->where('tenant_id', $tenant->id)->orderByDesc('recorded_at')->limit(30)->get(),
             'reactivations' => ReactivationRequest::query()->with('requester')->where('tenant_id', $tenant->id)->orderByDesc('requested_at')->limit(10)->get(),
+            'schoolRequests' => SchoolReactivationRequest::query()->where('tenant_id', $tenant->id)->orderByDesc('requested_at')->limit(10)->get(),
             'agreements' => RetentionAgreement::query()->where('tenant_id', $tenant->id)->orderByDesc('requested_at')->limit(10)->get(),
             'deletion' => DeletionRequest::query()->where('tenant_id', $tenant->id)->latest('raised_at')->first(),
             'defaults' => LifecycleTimings::platformDefault(),

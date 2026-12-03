@@ -11,6 +11,7 @@ use App\Modules\TenantLifecycle\Deletion\DeletionWorkflow;
 use App\Modules\TenantLifecycle\Deletion\ExecuteTenantDeletionJob;
 use App\Modules\TenantLifecycle\Models\DeletionRequest;
 use App\Modules\TenantLifecycle\Models\ReactivationRequest;
+use App\Modules\TenantLifecycle\Models\SchoolReactivationRequest;
 use App\Modules\TenantLifecycle\Notifications\LifecycleNotices;
 use App\Support\Audit\AuditActor;
 use App\Support\Audit\AuditLogger;
@@ -84,6 +85,10 @@ final class LifecycleScheduler
         }
 
         $counts['reactivation_expired'] = ReactivationRequest::query()->where('status', 'pending')->where('valid_until', '<=', $now)
+            ->update(['status' => 'expired', 'updated_at' => $now]);
+        // Q-131: a school's own request expires once its school can no longer be reactivated (D-23).
+        $counts['reactivation_expired'] += SchoolReactivationRequest::query()->where('status', 'pending')
+            ->whereIn('tenant_id', Tenant::query()->whereIn('status', [TenantStatus::PendingDeletion->value, TenantStatus::Deleted->value])->select('id'))
             ->update(['status' => 'expired', 'updated_at' => $now]);
 
         foreach (DeletionRequest::query()->whereIn('status', ['approved', 'executing'])->pluck('id') as $requestId) {

@@ -19,6 +19,7 @@ use App\Modules\TenantLifecycle\Models\DeletionAuditEntry;
 use App\Modules\TenantLifecycle\Models\DeletionRequest;
 use App\Modules\TenantLifecycle\Notifications\LifecycleNotices;
 use App\Support\Audit\AuditActor;
+use App\Support\Audit\AuditEvent;
 use App\Support\Audit\AuditLogger;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
@@ -72,6 +73,7 @@ final class ExecuteTenantDeletion
         private readonly AuditLogger $audit,
         private readonly TenantProvisioner $provisioner,
         private readonly DeletionWorkflow $workflow,
+        private readonly DeletionEvidence $evidence,
     ) {}
 
     /** @return string completed | waiting_for_backup | interrupted | failed | busy | nothing */
@@ -124,6 +126,12 @@ final class ExecuteTenantDeletion
                 $this->workflow->refreshBackup($request);
 
                 return self::WAITING;
+            }
+            try {
+                // EV-01: every piece of evidence that must exist beforehand is checked before anything is removed.
+                $this->evidence->precheck($request, $tenant, $backup);
+            } catch (EvidenceIncomplete $e) {
+                return $this->stop($request, $e->getMessage());
             }
         } elseif ($backup === null) {
             return $this->stop($request, 'The pre-deletion backup record is missing.');
@@ -202,11 +210,16 @@ final class ExecuteTenantDeletion
             $request->forceFill(['status' => 'completed', 'completed_at' => $now, 'verified' => true, 'error' => null,
                 'verification' => array_map(fn ($r) => ['object' => $r['object'], 'action' => $r['action'], 'verified' => $r['verified']], $results)])->save();
 
-            $this->audit->record('tenant.deleted', $request, after: [
+            $final = $this->audit->record('tenant.deleted', $request, after: [
                 'purged' => count(array_filter($results, fn ($r) => $r['action'] === 'purged')),
                 'retained' => count(array_filter($results, fn ($r) => $r['action'] !== 'purged')),
                 'pre_deletion_backup' => $backup->storage_ref, 'backup_checksum' => $backup->checksum_sha256,
             ], tenant: $locked->tenantKey(), actor: $actor);
+            if (! $final instanceof AuditEvent) {
+                throw new EvidenceIncomplete('The final audit entry was not written to the central audit log (EV-01).');
+            }
+            // EV-01 / Q-134: no evidence package, no deletion (this transaction rolls back and the run is resumed).
+            $this->evidence->record($request->refresh(), $locked, $results, $approvals, $backup, $final, $now);
             $this->notices->record($locked, 'deleted');
         });
     }
