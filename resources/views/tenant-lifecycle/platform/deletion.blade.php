@@ -11,7 +11,8 @@
     @if ($gateOpen)
         <x-alt.alert type="warning" title="Legal retention not yet confirmed (EV-01, EV-24)" class="mb-4" data-ev01-banner>
             Category 2 data is never deleted until AfroLandTech's legal counsel sets the retention periods.
-            @if ($academicBlocked) Production deletion of academic records is BLOCKED: they are kept with Category 2 in the restricted archive. @else Academic records would be deleted outside production only; production deletion stays blocked while EV-01 is open. @endif
+            Category 1 data whose legal retention AfroLandTech has not verified is kept too (Q-134).
+            @if ($academicBlocked) Deletion of academic records is BLOCKED: they are kept with Category 2 in the restricted archive. @else This is a local or test environment: academic records would be deleted here only; everywhere else they stay blocked while EV-01 is open. @endif
         </x-alt.alert>
     @endif
 
@@ -51,9 +52,19 @@
 
         <x-alt.card title="Data classification (§9.10.4)">
             <ul class="flex flex-col gap-1 text-sm" data-classification>
-                @foreach ([1 => 'Category 1 — deleted', 2 => 'Category 2 — kept in the restricted archive', 3 => 'Category 3 — backups, age out under the backup policy'] as $cat => $title)
-                    <li class="font-semibold">{{ $title }} ({{ count($summary['categories'][$cat] ?? []) }})</li>
-                    <li class="text-ink-muted">{{ implode(', ', array_map(fn ($o) => explode(':', $o, 2)[1], $summary['categories'][$cat] ?? [])) }}</li>
+                @php
+                    $names = fn (array $objects) => implode(', ', array_map(fn ($o) => explode(':', $o, 2)[1], $objects)) ?: 'none';
+                    $groups = [
+                        'Category 1, retention verified — deleted' => $summary['purged'] ?? [],
+                        'Category 1, legal retention not yet verified — kept (Q-134)' => $summary['retained_unverified'] ?? [],
+                        'Academic records — kept while EV-01 is open' => $summary['retained_gate'] ?? [],
+                        'Category 2 — kept in the restricted archive' => $summary['categories'][2] ?? [],
+                        'Category 3 — backups, kept under the backup retention policy, never downloadable' => $summary['categories'][3] ?? [],
+                    ];
+                @endphp
+                @foreach ($groups as $title => $objects)
+                    <li class="font-semibold">{{ $title }} ({{ count($objects) }})</li>
+                    <li class="text-ink-muted">{{ $names($objects) }}</li>
                 @endforeach
             </ul>
         </x-alt.card>
@@ -79,6 +90,16 @@
             </ul>
         </x-alt.card>
     </div>
+
+    @if ($evidence)
+        <x-alt.card title="Deletion evidence package (EV-01)" class="mt-4">
+            <dl class="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-[12rem_1fr]" data-evidence>
+                <dt class="font-semibold">Recorded</dt><dd>{{ $date($evidence->recorded_at) }} · format {{ $evidence->format_version }}</dd>
+                <dt class="font-semibold">SHA-256</dt><dd class="break-all font-mono">{{ $evidence->sha256 }}</dd>
+                <dt class="font-semibold">Contents</dt><dd>Cancellation history, approvals, backup reference, classification, deletion manifest, deleted and retained objects, timestamps, verification, failures and the final audit reference. Immutable; kept centrally after the school database is closed.</dd>
+            </dl>
+        </x-alt.card>
+    @endif
 
     @if ($request->auditEntries->isNotEmpty())
         <x-alt.card title="Deletion audit log" class="mt-4">

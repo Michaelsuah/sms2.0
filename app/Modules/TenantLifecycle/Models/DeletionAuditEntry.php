@@ -18,7 +18,7 @@ use Carbon\CarbonImmutable;
  * @property string $object
  * @property int $category
  * @property bool $academic_record
- * @property string $action purged | retained | retained_gate
+ * @property string $action purged | retained | retained_unverified | retained_gate
  * @property int|null $rows_before
  * @property int|null $rows_after
  * @property int|null $files_removed

@@ -11,6 +11,7 @@ use App\Modules\Tenancy\Actions\ChangeTenantStatus;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Models\TenantStatus;
 use App\Modules\TenantLifecycle\Models\ReactivationRequest;
+use App\Modules\TenantLifecycle\Models\SchoolReactivationRequest;
 use App\Modules\TenantLifecycle\Notifications\LifecycleNotices;
 use App\Modules\TenantLifecycle\Public\PublicPresence;
 use App\Modules\TenantLifecycle\Timeline\LifecycleTimings;
@@ -237,6 +238,61 @@ final class TenantLifecycle
         });
     }
 
+    /**
+     * Q-131 / §9.10.3 (AfroLandTech, 3 December 2026): the school asks AfroLandTech to reactivate it. Authorized like a
+     * school cancellation request (the individually granted subscription.request_cancellation, own school only). The
+     * request informs AfroLandTech; the reactivation itself follows D-23 (direct, or late with a second Super
+     * Administrator) and completes it.
+     */
+    public function requestReactivationBySchool(SchoolUser $by, Tenant $tenant, string $reason): SchoolReactivationRequest
+    {
+        $this->authorizeCancellation($by, $tenant);
+        $this->requireReason($reason);
+
+        $request = null;
+        $this->locked($tenant, function (Tenant $t) use ($by, $reason, &$request) {
+            if (! in_array($t->status, [TenantStatus::Suspended, TenantStatus::Archived], true)) {
+                throw new LifecycleRefused('Only a suspended or cancelled school can ask to be reactivated.');
+            }
+            if ($t->scheduled_deletion_at !== null && ! CarbonImmutable::now('UTC')->isBefore($t->scheduled_deletion_at)) {
+                throw new LifecycleRefused('The scheduled deletion time has passed: the school can no longer be reactivated (D-23).');
+            }
+            if (SchoolReactivationRequest::query()->where('tenant_id', $t->id)->where('status', 'pending')->exists()) {
+                throw new LifecycleRefused('Your reactivation request is already with AfroLandTech.');
+            }
+
+            $request = new SchoolReactivationRequest;
+            $request->forceFill([
+                'tenant_id' => $t->id, 'requested_by' => 'school:'.$by->getAuthIdentifier(), 'requested_at' => CarbonImmutable::now('UTC'),
+                'reason' => trim($reason), 'status' => 'pending',
+            ])->save();
+            $this->audit->record('tenant.reactivation_requested_by_school', $request, after: ['status' => $t->status->value], reason: $reason, tenant: $t->tenantKey(), actor: AuditActor::fromUser($by));
+
+            return $t;
+        });
+
+        return $request;
+    }
+
+    /** AfroLandTech declines a school's reactivation request, with a reason the school sees. */
+    public function declineSchoolReactivation(CentralUser $by, SchoolReactivationRequest $request, string $reason): SchoolReactivationRequest
+    {
+        $this->authority->require($by, LifecycleAuthority::LIFECYCLE);
+        $this->requireReason($reason);
+
+        return DB::connection('central')->transaction(function () use ($by, $request, $reason) {
+            $locked = SchoolReactivationRequest::query()->lockForUpdate()->findOrFail($request->id);
+            if ($locked->status !== 'pending') {
+                throw new LifecycleRefused('This request is no longer waiting for a decision.');
+            }
+            $locked->forceFill(['status' => 'declined', 'decided_by' => $by->id, 'decided_at' => CarbonImmutable::now('UTC'), 'decision_reason' => trim($reason)])->save();
+            $tenant = Tenant::query()->findOrFail($locked->tenant_id);
+            $this->audit->record('tenant.school_reactivation_declined', $locked, reason: $reason, tenant: $tenant->tenantKey(), actor: AuditActor::fromUser($by));
+
+            return $locked;
+        });
+    }
+
     /** D-23: after the final warning starts, until the scheduled deletion timestamp, with the settlement recorded. */
     public function requestLateReactivation(CentralUser $by, Tenant $tenant, string $reason, string $settlementReference): ReactivationRequest
     {
@@ -316,6 +372,11 @@ final class TenantLifecycle
             $this->presence->restore($t, $actor);
         }
 
+        // Q-131: a school's own pending request is completed by the reactivation.
+        SchoolReactivationRequest::query()->where('tenant_id', $t->id)->where('status', 'pending')->update([
+            'status' => 'completed', 'decided_by' => $actor->type === 'user' ? $actor->id : null, 'decided_at' => CarbonImmutable::now('UTC'),
+            'decision_reason' => mb_substr('Reactivated: '.$reason, 0, 500), 'updated_at' => CarbonImmutable::now('UTC'),
+        ]);
         $this->audit->record('tenant.reactivated', $t, after: ['was_cancelled' => $wasCancelled, 'settlement_reference' => $settlement], reason: $reason, tenant: $t->tenantKey(), actor: $actor);
         $this->notices->record($t, 'reactivated');
 

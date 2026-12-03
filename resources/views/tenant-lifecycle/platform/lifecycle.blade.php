@@ -63,6 +63,23 @@
         </x-alt.card>
     </div>
 
+    <x-alt.card title="Reactivation requested by the school" class="mt-4">
+        @forelse ($schoolRequests as $r)
+            <div class="mb-3 rounded-control border border-line p-3 text-sm" wire:key="sre-{{ $r->id }}" data-school-reactivation="{{ $r->status }}">
+                <p><x-alt.badge :status="match ($r->status) { 'completed' => 'success', 'pending' => 'warning', default => 'neutral' }">{{ $label($r->status) }}</x-alt.badge> {{ $date($r->requested_at) }}@if ($r->decision_reason) · {{ $r->decision_reason }}@endif</p>
+                <p>{{ $r->reason }}</p>
+                @if ($r->status === 'pending' && $mayLifecycle)
+                    <p class="mt-1 text-ink-muted">To accept it, use "Reactivate" above (or, after the final warning, a late reactivation request). Accepting completes this request.</p>
+                    <x-alt.field.input :name="'decision.'.$r->id" label="Reason for declining" wire:model="decision.{{ $r->id }}" />
+                    @error('decision-'.$r->id)<x-alt.alert type="danger">{{ $message }}</x-alt.alert>@enderror
+                    <x-alt.confirm class="mt-2" action="declineSchoolReactivation" :args="[$r->id]" title="Decline the school's request?" text="The school sees your reason. The lifecycle continues." confirm-text="Yes, decline" variant="secondary">Decline</x-alt.confirm>
+                @endif
+            </div>
+        @empty
+            <p class="text-sm text-ink-muted">None.</p>
+        @endforelse
+    </x-alt.card>
+
     <x-alt.card title="Reactivation requests after the final warning" class="mt-4">
         @forelse ($reactivations as $r)
             <div class="mb-3 rounded-control border border-line p-3 text-sm" wire:key="re-{{ $r->id }}" data-reactivation="{{ $r->status }}">

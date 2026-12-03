@@ -15,6 +15,7 @@ use App\Modules\TenantExport\Structured\StructuredExports;
 use App\Modules\TenantLifecycle\Actions\LifecycleRefused;
 use App\Modules\TenantLifecycle\Actions\TenantLifecycle;
 use App\Modules\TenantLifecycle\Models\LifecycleNotice;
+use App\Modules\TenantLifecycle\Models\SchoolReactivationRequest;
 use App\Modules\TenantLifecycle\Notifications\ParentNoticeTemplate;
 use Closure;
 use Illuminate\Contracts\View\View;
@@ -68,6 +69,12 @@ final class OffboardingPage extends Component
         $this->run(fn () => $lifecycle->withdrawCancellation($this->user(), $this->tenant(), $this->reason), 'Your cancellation request is withdrawn.', 'reason');
     }
 
+    public function requestReactivation(TenantLifecycle $lifecycle): void
+    {
+        $this->run(fn () => $lifecycle->requestReactivationBySchool($this->user(), $this->tenant(), $this->reason),
+            'Your reactivation request is with AfroLandTech. They will contact you; the result appears below.', 'reactivationReason');
+    }
+
     public function render(): View
     {
         $tenant = $this->tenant();
@@ -82,6 +89,7 @@ final class OffboardingPage extends Component
             'mayExport' => $permissions->has($user, StructuredExports::PERMISSION),
             'mayCancel' => $permissions->has($user, 'subscription.request_cancellation'),
             'parentNotice' => $tenant->cancelled_at !== null ? app(ParentNoticeTemplate::class)->render($tenant, $school->name ?? 'Our school') : null,
+            'reactivationRequests' => SchoolReactivationRequest::query()->where('tenant_id', $tenant->id)->orderByDesc('requested_at')->limit(5)->get(),
             'categories' => array_intersect_key(TenantLifecycle::CANCELLATION_CATEGORIES, array_flip(TenantLifecycle::SCHOOL_CANCELLATION_CATEGORIES)),
         ]);
     }
