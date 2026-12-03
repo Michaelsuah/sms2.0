@@ -9,10 +9,12 @@ use App\Modules\Tenancy\Support\ResolutionPurpose;
 use App\Modules\Tenancy\Support\TenantDatabaseResolver;
 use App\Modules\TenantLifecycle\Actions\LifecycleRefused;
 use App\Modules\TenantLifecycle\Classification\DataClassifications;
+use App\Modules\TenantLifecycle\Deletion\DeletionEvidence;
 use App\Modules\TenantLifecycle\Deletion\DeletionWorkflow;
 use App\Modules\TenantLifecycle\Deletion\ExecuteTenantDeletion;
 use App\Modules\TenantLifecycle\Models\DeletionApproval;
 use App\Modules\TenantLifecycle\Models\DeletionAuditEntry;
+use App\Modules\TenantLifecycle\Models\DeletionEvidencePackage;
 use App\Support\Audit\AuditEvent;
 use App\Support\Files\FileStore;
 use App\Support\Files\StoredFile;
@@ -57,7 +59,7 @@ function p13Counts($tenant): array
     $db = $tenant->database()->firstOrFail()->database;
     $count = fn (string $table) => DB::connection('provisioner')->table($db.'.'.$table)->count();
 
-    return ['users' => $count('users'), 'audit_events' => $count('audit_events'), 'migrations' => $count('migrations'), 'file_objects' => $count('file_objects')];
+    return ['users' => $count('users'), 'audit_events' => $count('audit_events'), 'migrations' => $count('migrations'), 'file_objects' => $count('file_objects'), 'permissions' => $count('permissions')];
 }
 
 test('AC3: the scheduler raises a request at day 120; nothing is deleted without approval', function () {
@@ -121,17 +123,27 @@ test('AC3: approved deletion waits for the pre-deletion backup, then purges Cate
 
     $after = p13Counts($tenant);
     $request->refresh();
-    expect($after['users'])->toBe(0)->and($after['file_objects'])->toBe(0)
+    // Q-134 (AfroLandTech, 3 December 2026): only Category 1 data whose legal retention is verified is removed
+    // (here the permission catalog copy); unverified Category 1 data (users, file records, files) is kept.
+    expect($before['permissions'])->toBeGreaterThan(0)->and($after['permissions'])->toBe(0)
+        ->and($after['users'])->toBe($before['users'])->and($after['file_objects'])->toBe($before['file_objects'])
         ->and($after['audit_events'])->toBeGreaterThanOrEqual($before['audit_events'])->and($after['audit_events'])->toBeGreaterThan(0)
         ->and($after['migrations'])->toBe($before['migrations'])
         ->and($request->status)->toBe('completed')->and($request->verified)->toBeTrue()
         ->and($tenant->refresh()->status)->toBe(TenantStatus::Deleted)->and($tenant->archive_status)->toBe('retained_archive')
-        ->and(DeletionAuditEntry::query()->where('deletion_request_id', $request->id)->where('object', 'table:users')->value('action'))->toBe('purged')
+        ->and(DeletionAuditEntry::query()->where('deletion_request_id', $request->id)->where('object', 'table:permissions')->value('action'))->toBe('purged')
+        ->and(DeletionAuditEntry::query()->where('deletion_request_id', $request->id)->where('object', 'table:users')->value('action'))->toBe('retained_unverified')
         ->and(DeletionAuditEntry::query()->where('deletion_request_id', $request->id)->where('object', 'table:audit_events')->value('action'))->toBe('retained')
         ->and(DeletionAuditEntry::query()->where('deletion_request_id', $request->id)->where('verified', false)->exists())->toBeFalse();
 
-    // The school's files are gone; the restricted archive is never opened for the school again.
-    expect(Storage::disk((string) config('alt.files.disk'))->allFiles($tenant->tenantKey()->value))->toBe([]);
+    // EV-01: the permanent evidence package is stored centrally and its hash matches its document.
+    $package = DeletionEvidencePackage::query()->where('deletion_request_id', $request->id)->sole();
+    expect($package->sha256)->toBe(DeletionEvidence::hashOf($package))
+        ->and($package->content()['deleted'])->toContain('table:permissions')->not->toContain('table:users');
+
+    // The school's files are kept until their legal retention is verified (Q-134); the restricted archive is never
+    // opened for the school again.
+    expect(Storage::disk((string) config('alt.files.disk'))->allFiles($tenant->tenantKey()->value))->not->toBe([]);
     foreach ([ResolutionPurpose::Request, ResolutionPurpose::Offboarding, ResolutionPurpose::SubscriptionOnly, ResolutionPurpose::Job, ResolutionPurpose::Deletion, ResolutionPurpose::Support] as $purpose) {
         expect(fn () => app(TenantDatabaseResolver::class)->run($tenant->refresh(), $purpose, fn () => 1))->toThrow(TenantAccessDenied::class);
     }
@@ -172,12 +184,16 @@ test('AC3 (OFF-04): the deletion job refuses a school database holding an unclas
         ->and(p13Counts($tenant))->toBe($before)->and($tenant->refresh()->status)->toBe(TenantStatus::PendingDeletion);
 });
 
-test('AC3 (§9.10.4): every Category 2 object is retained and every Category 1 table is purged', function () {
+test('AC3 (§9.10.4, Q-134): every Category 2 object is retained; only verified Category 1 tables are purged', function () {
     $c = app(DataClassifications::class);
     foreach (['migrations', 'audit_events', 'approval_requests', 'approval_decisions', 'document_number_patterns', 'student_id_sequences'] as $table) {
         expect($c->forTable($table)['category'] ?? null)->toBe(2)->and($c->treatment('table:'.$table))->not->toBe('purged');
     }
     foreach (['users', 'roles', 'user_roles', 'login_events', 'file_objects', 'school_settings'] as $table) {
+        expect($c->forTable($table)['category'] ?? null)->toBe(1)->and($c->treatment('table:'.$table))->toBe('retained_unverified');
+    }
+    expect($c->treatment('files:school'))->toBe('retained_unverified');
+    foreach (['user_sessions', 'password_resets', 'account_activations', 'recovery_codes', 'mfa_factors', 'idempotency_keys', 'permissions', 'setup_checklist_items'] as $table) {
         expect($c->forTable($table)['category'] ?? null)->toBe(1)->and($c->treatment('table:'.$table))->toBe('purged');
     }
 });

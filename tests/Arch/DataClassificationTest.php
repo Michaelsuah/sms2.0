@@ -69,3 +69,13 @@ test('every entry has a valid category, a module and a description', function ()
         expect($entry['category'] === 3)->toBe(str_starts_with($key, 'backups:'));
     }
 });
+
+test('Q-134: every Category 1 entry states whether its legal retention is verified; only verified ones are purged', function () {
+    foreach (require dirname(__DIR__, 2).'/config/data_classification.php' as $key => $entry) {
+        if ($entry['category'] === 1) {
+            expect($entry)->toHaveKey('retention_verified')->and($entry['retention_verified'])->toBeBool("{$key} must declare retention_verified");
+        } else {
+            expect($entry)->not->toHaveKey('retention_verified');
+        }
+    }
+});

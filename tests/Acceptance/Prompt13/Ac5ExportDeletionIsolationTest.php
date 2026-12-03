@@ -69,7 +69,7 @@ test('AC5: exporting and deleting school B leaves schools A and C byte-for-byte 
     p13Populate($a, 'Musu Kamara');
     p13Populate($b, 'Jallah Flomo');
     p13Populate($c, 'Garmai Sirleaf');
-    $before = ['a' => p13Checksums($a), 'c' => p13Checksums($c), 'fa' => p13Files($a), 'fc' => p13Files($c)];
+    $before = ['a' => p13Checksums($a), 'c' => p13Checksums($c), 'fa' => p13Files($a), 'fc' => p13Files($c), 'b' => p13Checksums($b)];
 
     // Structured export of B: B's data only.
     $user = Lifecycle::schoolUser($b, ['export.data']);
@@ -88,7 +88,8 @@ test('AC5: exporting and deleting school B leaves schools A and C byte-for-byte 
     $job = app(ManualExports::class)->request(Lifecycle::staff(['tenant.export']), $b, 'backup_verification', 'Verify the restore of this school', false, 7);
     expect($job->tenant_id)->toBe($b->id);
 
-    // Deletion of B.
+    // Deletion of B (B's own files, including its export, are listed just before it).
+    $before['fb'] = p13Files($b);
     $request = Lifecycle::pendingDeletion($b);
     $request = app(DeletionWorkflow::class)->submit(Lifecycle::staff(), $request, 'Retention period ended; no reactivation');
     app(DeletionWorkflow::class)->decide(Lifecycle::superAdmin(), $request, true, 'Retention ended for school B');
@@ -98,7 +99,9 @@ test('AC5: exporting and deleting school B leaves schools A and C byte-for-byte 
 
     expect(p13Checksums($a))->toBe($before['a'])->and(p13Checksums($c))->toBe($before['c'])
         ->and(p13Files($a))->toBe($before['fa'])->and(p13Files($c))->toBe($before['fc'])
-        ->and(p13Files($b))->toBe([])
+        // B itself was changed: its verified Category 1 table is emptied; its unverified files are kept (Q-134).
+        ->and(p13Checksums($b)['permissions'])->not->toBe($before['b']['permissions'])
+        ->and(p13Files($b))->toBe($before['fb'])
         ->and($a->refresh()->status->value)->toBe('active')->and($c->refresh()->status->value)->toBe('active');
 });
 

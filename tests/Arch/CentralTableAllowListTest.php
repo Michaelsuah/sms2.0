@@ -91,6 +91,8 @@ const CENTRAL_TABLES = [
     'deletion_requests' => '§9.10.7/§9.10.8 authorized deletion approval requests (OFF-06)',
     'deletion_approvals' => '§9.10.8 two-person deletion approvals (D-21, append-only)',
     'deletion_audit' => '§9.10.7 deletion audit log and data-deletion verification (append-only)',
+    'deletion_evidence_packages' => 'EV-01 / Q-134 permanent deletion evidence package, survives the school database (append-only)',
+    'school_reactivation_requests' => '§9.10.3 reactivation requested by the school (Q-131, OFF-03)',
     'tenant_export_downloads' => '§19.1 single-use download links and every download (EXP-01)',
     'structured_exports' => '§9.10.7 data export records of the school\'s structured export (OFF-05)',
 ];
