@@ -11,7 +11,7 @@ Prompt 13. `app/Modules/TenantLifecycle`, `app/Modules/TenantExport`, `infra/bac
 | 30 | Archived | Grace over; retention period; restricted offboarding page still opens |
 | 106 | Archived | Final warning (export offered again); late reactivation needs a second Super Administrator |
 | 120 | Pending Deletion | Deletion request raised; nothing deleted |
-| after approvals | Deleted | Category 1 purged, Category 2 kept (restricted archive), account locked |
+| after approvals | Deleted | Verified Category 1 purged, unverified Category 1 and Category 2 kept (restricted archive), account locked, evidence package stored centrally |
 
 Timings: `config/alt.php` → `lifecycle` (`grace_days` 30, `retention_days` 90, `final_warning_days` 14). Per school only by an approved agreement (D-25).
 
@@ -27,12 +27,13 @@ Timings: `config/alt.php` → `lifecycle` (`grace_days` 30, `retention_days` 90,
 | `Notifications/LifecycleNotices` | D-24/D-46 notices; `LifecycleNotifier` (log until Prompt 18) |
 | `Classification/DataClassifications` | §9.10.4 registry from `config/data_classification.php` |
 | `Deletion/DeletionWorkflow`, `Deletion/ExecuteTenantDeletion` | §9.10.8 approvals and execution |
+| `Deletion/DeletionEvidence` | EV-01 evidence precheck and the append-only evidence package |
 | `TenantExport/ManualExports`, `ExportDownloads`, `RawExportRelease` | §19.1 manual exports, D13-1 downloads, D-47 |
 | `TenantExport/Structured/StructuredExports` | §9.10.5 school export through `ReportOutput::archive` |
 
 ## Adding a tenant table (every later prompt)
 
-Add it to `config/data_classification.php` with its category (1 delete, 2 keep) and module; set `academic_record => true` for academic records. `tests/Arch/DataClassificationTest.php` fails until you do, and the deletion job refuses a school database holding an unclassified table. If the table holds data a school should receive in its export, add a dataset with explicit columns to `StructuredDatasets`.
+Add it to `config/data_classification.php` with its category (1 delete, 2 keep) and module; a Category 1 entry also states `retention_verified` (use `false` unless AfroLandTech's legal answer covers it: unverified data is never deleted, Q-134); set `academic_record => true` for academic records. `tests/Arch/DataClassificationTest.php` fails until you do, and the deletion job refuses a school database holding an unclassified table. If the table holds data a school should receive in its export, add a dataset with explicit columns to `StructuredDatasets`.
 
 ## Routes
 

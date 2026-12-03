@@ -50,9 +50,13 @@ database export). Implementation recommendations are in ADR 0018. Nothing here c
 | P13-F5 | Use `LifecycleCapabilities` in subscription (26), document verification with "issuer no longer active" (27) and transfer codes (28) | 26/27/28 |
 | P13-F6 | Stream large CSV datasets (and the ZIP download) instead of building them in memory | 34 (reporting) |
 | P13-F7 | Let a D-25 retention agreement also set the final warning period (§9.10.2 "per tenant by written agreement"); agreements set grace and retention today | 26 |
-| P13-F8 | In-app reactivation request by the school (§9.10.3 "the school … can request reactivation"); today the school contacts AfroLandTech and a platform user records it (OFF-03 Partial) | 26 |
+| P13-F8 | **Closed 3 Dec 2026 (Q-131 answer):** in-app reactivation request by the school built in Prompt 13 (`TenantLifecycle::requestReactivationBySchool`); OFF-03 Done | 13 |
 | P13-F9 | Align `LifecycleCapabilities::mayUseSubscription` with the `SubscriptionOnly` purpose for Archived schools, and classify the school-side subscription copy as Category 2 | 26 |
 | P13-F10 | After the purge, rebuild purged tables (`OPTIMIZE TABLE`) so removed rows do not linger in InnoDB pages; record binary logs as Category 3 with their own retention | 39 (operations) |
 | P13-F11 | Before production use of downloads: sign the bundle with a key only the backup agent holds (authenticity), stage plaintext on tmpfs or stream it, and verify `files.tar` against a checksum recorded when the files snapshot was taken | 43 (pre-production) |
 | P13-F12 | Retention clock for Category 3 pre-deletion backups of deleted schools, once EV-01 sets the periods (today never pruned automatically, ADR 0014 B11) | after EV-01 |
 | P13-F13 | §13 manual walk-through by a person (docs/evidence/PROMPT_13/MANUAL_CHECK.md); `lifecycle:tick --as-of` (local and testing only) provides the time travel | before phase exit |
+
+## AfroLandTech answers (3 December 2026)
+
+Q-128 to Q-134 and the EV-01 evidence requirement were answered; the record and the resulting changes are in `docs/decisions/2026-12-03-prompt-13-answers.md`. In short: per-table `retention_verified` flag (unverified Category 1 is kept as `retained_unverified`), the central append-only deletion evidence package with a precheck before removal, and the school's in-app reactivation request (P13-F8 closed). The AC3 and AC5 changes follow Q-134.
