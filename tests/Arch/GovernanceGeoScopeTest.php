@@ -40,3 +40,41 @@ test('the scope filter itself fails closed', function () {
 
     expect($code)->toContain("whereRaw('1 = 0')");
 });
+
+// P07-F5 (architecture review R-2), Prompt 14: now that real repositories exist, EVERY public method of a
+// GeoScopedRepository that can return rows applies the scope itself, or calls a method of the same class that does.
+// Methods that never touch rows (the scope hash for cache keys) are named here explicitly.
+test('every public query method of a GeoScopedRepository applies the scope', function () {
+    $root = dirname(__DIR__, 2);
+    $noRows = ['scopeHash'];
+    $checked = 0;
+    $missing = [];
+
+    foreach (governanceRepositoryFiles($root.'/app/Modules', $root.'/tests/Fixtures/Authorization') as $path => $code) {
+        if (! preg_match('/namespace ([^;]+);/', $code, $ns) || ! preg_match('/(?:final |abstract )?class (\w+) extends GeoScopedRepository/', $code, $cls)) {
+            continue;
+        }
+        $class = new ReflectionClass($ns[1].'\\'.$cls[1]);
+        $lines = file($path);
+        $body = fn (ReflectionMethod $m) => implode('', array_slice($lines, $m->getStartLine() - 1, $m->getEndLine() - $m->getStartLine() + 1));
+        $scoping = [];
+        foreach ($class->getMethods() as $m) {
+            if ($m->getDeclaringClass()->getName() === $class->getName() && str_contains($body($m), '->scoped(')) {
+                $scoping[] = $m->getName();
+            }
+        }
+        foreach ($class->getMethods(ReflectionMethod::IS_PUBLIC) as $m) {
+            if ($m->getDeclaringClass()->getName() !== $class->getName() || $m->isConstructor() || in_array($m->getName(), $noRows, true)) {
+                continue;
+            }
+            $checked++;
+            $text = $body($m);
+            $viaOwn = collect($scoping)->contains(fn (string $name) => str_contains($text, '$this->'.$name.'('));
+            if (! str_contains($text, '->scoped(') && ! $viaOwn) {
+                $missing[] = $class->getName().'::'.$m->getName();
+            }
+        }
+    }
+
+    expect($checked)->toBeGreaterThanOrEqual(4)->and($missing)->toBe([]);
+});

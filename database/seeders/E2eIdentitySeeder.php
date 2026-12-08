@@ -11,6 +11,10 @@ use App\Modules\Identity\Models\CentralRole;
 use App\Modules\Identity\Models\CentralUser;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\SchoolUser;
+use App\Modules\Onboarding\Actions\OnboardingService;
+use App\Modules\Onboarding\Models\OnboardingRecord;
+use App\Modules\Onboarding\Models\SchoolCategory;
+use App\Modules\Onboarding\Models\SchoolLevel;
 use App\Modules\Registry\Actions\RegistryActor;
 use App\Modules\Registry\Actions\RegistryService;
 use App\Modules\Registry\Models\County;
@@ -76,6 +80,8 @@ final class E2eIdentitySeeder extends Seeder
             'e2e_onboarding_approver' => ['E2E onboarding approver', ['onboarding.approve']],
             // Prompt 13: lifecycle staff for the lifecycle screens journey.
             'e2e_lifecycle' => ['E2E lifecycle operator', ['tenant.lifecycle', 'tenant.export', 'onboarding.manage']],
+            // Prompt 14: School Network Map viewer who can also capture locations.
+            'e2e_map' => ['E2E map operator', ['map.view', 'onboarding.manage', 'onboarding.contacts_view']],
         ];
         foreach ($roles as $key => [$name, $permissions]) {
             $role = CentralRole::query()->firstOrCreate(['key' => $key], ['domain' => 'platform', 'name' => $name, 'admin_level' => null]);
@@ -85,6 +91,7 @@ final class E2eIdentitySeeder extends Seeder
                     $prefix = match ($key) {
                         'e2e_onboarding' => 'onboarding',
                         'e2e_lifecycle' => 'lifecycle',
+                        'e2e_map' => 'map',
                         default => 'approver',
                     };
                     $user = CentralUser::query()->firstOrCreate(['email' => "{$prefix}.{$project}.r{$retry}@e2e.test"], [
@@ -94,6 +101,9 @@ final class E2eIdentitySeeder extends Seeder
                 }
             }
         }
+
+        // Prompt 14: one onboarding record with coordinates, so the map and its list have a point (fictional school).
+        $this->locatedOnboardingRecord();
 
         $resolver->run($tenant, ResolutionPurpose::Provisioning, function () {
             $role = Role::query()->firstOrCreate(['key' => 'school_administrator'], ['name' => 'School Administrator']);
@@ -110,5 +120,25 @@ final class E2eIdentitySeeder extends Seeder
                 }
             }
         });
+    }
+
+    private function locatedOnboardingRecord(): void
+    {
+        if (OnboardingRecord::query()->where('school_name', 'E2E Mapped Academy')->exists()) {
+            return;
+        }
+        $maker = CentralUser::query()->where('email', 'map.desktop-chromium.r0@e2e.test')->firstOrFail();
+        $district = District::query()->where('name', 'E2E District')->firstOrFail();
+        $service = app(OnboardingService::class);
+        $record = $service->createDraft($maker, [
+            'school_name' => 'E2E Mapped Academy', 'county_id' => $district->county_id, 'district_id' => $district->id,
+            'category_id' => SchoolCategory::query()->where('key', 'mission')->value('id'),
+            'level_ids' => SchoolLevel::query()->where('key', 'primary')->pluck('id')->all(),
+            'address' => 'Market road, Gbarnga', 'latitude' => '6.995600', 'longitude' => '-9.472100', 'location_method' => 'manual',
+            'estimated_enrolment' => 300, 'operating_currency' => 'LRD', 'plan_key' => null,
+            'principal_name' => 'E2E Principal', 'principal_phone' => '+231 770 000 009', 'principal_email' => 'principal@e2e.test',
+            'admin_name' => 'E2E Admin', 'admin_email' => 'mapped.admin@e2e.test', 'admin_phone' => null,
+        ]);
+        $service->submit($maker, $record);
     }
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Security scanners (Prompt 03 task 4; SEC-02, SEC-07, §18.5). Every scanner runs in a pinned container.
 #   scripts/scan.sh gitleaks   secrets in the whole git history (offline; also part of make test)
-#   scripts/scan.sh trivy      Trivy fs (lockfiles), config (Dockerfiles) and image sms20-app:dev, HIGH and CRITICAL
+#   scripts/scan.sh trivy      Trivy fs (lockfiles), config (Dockerfiles) and images sms20-app, -backup and -tiles (:dev), HIGH and CRITICAL
 #   scripts/scan.sh audit      composer audit and npm audit --omit=dev --audit-level=high
 #   scripts/scan.sh all        all of the above (make scan)
 #   scripts/scan.sh images     informational only: the third-party images of the stack (never fails; see below)
@@ -74,6 +74,14 @@ run_trivy() {
     trivy image "${COMMON[@]}" --scanners vuln --input /src/.cache/sms20-backup.tar --format table --output /out/trivy-image-backup.txt || status=1
     rm -f .cache/sms20-backup.tar
     cat "$OUT/trivy-image-backup.txt"
+    # Prompt 14 (D14-5): the tile server image is built from the pinned upstream image and is part of the gate (AC2).
+    echo "== Trivy image sms20-tiles:dev"
+    docker image inspect sms20-tiles:dev >/dev/null 2>&1 \
+        || docker compose -f compose.yaml -f compose.test.yaml --profile maps build -q tiles >/dev/null || { echo "sms20-tiles:dev could not be built"; return 1; }
+    docker save sms20-tiles:dev -o .cache/sms20-tiles.tar
+    trivy image "${COMMON[@]}" --scanners vuln --input /src/.cache/sms20-tiles.tar --format table --output /out/trivy-image-tiles.txt || status=1
+    rm -f .cache/sms20-tiles.tar
+    cat "$OUT/trivy-image-tiles.txt"
     return "$status"
 }
 

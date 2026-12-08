@@ -1,0 +1,63 @@
+{
+  "version": 8,
+  "name": "AfroLandTech base map",
+  "metadata": {
+    "alt:licence": "Style written by AfroLandTech for SMS 2.0 (Prompt 14). Uses the OpenMapTiles vector tile schema (CC-BY 4.0) produced by tilemaker; data (c) OpenStreetMap contributors (ODbL 1.0). See docs/licences/maps.md."
+  },
+  "sources": {
+    "basemap": {
+      "type": "vector",
+      "url": "mbtiles://{liberia}"
+    }
+  },
+  "glyphs": "{fontstack}/{range}.pbf",
+  "layers": [
+    { "id": "background", "type": "background", "paint": { "background-color": "#eef1ec" } },
+    { "id": "landcover-wood", "type": "fill", "source": "basemap", "source-layer": "landcover",
+      "filter": ["in", ["get", "class"], ["literal", ["wood", "forest"]]], "paint": { "fill-color": "#d5e5cf", "fill-opacity": 0.8 } },
+    { "id": "landcover-grass", "type": "fill", "source": "basemap", "source-layer": "landcover",
+      "filter": ["in", ["get", "class"], ["literal", ["grass", "farmland", "wetland"]]], "paint": { "fill-color": "#e2ebd6", "fill-opacity": 0.7 } },
+    { "id": "landuse-residential", "type": "fill", "source": "basemap", "source-layer": "landuse", "minzoom": 9,
+      "filter": ["in", ["get", "class"], ["literal", ["residential", "suburb", "neighbourhood"]]], "paint": { "fill-color": "#e6e2dc", "fill-opacity": 0.7 } },
+    { "id": "landuse-school", "type": "fill", "source": "basemap", "source-layer": "landuse", "minzoom": 12,
+      "filter": ["in", ["get", "class"], ["literal", ["school", "college", "university", "kindergarten"]]], "paint": { "fill-color": "#f2e6c9" } },
+    { "id": "park", "type": "fill", "source": "basemap", "source-layer": "park", "paint": { "fill-color": "#cfe3c4", "fill-opacity": 0.6 } },
+    { "id": "water", "type": "fill", "source": "basemap", "source-layer": "water", "paint": { "fill-color": "#a9cbe0" } },
+    { "id": "waterway", "type": "line", "source": "basemap", "source-layer": "waterway",
+      "paint": { "line-color": "#a9cbe0", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.5, 14, 2.5] } },
+    { "id": "building", "type": "fill", "source": "basemap", "source-layer": "building", "minzoom": 13, "paint": { "fill-color": "#d9d3cb" } },
+    { "id": "road-minor", "type": "line", "source": "basemap", "source-layer": "transportation", "minzoom": 11,
+      "filter": ["in", ["get", "class"], ["literal", ["minor", "service", "track", "path"]]],
+      "layout": { "line-cap": "round", "line-join": "round" },
+      "paint": { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.5, 15, 4] } },
+    { "id": "road-secondary", "type": "line", "source": "basemap", "source-layer": "transportation", "minzoom": 7,
+      "filter": ["in", ["get", "class"], ["literal", ["secondary", "tertiary"]]],
+      "layout": { "line-cap": "round", "line-join": "round" },
+      "paint": { "line-color": "#fbf3d5", "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.5, 15, 6] } },
+    { "id": "road-primary", "type": "line", "source": "basemap", "source-layer": "transportation",
+      "filter": ["in", ["get", "class"], ["literal", ["motorway", "trunk", "primary"]]],
+      "layout": { "line-cap": "round", "line-join": "round" },
+      "paint": { "line-color": "#f3c97a", "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.8, 15, 8] } },
+    { "id": "boundary-country", "type": "line", "source": "basemap", "source-layer": "boundary",
+      "filter": ["==", ["get", "admin_level"], 2],
+      "paint": { "line-color": "#7d6f8a", "line-width": 1.5, "line-dasharray": [3, 2] } },
+    { "id": "boundary-county", "type": "line", "source": "basemap", "source-layer": "boundary", "minzoom": 6,
+      "filter": ["==", ["get", "admin_level"], 4],
+      "paint": { "line-color": "#a99bb4", "line-width": 0.8, "line-dasharray": [2, 2] } },
+    { "id": "road-label", "type": "symbol", "source": "basemap", "source-layer": "transportation_name", "minzoom": 12,
+      "layout": { "symbol-placement": "line", "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 11 },
+      "paint": { "text-color": "#5b5b5b", "text-halo-color": "#ffffff", "text-halo-width": 1 } },
+    { "id": "place-village", "type": "symbol", "source": "basemap", "source-layer": "place", "minzoom": 10,
+      "filter": ["in", ["get", "class"], ["literal", ["village", "hamlet", "suburb", "neighbourhood"]]],
+      "layout": { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 11 },
+      "paint": { "text-color": "#3d3d3d", "text-halo-color": "#ffffff", "text-halo-width": 1.2 } },
+    { "id": "place-town", "type": "symbol", "source": "basemap", "source-layer": "place", "minzoom": 6,
+      "filter": ["in", ["get", "class"], ["literal", ["city", "town"]]],
+      "layout": { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 6, 11, 12, 15] },
+      "paint": { "text-color": "#1f1f1f", "text-halo-color": "#ffffff", "text-halo-width": 1.5 } },
+    { "id": "place-county", "type": "symbol", "source": "basemap", "source-layer": "place", "minzoom": 6, "maxzoom": 9,
+      "filter": ["==", ["get", "class"], "state"],
+      "layout": { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-transform": "uppercase", "text-letter-spacing": 0.1 },
+      "paint": { "text-color": "#6d5f7a", "text-halo-color": "#ffffff", "text-halo-width": 1.2 } }
+  ]
+}

@@ -1,0 +1,4 @@
+time="2026-12-08T09:31:06Z" level=warning msg="Found orphan containers (sms20-node-exporter-1, sms20-alertmanager-1, sms20-prometheus-1, sms20-blackbox-exporter-1, sms20-redis-exporter-1, sms20-mysqld-exporter-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container sms20-app-run-dc23956f11ae Creating 
+ Container sms20-app-run-dc23956f11ae Created 
+No security vulnerability advisories found.

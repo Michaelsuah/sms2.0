@@ -84,11 +84,14 @@ final class DefaultWidgets
 
             // ── District Education Officer (assigned district only) ───────────────────────────────────────────────
             $ph('deo.reports', 'School reports to review', [G::DistrictEducationOfficer], 'reports.district.review', 'governance.district_reporting', 34, 'Reports submitted by schools in your district.', 'file-text', WidgetScope::GeoDistrict),
-            $ph('deo.map', 'Schools in my district', [G::DistrictEducationOfficer], 'map.view', 'platform.mapping', 14, 'Map and list of the schools you oversee.', 'map', WidgetScope::GeoDistrict),
+            // Prompt 14 (D14-3): working widgets that open the scoped governance map.
+            new Widget('deo.map', 'Schools in my district', [G::DistrictEducationOfficer], 'map.view', 'platform.mapping', WidgetScope::GeoDistrict,
+                view: 'dashboard::widgets.governance-map', description: 'Map and list of the schools you oversee.', icon: 'map-pinned'),
 
             // ── County Education Officer (assigned county only) ───────────────────────────────────────────────────
             $ph('ceo.reports', 'District reports to review', [G::CountyEducationOfficer], 'reports.county.review', 'governance.county_reporting', 34, 'Consolidated district reports in your county.', 'file-text', WidgetScope::GeoCounty),
-            $ph('ceo.map', 'Schools in my county', [G::CountyEducationOfficer], 'map.view', 'platform.mapping', 14, 'Map and list of the schools in your county.', 'map', WidgetScope::GeoCounty),
+            new Widget('ceo.map', 'Schools in my county', [G::CountyEducationOfficer], 'map.view', 'platform.mapping', WidgetScope::GeoCounty,
+                view: 'dashboard::widgets.governance-map', description: 'Map and list of the schools in your county.', icon: 'map-pinned'),
 
             // ── Ministry / National ───────────────────────────────────────────────────────────────────────────────
             $ph('national.reports', 'County reports to review', [G::MinistryNational], 'reports.national.review', 'governance.national_reporting', 34, 'Consolidated county reports.', 'landmark', WidgetScope::GeoNational),

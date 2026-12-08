@@ -58,6 +58,18 @@ enum ApprovalOperation: string
         return $this === self::TenantDeletion ? 2 : 1;
     }
 
+    /**
+     * Domains whose identities may OPEN a request (the maker). The approver is always in domain() and holds the
+     * approver permission. Location verification (Prompt 14, ADR 0019 §3): a school proposes a correction of its own
+     * location (§8.8.2) and only AfroLandTech verifies it; every other operation is opened in its own domain.
+     *
+     * @return list<AuditDomain>
+     */
+    public function requesterDomains(): array
+    {
+        return $this === self::LocationVerification ? [AuditDomain::Platform, AuditDomain::School] : [$this->domain()];
+    }
+
     /** §18.5 wording, for the register and audit readers. */
     public function label(): string
     {

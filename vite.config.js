@@ -10,6 +10,8 @@ export default defineConfig({
         }),
         tailwindcss(),
     ],
+    // Prompt 14: MapLibre's tile worker is built as an ES module (MapLibre starts a module worker; resources/js/map).
+    worker: { format: 'es' },
     server: {
         // Vite runs in a container and is published on localhost only (compose.dev.yaml).
         origin: 'http://127.0.0.1:5173',

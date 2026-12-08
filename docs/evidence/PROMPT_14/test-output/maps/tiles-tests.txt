@@ -1,0 +1,49 @@
+/out/e2e-fixture
+ Network sms20-test_tiles Creating 
+ Network sms20-test_tiles Created 
+ Container sms20-test-tiles-1 Creating 
+ Container sms20-test-tiles-1 Created 
+ Container sms20-test-tiles-1 Starting 
+ Container sms20-test-tiles-1 Started 
+ Container sms20-test-tiles-1 Waiting 
+ Container sms20-test-tiles-1 Healthy 
+PASS  container is healthy
+/styles/alt-base/style.json: 200 application/json; charset=utf-8 368 bytes
+PASS  serves the style
+PASS  TileJSON carries the OpenStreetMap attribution
+/data/liberia/0/0/0.png: 200 image/png 569 bytes
+PASS  serves a tile
+PASS  the front page and HTML viewers are off (frontPage: false)
+PASS  no npm, npx or corepack in the image
+PASS  positive control: the same probe reaches the tile server itself
+PASS  cannot reach mysql:3306
+PASS  cannot reach mysql-alt:3306
+PASS  cannot reach redis:6379
+PASS  cannot reach app:9000
+PASS  cannot reach queue:9000
+PASS  cannot reach backup:8000
+PASS  joins only the tiles network
+PASS  the tiles network is internal (no route out)
+PASS  no database or secret settings in its environment
+PASS  no secrets or Docker socket mounted
+PASS  runs as uid 999, not root
+PASS  no effective capabilities
+PASS  no privilege escalation (NoNewPrivs)
+touch: cannot touch '/usr/src/app/x': Read-only file system
+PASS  root file system is read-only
+touch: cannot touch '/data/x': Read-only file system
+PASS  the release is mounted read-only
+PASS  only /tmp is writable (tmpfs)
+PASS  memory limit 512 MiB
+PASS  CPU limit 0.5
+PASS  process limit 128
+PASS  read-only root file system flag
+
+== resource use (docker stats; this workstation, fixture release; not a capacity figure) ==
+idle:
+sms20-test-tiles-1 cpu=0.02% mem=38.15MiB / 512MiB pids=25
+burst: 1700 tile requests in 13422 ms (20 rounds of 85 parallel requests, from inside the container)
+after the burst:
+sms20-test-tiles-1 cpu=0.01% mem=53.7MiB / 512MiB pids=25
+PASS  resource measurements recorded
+---- 28 passed, 0 failed

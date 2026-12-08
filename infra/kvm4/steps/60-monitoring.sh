@@ -7,7 +7,14 @@ step_monitoring() {
     install_content /etc/prometheus/targets/http.yml 644 "- targets: [\"https://${APP_DOMAIN}/up\"]
   labels: { service: app }"
     install_content /etc/prometheus/targets/tls.yml 644 "- targets: [\"${APP_DOMAIN}:443\"]"
-    install_content /etc/prometheus/targets/tiles.yml 644 "[]"
+    # Prompt 14: the tile service is probed through Nginx once a production map release is active (MAP_TILES_ENABLED=1
+    # in the provisioning env file). None can be registered before EV-12 is closed (Q-135), so the default is no target.
+    if [[ "${MAP_TILES_ENABLED:-0}" == 1 ]]; then
+        install_content /etc/prometheus/targets/tiles.yml 644 "- targets: [\"https://${APP_DOMAIN}/tiles/health\"]
+  labels: { service: tiles }"
+    else
+        install_content /etc/prometheus/targets/tiles.yml 644 "[]"
+    fi
     install_content /etc/prometheus/blackbox.yml 644 "$(<"$REPO_ROOT/infra/monitoring/blackbox/blackbox.yml")"
     install_template /etc/prometheus/alertmanager.yml 640 alertmanager.yml.template
     run chgrp prometheus /etc/prometheus/alertmanager.yml   # S11-10: readable by the service, not by everyone

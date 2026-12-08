@@ -35,7 +35,7 @@ NotificationQueueWaitHigh (> 5 min), QueueWaitHigh, FailedJobsIncreasing, AppMet
 
 ## application
 AppUnavailable (D-37 availability), HighErrorRate (> 5 % 5xx; error references in the log), SlowResponses (median > 1 s),
-TileServiceUnhealthy (map list view stays available).
+TileServiceUnhealthy (map list view stays available; diagnosis, recreation and rollback: `docs/runbooks/maps.md` §8).
 
 ## tls
 CertificateExpiringSoon (< 14 days): `certbot renew`; check the certbot timer.

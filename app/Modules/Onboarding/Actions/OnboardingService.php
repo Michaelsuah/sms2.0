@@ -6,6 +6,9 @@ namespace App\Modules\Onboarding\Actions;
 
 use App\Modules\FeatureManagement\Models\Plan;
 use App\Modules\Identity\Models\CentralUser;
+use App\Modules\Mapping\Actions\LocationInput;
+use App\Modules\Mapping\Actions\LocationValidator;
+use App\Modules\Mapping\Models\CaptureMethod;
 use App\Modules\Onboarding\Models\OnboardingRecord;
 use App\Modules\Onboarding\Models\OnboardingStatus;
 use App\Modules\Onboarding\Models\ProvisioningRun;
@@ -42,7 +45,7 @@ use Illuminate\Validation\ValidationException;
 final class OnboardingService
 {
     /** Fields of the onboarding form (photos are attached separately). */
-    public const FIELDS = ['school_name', 'county_id', 'district_id', 'category_id', 'level_ids', 'address', 'latitude', 'longitude',
+    public const FIELDS = ['school_name', 'county_id', 'district_id', 'category_id', 'level_ids', 'address', 'latitude', 'longitude', 'location_method', 'location_accuracy_m',
         'estimated_enrolment', 'operating_currency', 'plan_key', 'principal_name', 'principal_phone', 'principal_email',
         'admin_name', 'admin_email', 'admin_phone'];
 
@@ -290,6 +293,9 @@ final class OnboardingService
             // §8.5 "coordinates validated to plausible ranges"; captured as Pending, verified in Prompt 14.
             'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
+            // Prompt 14 (§8.8.2): how the coordinates were taken; the full check (format, (0, 0), boundary) runs below.
+            'location_method' => ['nullable', Rule::in(['device', 'pin', 'manual'])],
+            'location_accuracy_m' => ['nullable', 'numeric', 'min:0', 'max:100000'],
             'estimated_enrolment' => [$required, 'integer', 'min:1', 'max:100000'],
             'operating_currency' => [$required, Rule::in(['LRD', 'USD'])],
             'plan_key' => ['nullable', 'string', Rule::exists('central.plans', 'key')->where('is_active', true)],
@@ -315,6 +321,14 @@ final class OnboardingService
             if (! empty($data['district_id']) && ! empty($data['county_id'])
                 && ! District::query()->whereKey($data['district_id'])->where('county_id', $data['county_id'])->exists()) {
                 $v->errors()->add('district_id', 'The district must belong to the chosen county.');
+            }
+            // Prompt 14 (§8.8.2, MAP-01): the same coordinate check as every later capture. Warnings are not shown here;
+            // they travel with the first capture to the verifier.
+            if (! in_array($data['latitude'] ?? null, ['', null], true) && ! $v->errors()->has('latitude') && ! $v->errors()->has('longitude')) {
+                $check = app(LocationValidator::class)->check(new LocationInput((string) $data['latitude'], (string) ($data['longitude'] ?? ''), CaptureMethod::Manual), null);
+                foreach ($check->errors as $field => $message) {
+                    $v->errors()->add($field, $message);
+                }
             }
         });
 

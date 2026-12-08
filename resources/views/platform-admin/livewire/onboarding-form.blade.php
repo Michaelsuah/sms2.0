@@ -19,9 +19,9 @@
         <x-alt.card title="Location" description="The location stays “Pending” until AfroLandTech verifies it (School Network Map).">
             <div class="grid gap-4 sm:grid-cols-3">
                 <div class="sm:col-span-3"><x-alt.field.input name="address" label="Address or community" wire:model="address" required /></div>
-                <x-alt.field.input name="latitude" label="Latitude (optional)" wire:model="latitude" help="For example 6.9956" />
-                <x-alt.field.input name="longitude" label="Longitude (optional)" wire:model="longitude" help="For example -9.4721" />
             </div>
+            {{-- Prompt 14 (§8.8.2): device location, a pin, or typed coordinates; optional here. Works without the map. --}}
+            <div class="mt-4">@include('mapping::partials.picker', ['styleUrl' => $styleUrl, 'methodField' => 'location_method', 'accuracyField' => 'location_accuracy_m'])</div>
         </x-alt.card>
 
         <x-alt.card title="Planning">

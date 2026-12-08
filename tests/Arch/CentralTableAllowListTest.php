@@ -93,6 +93,12 @@ const CENTRAL_TABLES = [
     'deletion_audit' => '§9.10.7 deletion audit log and data-deletion verification (append-only)',
     'deletion_evidence_packages' => 'EV-01 / Q-134 permanent deletion evidence package, survives the school database (append-only)',
     'school_reactivation_requests' => '§9.10.3 reactivation requested by the school (Q-131, OFF-03)',
+    // Prompt 14 School Network Map (ADR 0019): §8.5 "coordinates are centrally owned onboarding data" and §8.8.2 the
+    // single school-location registry with verification and history; D-62 base-map releases.
+    'school_locations' => '§8.5, §8.8.2 location captures and corrections awaiting or after verification (MAP-01, MAP-02)',
+    'school_location_history' => '§8.8.2 location history: previous coordinates, reviewer, time and reason (append-only)',
+    'location_correction_requests' => '§8.8.2 a school\'s own location correction proposal (MAP-02)',
+    'map_releases' => 'D-62, §8.8.3 versioned and checksummed base-map releases (MAP-05)',
     'tenant_export_downloads' => '§19.1 single-use download links and every download (EXP-01)',
     'structured_exports' => '§9.10.7 data export records of the school\'s structured export (OFF-05)',
 ];

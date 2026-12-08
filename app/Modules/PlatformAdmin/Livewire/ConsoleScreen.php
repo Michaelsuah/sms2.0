@@ -7,6 +7,7 @@ namespace App\Modules\PlatformAdmin\Livewire;
 use App\Modules\Authorization\Livewire\AuthorizesComponent;
 use App\Modules\FeatureManagement\Runtime\FeatureGatedComponent;
 use App\Modules\Identity\Models\CentralUser;
+use App\Modules\Mapping\Actions\LocationRefused;
 use App\Modules\Onboarding\Actions\OnboardingAuthority;
 use App\Modules\Onboarding\Actions\OnboardingRefused;
 use App\Modules\Onboarding\Provisioning\ProvisioningRefused;
@@ -84,6 +85,13 @@ abstract class ConsoleScreen extends Component
         try {
             $change();
         } catch (OnboardingRefused|ProvisioningRefused|RegistryRefused|LifecycleRefused $refused) {
+            $this->addError($errorKey, $refused->getMessage());
+
+            return false;
+        } catch (LocationRefused $refused) {
+            foreach ($refused->errors as $field => $message) {
+                $this->addError($field, $message);
+            }
             $this->addError($errorKey, $refused->getMessage());
 
             return false;

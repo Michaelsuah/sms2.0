@@ -143,4 +143,20 @@ return [
     'platform.exports.download' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
     'school.offboarding' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'school:school_administrator' => 200, 'school:principal' => 200, 'school:bursar' => 200, 'student' => 302, 'parent' => 302],
     'school.offboarding.export' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302],
+    // Prompt 14: School Network Map. No platform template holds map.view, location.verify or onboarding.manage (granted
+    // individually, §16.1). The governance map opens for the templates holding governance map.view; the school's
+    // location page for the templates holding location.propose_correction. The API answers 401 (JSON) instead of a
+    // redirect. The two POST APIs are idempotent: the matrix sends no Idempotency-Key, so a session of the right domain
+    // gets 400 before the action runs; the action's own permission check (403) is covered in tests/Feature/Mapping.
+    'platform.map.index' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.map.verifications' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.map.location.photo' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.map.releases' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.console.school.location' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'api.platform.schools.geo' => ['guest' => 401, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'api.platform.schools.locations' => ['guest' => 401, 'platform' => 400, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'governance.map' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'governance:ministry_administrator' => 200, 'governance:county_education_officer' => 200, 'governance:district_education_officer' => 200, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'api.governance.schools.geo' => ['guest' => 401, 'platform' => 403, 'governance' => 403, 'governance:ministry_administrator' => 200, 'governance:county_education_officer' => 200, 'governance:district_education_officer' => 200, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'school.location' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'school:school_administrator' => 200, 'school:principal' => 200, 'student' => 302, 'parent' => 302],
+    'api.school.location-corrections' => ['guest' => 401, 'platform' => 403, 'governance' => 403, 'school' => 400, 'student' => 401, 'parent' => 401],
 ];

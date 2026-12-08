@@ -85,7 +85,9 @@ stage_download() {   # download_id   (top level of its own process)
     [[ "$db_snap" =~ ^[0-9a-f]{64}$ && "$db_sum" =~ ^[0-9a-f]{64}$ ]] && valid_db "$db_name" || fail "the export has no usable snapshot"
 
     dir="$STAGING/download-$id"; payload="$dir/payload"
-    EXIT_HOOKS+=(drop_staging_dir); STAGING_TO_DROP="$dir"
+    EXIT_HOOKS+=(drop_staging_dir)
+    # shellcheck disable=SC2034 # read by drop_staging_dir (lib/dump.sh), sourced with this file by alt-backup
+    STAGING_TO_DROP="$dir"
     umask 077; mkdir -p "$payload"
 
     # The database dump, checked against the checksum recorded when it was taken (end-to-end integrity).

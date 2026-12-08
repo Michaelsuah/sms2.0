@@ -74,6 +74,11 @@ services:
   offsite:
     volumes: !reset []
     tmpfs: ["/data"]
+  # Prompt 14: the tile server with the generated test fixture release (make e2e writes it; never real map data), so the
+  # browser tests see the real attribution and a working tile path. Stopping it is the tile-failure test.
+  tiles:
+    profiles: [browser]
+    volumes: !override ["./storage/maps/e2e-fixture:/data:ro"]
   playwright:
     # Must match @playwright/test in package.json exactly (tests/Unit/Engineering/QualityGateConfigurationTest.php).
     image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
@@ -98,6 +103,7 @@ services:
       web: { condition: service_healthy }
       queue: { condition: service_healthy }
       mailpit: { condition: service_healthy }
+      tiles: { condition: service_healthy }
     command: ["npx", "playwright", "test"]
 volumes:
   mysql-data: !reset null
