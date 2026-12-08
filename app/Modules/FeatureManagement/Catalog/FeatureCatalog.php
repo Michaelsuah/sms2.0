@@ -30,7 +30,7 @@ use InvalidArgumentException;
  */
 final class FeatureCatalog
 {
-    public const VERSION = 5;
+    public const VERSION = 6;
 
     private const P = 'platform';
 
@@ -75,12 +75,15 @@ final class FeatureCatalog
         // ── §29.A.3 School Management: base school record set (B, D-49, §29.B) ─────────────────────────────────
         // Prompt 09 built the role dashboard shells and moved this entry to pilot (catalog version 2).
         'dashboard' => ['Dashboard', 'module', null, 'base', self::S, 'Role-specific landing view', '§29.A.3, §10.1', [], ['release' => 'pilot']],
-        'school_configuration' => ['School Configuration', 'module', null, 'base', self::S, 'Base administration: terminology, branding, preferences', '§29.A.3, §22', []],
-        'users_roles' => ['Users & Roles', 'module', null, 'base', self::S, 'School user accounts, roles and permission grants', '§29.A.3, §10.1, §16.2', []],
+        // Prompt 15 built the school configuration base set and the staff accounts and roles screens and moved these two
+        // entries to pilot (catalog version 6).
+        'school_configuration' => ['School Configuration', 'module', null, 'base', self::S, 'Base administration: terminology, branding, preferences', '§29.A.3, §22', [], ['release' => 'pilot']],
+        'users_roles' => ['Users & Roles', 'module', null, 'base', self::S, 'School user accounts, roles and permission grants', '§29.A.3, §10.1, §16.2', [], ['release' => 'pilot']],
         'students' => ['Student Management', 'module', null, 'base', self::S, 'Core records, identity references', '§29.A.3, §10.2', ['platform.learner_identity']],
         'students.enrollment' => ['Enrollment Management', 'submodule', 'students', 'base', self::S, 'Assigning students to a class/section for an academic year (base per D8-2, Q-106)', '§10.2, §21', ['classes', 'academic_year']],
         'guardians' => ['Parents/Guardians', 'module', null, 'base', self::S, 'Guardian records and linkage to students', '§29.A.3, §10.2', ['students']],
-        'academic_year' => ['Academic Year & Session', 'module', null, 'base', self::S, 'Configurable Year/Semester/Period hierarchy', '§29.A.3, §9.11, §10.3', []],
+        // Prompt 15 built academic years, structures, levels and curriculum and moved this entry to pilot (catalog version 6).
+        'academic_year' => ['Academic Year & Session', 'module', null, 'base', self::S, 'Configurable Year/Semester/Period hierarchy', '§29.A.3, §9.11, §10.3', [], ['release' => 'pilot']],
         'classes' => ['Classes', 'module', null, 'base', self::S, 'Class/grade levels and sections', '§29.A.3, §10.3', ['academic_year']],
         'subjects' => ['Subjects', 'module', null, 'base', self::S, 'Subject catalog for the school', '§29.A.3, §10.3', []],
         'class_subjects' => ['Class-Subject', 'module', null, 'base', self::S, 'Assigns subjects and teachers to classes', '§29.A.3, §10.3', ['classes', 'subjects']],

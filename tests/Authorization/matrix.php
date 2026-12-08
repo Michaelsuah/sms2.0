@@ -158,5 +158,17 @@ return [
     'governance.map' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'governance:ministry_administrator' => 200, 'governance:county_education_officer' => 200, 'governance:district_education_officer' => 200, 'school' => 403, 'student' => 403, 'parent' => 403],
     'api.governance.schools.geo' => ['guest' => 401, 'platform' => 403, 'governance' => 403, 'governance:ministry_administrator' => 200, 'governance:county_education_officer' => 200, 'governance:district_education_officer' => 200, 'school' => 403, 'student' => 403, 'parent' => 403],
     'school.location' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'school:school_administrator' => 200, 'school:principal' => 200, 'student' => 302, 'parent' => 302],
+    // Prompt 15: academic set-up (academic.structure_manage: School Administrator template) and structure corrections
+    // (structure_manage OR structure_correction_approve: School Administrator and Principal). The structure page gets a
+    // well-formed id that matches no record: 404 once authorized. School configuration: config.manage, users.manage and
+    // roles.manage are School Administrator only; audit.view is School Administrator and Principal.
+    'school.academic.levels' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'school:school_administrator' => 200, 'student' => 302, 'parent' => 302],
+    'school.academic.years' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'school:school_administrator' => 200, 'student' => 302, 'parent' => 302],
+    'school.academic.structure' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'school:school_administrator' => 404, 'student' => 302, 'parent' => 302],
+    'school.academic.corrections' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'school:school_administrator' => 200, 'school:principal' => 200, 'student' => 302, 'parent' => 302],
+    'school.settings' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'school:school_administrator' => 200, 'student' => 302, 'parent' => 302],
+    'school.users' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'school:school_administrator' => 200, 'student' => 302, 'parent' => 302],
+    'school.roles' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'school:school_administrator' => 200, 'student' => 302, 'parent' => 302],
+    'school.audit' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'school:school_administrator' => 200, 'school:principal' => 200, 'student' => 302, 'parent' => 302],
     'api.school.location-corrections' => ['guest' => 401, 'platform' => 403, 'governance' => 403, 'school' => 400, 'student' => 401, 'parent' => 401],
 ];

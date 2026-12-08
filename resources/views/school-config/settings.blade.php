@@ -24,7 +24,7 @@
             @if ($logoUrl)<img src="{{ $logoUrl }}" alt="Current school logo" class="mb-3 max-h-24 w-auto" data-logo>@else<p class="mb-3 text-sm text-ink-muted">No logo yet.</p>@endif
             @if ($writable)
                 <form wire:submit="saveLogo" class="flex flex-col gap-3" novalidate>
-                    <x-alt.field.file name="logo" label="Choose a picture" wire:model="logo" accept="image/png,image/jpeg,image/webp" help="PNG, JPEG or WebP, at most 512 KB." />
+                    <x-alt.field.file name="logo" label="Choose a picture" wire:model="logo" :accept="['png', 'jpg', 'webp']" :max-kb="512" help="At most 2000 × 2000 pixels." />
                     <div><x-alt.button type="submit" icon="upload">Save logo</x-alt.button></div>
                 </form>
             @endif
