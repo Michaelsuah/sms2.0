@@ -53,7 +53,7 @@ check "rendered Alertmanager configuration is valid" docker run --rm -v "$R/etc/
 # ---- 4./5. authorization gate (as root, in a throw-away container and git repository) --------------------------
 # The fixture repository has a bare "origin": a record must be committed AND pushed (on a remote-tracking branch).
 G="$WORK/gate"; O="$WORK/origin.git"; mkdir -p "$G/infra" "$G/docs/decisions/deployments"
-cp -r infra/kvm4 infra/backup infra/monitoring "$G/infra/"
+cp -R infra/kvm4 infra/backup infra/monitoring "$G/infra/"
 sed -e 's/MEASURE-ME/8G/' infra/kvm4/provision.env.example > "$G/real.env"
 sed -e 's/MEASURE-ME/8G/; s/^TARGET_HOSTNAME=.*/TARGET_HOSTNAME=sms20-gate-test/' infra/kvm4/provision.env.example > "$G/gate.env"
 sed -e 's/MEASURE-ME/8G/; s/^TARGET_HOSTNAME=.*/TARGET_HOSTNAME=sms20-gate/' infra/kvm4/provision.env.example > "$G/prefix.env"
