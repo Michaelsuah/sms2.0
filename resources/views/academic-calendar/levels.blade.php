@@ -97,7 +97,7 @@
         <x-alt.card title="Add a level" class="mt-6" description="Choose from the AfroLandTech list, then name it as your school does. Levels with different grading can be mixed in one school.">
             <form wire:submit="addLevel" class="grid gap-3 sm:grid-cols-3" novalidate>
                 <x-alt.field.select name="catalog_key" label="Level" wire:model.live="catalog_key" :options="$catalog" required />
-                <x-alt.field.input name="name" label="Your name for it" wire:model="name" required />
+                <x-alt.field.input name="name" label="Your name for it" wire:model="name" :help="$catalog_key !== '' && isset($catalog[$catalog_key]) ? 'Leave empty to use “'.$catalog[$catalog_key].'”.' : 'Leave empty to use the name from the list.'" />
                 <x-alt.field.select name="grading_model" label="Grading" wire:model="grading_model" :options="$gradingModels" required help="Descriptive is usual for early childhood and kindergarten." />
                 <div class="sm:col-span-3"><x-alt.button type="submit" icon="plus">Add level</x-alt.button></div>
             </form>

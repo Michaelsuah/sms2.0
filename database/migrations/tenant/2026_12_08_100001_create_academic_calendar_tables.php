@@ -55,8 +55,8 @@ return new class extends Migration
             $table->foreignUlid('academic_year_id')->constrained('academic_years')->restrictOnDelete();
             $table->string('name', 80)->comment('For example "Main structure" or "TVET programmes"');
             $table->unsignedInteger('version')->default(1)->comment('Incremented by each applied correction (§9.11.5)');
-            $table->foreignUlid('copied_from_structure_id')->nullable()->constrained('academic_structures')->nullOnDelete()
-                ->comment('Copy source only: the copy is independent (§9.11.3)');
+            $table->foreignUlid('copied_from_structure_id')->nullable()->comment('Copy source only: the copy is independent (§9.11.3)')
+                ->constrained('academic_structures')->nullOnDelete();
             $table->dateTime('locked_at')->nullable()->comment('Set once, by the first referencing record (§9.11.4)');
             $table->string('lock_trigger_type', 64)->nullable()->comment('Record type that locked it, e.g. attendance_record');
             $table->string('lock_trigger_ref', 64)->nullable();
@@ -104,8 +104,8 @@ return new class extends Migration
         Schema::create('final_examinations', function (Blueprint $table) {
             $table->ulid('id')->primary();
             $table->foreignUlid('academic_structure_id')->constrained('academic_structures')->cascadeOnDelete();
-            $table->foreignUlid('structure_node_id')->unique()->constrained('structure_nodes')->restrictOnDelete()
-                ->comment('The node it belongs to, e.g. Semester 1 (§9.11.2); one per node');
+            $table->foreignUlid('structure_node_id')->unique()->comment('The node it belongs to, e.g. Semester 1 (§9.11.2); one per node')
+                ->constrained('structure_nodes')->restrictOnDelete();
             $table->string('label', 80);
             $table->date('starts_on')->nullable();
             $table->date('ends_on')->nullable();

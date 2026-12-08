@@ -57,16 +57,19 @@ final class LevelsPage extends Component
 
     public function updatedCatalogKey(): void
     {
+        // Only an untouched grading choice is preset, and the name is never written from here: on a slow connection
+        // this response can arrive after the person has typed or chosen, and must not overwrite what they entered.
+        // An empty name takes the platform name when the level is added.
         $entry = AcademicLevelCatalog::all()[$this->catalog_key] ?? null;
-        if ($entry !== null) {
-            $this->name = $this->name === '' ? $entry['name'] : $this->name;
+        if ($entry !== null && $this->grading_model === '') {
             $this->grading_model = $entry['suggested_grading_model'];
         }
     }
 
     public function addLevel(AcademicLevels $levels): void
     {
-        if ($this->attempt(fn () => $levels->add($this->user(), $this->catalog_key, $this->name, $this->grading_model), 'The level is added.')) {
+        if ($this->attempt(fn () => $levels->add($this->user(), $this->catalog_key,
+            trim($this->name) !== '' ? $this->name : (AcademicLevelCatalog::all()[$this->catalog_key]['name'] ?? ''), $this->grading_model), 'The level is added.')) {
             $this->reset(['catalog_key', 'name', 'grading_model']);
         }
     }
