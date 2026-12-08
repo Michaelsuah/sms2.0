@@ -150,6 +150,7 @@ return [
     // gets 400 before the action runs; the action's own permission check (403) is covered in tests/Feature/Mapping.
     'platform.map.index' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
     'platform.map.verifications' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.map.location.photo' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
     'platform.map.releases' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
     'platform.console.school.location' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
     'api.platform.schools.geo' => ['guest' => 401, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],

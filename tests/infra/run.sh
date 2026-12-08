@@ -26,7 +26,7 @@ PROM=prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a16
 AM=prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
 
 # ---- 1. ShellCheck ---------------------------------------------------------------------------------------------
-mapfile -t scripts < <(ls infra/kvm4/provision.sh infra/kvm4/lib/*.sh infra/kvm4/steps/*.sh infra/backup/bin/alt-backup infra/backup/lib/*.sh tests/backup/*.sh tests/monitoring/*.sh tests/infra/run.sh)
+mapfile -t scripts < <(ls infra/kvm4/provision.sh infra/kvm4/lib/*.sh infra/kvm4/steps/*.sh infra/backup/bin/alt-backup infra/backup/lib/*.sh tests/backup/*.sh tests/monitoring/*.sh tests/infra/run.sh tests/infra/tiles.sh)
 check "ShellCheck: ${#scripts[@]} scripts" docker run --rm -v "$ROOT:/src:ro" -w /src "$SHELLCHECK" -S warning -x -P infra/backup/lib:infra/kvm4/lib "${scripts[@]}"
 
 # ---- 2. plan mode rendering ------------------------------------------------------------------------------------

@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"name":"Fictional test boundary, not a real country (tests only)"},"geometry":{"type":"Polygon","coordinates":[[[-10,6],[-9,6],[-9,7],[-10,7],[-10,6]],[[-9.6,6.4],[-9.4,6.4],[-9.4,6.6],[-9.6,6.6],[-9.6,6.4]]]}}]}

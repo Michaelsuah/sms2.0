@@ -117,6 +117,8 @@ final class MatrixRunner
             'scope' => 'central', 'file' => (string) Str::ulid(), 'component' => 'x', 'filename' => 'x.png',
             // Prompt 12: well-formed values that match no record.
             'reference' => 'ONB-ZZZZZZZZ', 'kind' => 'school', 'code' => '99999999', 'session' => strtolower((string) Str::ulid()),
+            // Prompt 14: a well-formed capture id that matches no record.
+            'location' => (string) Str::ulid(),
         ];
         $uri = '/'.ltrim(preg_replace_callback('/\{(\w+)\??\}/', fn ($m) => $samples[$m[1]] ?? 'x', $route->uri()), '/');
 
