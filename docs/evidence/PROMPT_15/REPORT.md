@@ -1,7 +1,7 @@
 # Prompt 15 — School configuration, academic years, versioned/lockable structure, levels and curriculum — Final Report
 
 Status: Passed with recorded deferrals (8 December 2026)
-Branch/PR/commit: `prompt/15-academic-structure` from `main` 4c89d8a. Code 17f8960, tests 0f4e714 and bbd4d85, docs f224eaf, review fixes 04811d5, evidence (this commit). PR: see the register row.
+Branch/PR/commit: `prompt/15-academic-structure` from `main` 4c89d8a. Code 17f8960, tests 0f4e714 and bbd4d85, docs f224eaf, review fixes 04811d5, evidence 6505edf. PR #20 (https://github.com/Michaelsuah/sms2.0/pull/20).
 
 Current state found at start (`CURRENT_STATE.md`):
 - **Reused:**
