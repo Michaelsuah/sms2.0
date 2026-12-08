@@ -1,7 +1,7 @@
 # Prompt 14 — School location verification and self-hosted School Network Map — Final Report
 
 Status: Passed with recorded deferrals (8 December 2026)
-Branch/PR/commit: `prompt/14-school-network-map`, rebased onto `main` after PRs #16 and #17; commits listed in the PR
+Branch/PR/commit: `prompt/14-school-network-map`, rebased onto `main` after PRs #16 and #17 (start 24b89a3, code 67c18bb + 5348651, tests 1d55b27, docs ecc705c, evidence b07f44c); PR #18 (https://github.com/Michaelsuah/sms2.0/pull/18)
 
 Current state found at start (`CURRENT_STATE.md`): Prompts 10 and 12 had passed.
 - **Reused, not rewritten:**
