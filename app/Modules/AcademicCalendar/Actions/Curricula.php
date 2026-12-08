@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\AcademicCalendar\Actions;
 
 use App\Modules\AcademicCalendar\Models\AcademicLevel;
+use App\Modules\AcademicCalendar\Models\AcademicStructure;
 use App\Modules\AcademicCalendar\Models\AcademicYear;
 use App\Modules\AcademicCalendar\Models\AcademicYearStatus;
 use App\Modules\AcademicCalendar\Models\CurriculumSubject;
@@ -29,6 +30,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class Curricula
 {
+    public const MAX_SUBJECTS = 100;
+
     public function __construct(private readonly AcademicAuthority $authority, private readonly AuditLogger $audit) {}
 
     /** @param array<int, array{subject_ref?: mixed, name?: mixed, status?: mixed}> $subjects */
@@ -40,9 +43,9 @@ final class Curricula
         if (CurriculumVersion::query()->where('academic_level_id', $level->id)->where('effective_academic_year_id', $effective->id)->exists()) {
             throw new AcademicRefused('"'.$level->name.'" already has a curriculum starting in '.$effective->label.'. Change that one instead.');
         }
-        $this->requireOpen($level, $this->yearsAffectedByNew($level, $effective));
 
         return DB::connection('tenant')->transaction(function () use ($actor, $level, $effective, $name, $notes, $subjects) {
+            $this->requireOpen($level, $this->yearsAffectedByNew($level, $effective));
             $version = CurriculumVersion::query()->create(['academic_level_id' => $level->id, 'effective_academic_year_id' => $effective->id,
                 'name' => $name, 'notes' => $this->notes($notes), 'created_by' => $actor->identityId()]);
             $this->writeSubjects($version, $subjects);
@@ -59,10 +62,10 @@ final class Curricula
         $name = $this->name($name);
         $subjects = $this->subjects($subjects);
         $level = $version->level()->firstOrFail();
-        $this->requireOpen($level, $this->yearsUsing($version));
-        $before = $this->snapshot($version);
 
-        DB::connection('tenant')->transaction(function () use ($version, $name, $notes, $subjects, $before) {
+        DB::connection('tenant')->transaction(function () use ($version, $level, $name, $notes, $subjects) {
+            $this->requireOpen($level, $this->yearsUsing($version));
+            $before = $this->snapshot($version);
             $version->forceFill(['name' => $name, 'notes' => $this->notes($notes)])->save();
             $version->subjects()->delete();
             $this->writeSubjects($version, $subjects);
@@ -74,10 +77,10 @@ final class Curricula
     {
         $this->authority->require($actor, AcademicAuthority::MANAGE);
         $level = $version->level()->firstOrFail();
-        // Removing a version hands its years back to the previous version: those years change too.
-        $this->requireOpen($level, $this->yearsUsing($version));
-        $before = $this->snapshot($version);
-        DB::connection('tenant')->transaction(function () use ($version, $before) {
+        DB::connection('tenant')->transaction(function () use ($version, $level) {
+            // Removing a version hands its years back to the previous version: those years change too.
+            $this->requireOpen($level, $this->yearsUsing($version));
+            $before = $this->snapshot($version);
             $version->subjects()->delete();
             $this->audit->record('academic.curriculum_deleted', $version, before: $before, domain: AuditDomain::School);
             $version->delete();
@@ -135,6 +138,11 @@ final class Curricula
     /** @param Collection<int, AcademicYear> $years */
     private function requireOpen(AcademicLevel $level, Collection $years): void
     {
+        // Runs inside the write transaction. The structures of these years for this level are locked first: the first
+        // referencing record locks the same row, so "no records yet" cannot change before this commits (review C15-10).
+        AcademicStructure::query()->whereIn('id', DB::connection('tenant')->table('academic_structure_levels')
+            ->whereIn('academic_year_id', $years->pluck('id'))->where('academic_level_id', $level->id)->select('academic_structure_id'))
+            ->orderBy('id')->lockForUpdate()->get();
         $closed = $years->reject(fn (AcademicYear $y) => $this->isOpen($level, $y));
         if ($closed->isNotEmpty()) {
             throw new AcademicRefused('This would change the curriculum of '.$closed->pluck('label')->implode(', ').', which already has records or is closed. A curriculum change applies only to future years: start the new version in a year that is still being prepared.');
@@ -147,6 +155,10 @@ final class Curricula
      */
     private function subjects(array $subjects): array
     {
+        // A protection limit, not a product rule (IMPL-REC, review S15-6): no curriculum version comes near it.
+        if (count($subjects) > self::MAX_SUBJECTS) {
+            throw new AcademicRefused('A curriculum version can list at most '.self::MAX_SUBJECTS.' subjects.');
+        }
         $clean = [];
         $errors = [];
         foreach (array_values($subjects) as $i => $s) {

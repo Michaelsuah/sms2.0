@@ -25,8 +25,9 @@ function p15Sources(array $dirs): array
 /** Lines that reach into the module from outside without going through Api\. */
 function p15InternalUse(string $source): array
 {
-    preg_match_all('/App\\\\Modules\\\\AcademicCalendar\\\\(?!Api\\\\)[A-Za-z\\\\]+/', $source, $m);
+    preg_match_all('/App\\\\Modules\\\\AcademicCalendar\\\\(?!Api\\\\)[A-Za-z\\\\{]+/', $source, $m);
 
+    // A grouped import (use App\Modules\AcademicCalendar\{...}) is refused as a whole: write one import per Api class.
     return $m[0];
 }
 
@@ -48,9 +49,13 @@ function p15FixedIds(string $source): array
 
 test('code outside the module uses only App\\Modules\\AcademicCalendar\\Api and never its tables', function () {
     $offenders = [];
-    foreach (p15Sources(['app', 'routes']) as $path => $source) {
-        // The module itself and its own route file (which registers the module's pages) are the only exemptions.
-        if (str_starts_with($path, 'app/Modules/AcademicCalendar/') || $path === 'routes/academic.php') {
+    foreach (p15Sources(['app', 'routes', 'config', 'database']) as $path => $source) {
+        // Exempt: the module itself; its own route file (registers its pages); its own tenant migration; and the two
+        // configuration registries that wire it in (config/alt.php: provider and provisioning hook; data
+        // classification: one entry per table). Table names built at run time cannot be found by a static scan.
+        $exempt = ['routes/academic.php', 'config/alt.php', 'config/data_classification.php',
+            'database/migrations/tenant/2026_12_08_100001_create_academic_calendar_tables.php'];
+        if (str_starts_with($path, 'app/Modules/AcademicCalendar/') || in_array($path, $exempt, true)) {
             continue;
         }
         foreach ([...p15InternalUse($source), ...p15TableUse($source)] as $hit) {
@@ -75,6 +80,7 @@ test('no code assumes a fixed period identifier', function () {
 test('negative controls: each rule catches a violation', function () {
     expect(p15InternalUse('use App\Modules\AcademicCalendar\Models\StructureNode;'))->toBe(['App\Modules\AcademicCalendar\Models\StructureNode'])
         ->and(p15InternalUse('use App\Modules\AcademicCalendar\Api\AcademicCalendar;'))->toBe([])
+        ->and(p15InternalUse('use App\Modules\AcademicCalendar\{Api\NodeRef, Models\StructureNode};'))->toBe(['App\Modules\AcademicCalendar\{Api\NodeRef'])
         ->and(p15TableUse("DB::table('structure_nodes')"))->toBe(['structure_nodes'])
         ->and(p15FixedIds("\$grades->where('period', 'semester_1')"))->toBe(["'semester_1'"])
         ->and(p15FixedIds('const PERIOD_1 = 1;'))->toBe(['PERIOD_1'])

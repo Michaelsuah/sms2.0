@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\AcademicCalendar\Api;
 
 use App\Support\Database\TenantModel;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use InvalidArgumentException;
 use LogicException;
 
@@ -26,7 +28,13 @@ final class StructureReferences
         if (preg_match('/^[a-z][a-z0-9_]{2,63}$/', $recordType) !== 1 || ! is_subclass_of($model, TenantModel::class) || ($nodeColumn === null && $examColumn === null)) {
             throw new InvalidArgumentException('A structure reference source needs a record type, a school model and at least one column.');
         }
-        $this->sources[$recordType] = ['model' => $model, 'node' => $nodeColumn, 'exam' => $examColumn];
+        $source = ['model' => $model, 'node' => $nodeColumn, 'exam' => $examColumn];
+        // Registering again is allowed only with the same declaration; a second model under one type is refused
+        // (review S15-7), so a module can never hide another module's references.
+        if (isset($this->sources[$recordType]) && $this->sources[$recordType] !== $source) {
+            throw new LogicException("Record type [{$recordType}] is already registered for another model or columns.");
+        }
+        $this->sources[$recordType] = $source;
     }
 
     public function requireRegistered(string $recordType): void
@@ -46,6 +54,10 @@ final class StructureReferences
         $used = [];
         foreach ($this->sources as $type => $s) {
             $q = $s['model']::query();
+            // A soft-deleted record still references the part (it may be restored): count it (review S15-7).
+            if (in_array(SoftDeletes::class, class_uses_recursive($s['model']), true)) {
+                $q->withoutGlobalScope(SoftDeletingScope::class);
+            }
             $any = false;
             if ($s['node'] !== null && $nodeIds !== []) {
                 $q->orWhereIn($s['node'], $nodeIds);

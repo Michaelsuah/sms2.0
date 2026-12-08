@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  * semester and yearly results, report cards, promotion, attendance, academic reports and analytics read the school's
  * structure ONLY through this class (and StructureLock / ReferencesAcademicStructure to record against it). They get
  * read-only references, never models, and never assume a fixed "semester 1" or "period 1": they ask for the periods
- * of a year and level, the examination of a node, and so on (tests/Arch/AcademicCalendarContractTest.php).
+ * of a year and level, the examination of a node, and so on (enforced by tests/Acceptance/Prompt15/Ac4AcademicCalendarApiOnlyTest.php).
  *
  * Everything reads the RESOLVED school's database only. Finance may use periods() only where a school's billing
  * configuration needs per-period items (§9.11.6).

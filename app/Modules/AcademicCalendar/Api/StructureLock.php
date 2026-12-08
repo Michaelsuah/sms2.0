@@ -59,8 +59,16 @@ final class StructureLock
             throw StructureNotUsable::notFound();
         }
 
-        DB::connection('tenant')->transaction(function () use ($structureId, $recordType, $recordId) {
+        DB::connection('tenant')->transaction(function () use ($structureId, $nodeId, $examId, $recordType, $recordId) {
             $structure = AcademicStructure::query()->whereKey($structureId)->lockForUpdate()->firstOrFail();
+            // Re-check under the structure lock (review C15-3): the builder rewrites parts under the same lock, so a
+            // part that still exists here cannot disappear before this record commits. Node and examination must both
+            // belong to this structure.
+            $nodeOk = $nodeId === null || StructureNode::query()->whereKey($nodeId)->where('academic_structure_id', $structure->id)->exists();
+            $examOk = $examId === null || FinalExamination::query()->whereKey($examId)->where('academic_structure_id', $structure->id)->exists();
+            if (! $nodeOk || ! $examOk) {
+                throw StructureNotUsable::notFound();
+            }
             if ($structure->year()->firstOrFail()->status !== AcademicYearStatus::Active) {
                 throw StructureNotUsable::yearNotActive();
             }

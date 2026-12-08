@@ -219,6 +219,12 @@ final readonly class StructureDefinition
                 if ($examLabel === '' || mb_strlen($examLabel) > 80) {
                     $problems[] = 'Give the final examination of "'.$name.'" a name of 1 to 80 characters.';
                 }
+                // §9.11.2: a final examination closes a grouping (Semester 1, for example), never a period. So it is
+                // refused on the deepest depth, which also means a one-depth structure has none (ADR 0020 §3,
+                // IMPL-REC; Q-145). Enforced here, not only by hiding the button (architecture review C-2).
+                if ($depth >= $maxDepth) {
+                    $problems[] = '"'.$name.'" is a period: a final examination belongs to a '.($levels[0] ?? 'part').' above the periods, not to a period.';
+                }
                 $exam = ['id' => self::id($node['final_exam']['id'] ?? null), 'label' => $examLabel,
                     'starts_on' => self::date($node['final_exam']['starts_on'] ?? null, 'the final examination of "'.$name.'"', $problems),
                     'ends_on' => self::date($node['final_exam']['ends_on'] ?? null, 'the final examination of "'.$name.'"', $problems)];

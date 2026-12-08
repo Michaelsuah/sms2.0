@@ -8,6 +8,7 @@ use App\Modules\Authorization\Models\ApprovalRequest;
 use App\Support\Database\TenantModel;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
 
 /**
  * A correction of a locked structure (§9.11.5, ACS-05, D-60 row 10): the previous and new configuration, who asked,
@@ -39,6 +40,22 @@ final class StructureCorrectionRequest extends TenantModel
     protected $table = 'structure_correction_requests';
 
     protected $guarded = ['id'];
+
+    /** What was requested is fixed for ever (§9.11.5 audit; review C15-12): only the decision columns change. */
+    public const FIXED = ['reference', 'academic_structure_id', 'approval_request_id', 'base_version', 'before_config', 'after_config',
+        'reason', 'requested_by', 'requested_by_name', 'requested_at'];
+
+    protected static function booted(): void
+    {
+        self::updating(function (self $row) {
+            foreach (self::FIXED as $column) {
+                if ($row->isDirty($column)) {
+                    throw new LogicException("A correction request's {$column} never changes once requested.");
+                }
+            }
+        });
+        self::deleting(fn () => throw new LogicException('A correction request is never deleted.'));
+    }
 
     protected function casts(): array
     {

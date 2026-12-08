@@ -138,8 +138,15 @@ final class RoleManager
 
         $user->roles()->attach($role->getKey(), ['granted_by' => $actor->identityId()]);
         $this->permissions->flush();
+        // A role that can approve D-60 operations or holds a segregated permission is a security event (Prompt 15
+        // security review S15-2): one administrator could otherwise create a second account and make it their checker
+        // unnoticed. Whether such an approver should be refused outright is Q-144.
+        $sensitive = $role->permissions()->pluck('key')->filter(fn (string $key) => self::isSelfGrantRestricted($domain, $key))->values()->all();
+        if ($sensitive !== []) {
+            app(SecurityAlerts::class)->raise('authorization.privileged_role_assigned', ['domain' => $domain->value, 'role' => $role->key, 'permissions' => implode(',', $sensitive)]);
+        }
         $this->record('authorization.role_assigned', $user->auditSubject(), $domain, $actor, $reason,
-            after: ['role' => $role->key, 'requires_mfa' => (bool) $role->requires_mfa]);
+            after: ['role' => $role->key, 'requires_mfa' => (bool) $role->requires_mfa, ...($sensitive !== [] ? ['sensitive_permissions' => $sensitive] : [])]);
     }
 
     public function removeRole(Identity $actor, Identity $user, Role|CentralRole $role, string $reason): void

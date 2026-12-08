@@ -14,6 +14,7 @@ use App\Modules\SchoolConfig\Settings\SchoolSettings;
 use App\Support\Audit\AuditDomain;
 use App\Support\Audit\AuditLogger;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -68,9 +69,12 @@ final class AcademicYears
         $this->authority->require($actor, AcademicAuthority::MANAGE);
 
         DB::connection('tenant')->transaction(function () use ($year, $actor) {
-            // Serialise activations: two people starting two years at once must not both succeed.
-            $active = AcademicYear::query()->where('status', AcademicYearStatus::Active)->lockForUpdate()->get();
-            $locked = AcademicYear::query()->whereKey($year->id)->lockForUpdate()->firstOrFail();
+            // Serialise activations: two people starting two years at once must not both succeed. Every year row is
+            // locked in primary-key order; the year being started always exists, so a second activation WAITS for the
+            // first instead of both taking gap locks on "no active year" and deadlocking (review C15-4).
+            $all = AcademicYear::query()->orderBy('id')->lockForUpdate()->get();
+            $active = $all->filter(fn (AcademicYear $y) => $y->status === AcademicYearStatus::Active)->values();
+            $locked = $all->firstWhere('id', $year->id) ?? throw (new ModelNotFoundException)->setModel(AcademicYear::class, [$year->id]);
             if ($locked->status !== AcademicYearStatus::Draft) {
                 throw new AcademicRefused('Only a year that is being prepared can be started.');
             }

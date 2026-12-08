@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\SchoolConfig\Settings;
 
 use App\Modules\Identity\Contracts\Identity;
+use App\Modules\Mapping\Actions\LocationRefused;
+use App\Modules\Mapping\Actions\PhotoSanitizer;
 use App\Modules\SchoolConfig\SchoolConfigAuthority;
 use App\Support\Audit\AuditDomain;
 use App\Support\Audit\AuditLogger;
@@ -39,6 +41,7 @@ final class SchoolConfiguration
         private readonly SchoolSettings $settings,
         private readonly AuditLogger $audit,
         private readonly FileStore $files,
+        private readonly PhotoSanitizer $sanitizer,
     ) {}
 
     /** @return array{display_name: string, primary_colour: string, accent_colour: string, logo_file_id: string|null} */
@@ -104,6 +107,13 @@ final class SchoolConfiguration
         $info = strlen($contents) <= 512 * 1024 ? @getimagesizefromstring($contents) : false;
         $allowed = ['png' => IMAGETYPE_PNG, 'jpg' => IMAGETYPE_JPEG, 'webp' => IMAGETYPE_WEBP];
         if ($info === false || ! isset($allowed[$extension]) || $info[2] !== $allowed[$extension] || $info[0] > 2000 || $info[1] > 2000 || $info[0] < 16 || $info[1] < 16) {
+            return ['logo' => 'Use a PNG, JPEG or WebP picture of at most 512 KB and 2000 × 2000 pixels.'];
+        }
+        // Photo metadata (EXIF/XMP, possibly a GPS position) and anything appended after the picture are removed
+        // before storage (security review S15-4): JPEG and PNG are re-encoded, WebP loses its metadata chunks.
+        try {
+            $contents = $this->sanitizer->clean($contents, $extension);
+        } catch (LocationRefused) {
             return ['logo' => 'Use a PNG, JPEG or WebP picture of at most 512 KB and 2000 × 2000 pixels.'];
         }
         $file = $this->files->put($contents, new StoredFile('school-config', $extension, SchoolConfigAuthority::CONFIG[0], 'school_branding', 'school_branding', 'logo'), by: $actor);

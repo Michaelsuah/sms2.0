@@ -18,6 +18,7 @@ use App\Modules\Identity\Contracts\Identity;
 use App\Support\Audit\AuditDomain;
 use App\Support\Audit\AuditLogger;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -63,21 +64,23 @@ final class StructureCorrections
             throw new AcademicRefused('This structure is not locked: change it directly in the builder.');
         }
         $this->syncAll($structure);
-        if (StructureCorrectionRequest::query()->where('academic_structure_id', $structure->id)->where('status', CorrectionStatus::Pending)->exists()) {
-            throw new AcademicRefused('A correction of this structure is already waiting for approval. Wait for the decision or withdraw it first.');
-        }
-        $structure->refresh();
-        $after->checkDates($structure->year()->firstOrFail());
-        $before = StructureDefinition::fromStructure($structure);
-        if ($before->toArray() === $after->toArray()) {
-            throw new AcademicRefused('The correction changes nothing.');
-        }
-        $this->writer->plan($structure, $after);
 
-        $payload = $this->payload($structure->version, $after);
-        $approval = $this->approvals->open($actor, ApprovalOperation::LockedStructureChange, self::SUBJECT, $structure->id, $payload, $reason);
+        // One transaction, serialised on the structure row: the "already waiting" check, the approval and the
+        // correction row are written together or not at all (review C15-5 / S15-5).
+        return DB::connection('tenant')->transaction(function () use ($actor, $structure, $after, $reason) {
+            $structure = AcademicStructure::query()->whereKey($structure->id)->lockForUpdate()->firstOrFail();
+            if (StructureCorrectionRequest::query()->where('academic_structure_id', $structure->id)->where('status', CorrectionStatus::Pending)->exists()) {
+                throw new AcademicRefused('A correction of this structure is already waiting for approval. Wait for the decision or withdraw it first.');
+            }
+            $after->checkDates($structure->year()->firstOrFail());
+            $before = StructureDefinition::fromStructure($structure);
+            if ($before->toArray() === $after->toArray()) {
+                throw new AcademicRefused('The correction changes nothing.');
+            }
+            $this->writer->plan($structure, $after);
 
-        return DB::connection('tenant')->transaction(function () use ($actor, $structure, $before, $after, $reason, $approval) {
+            $approval = $this->approvals->open($actor, ApprovalOperation::LockedStructureChange, self::SUBJECT, $structure->id,
+                $this->payload($structure->version, $after), $reason);
             $correction = StructureCorrectionRequest::query()->create([
                 'reference' => $this->nextReference(), 'academic_structure_id' => $structure->id, 'approval_request_id' => $approval->id,
                 'base_version' => $structure->version, 'before_config' => $before->toArray(), 'after_config' => $after->toArray(), 'reason' => $reason,
@@ -90,7 +93,15 @@ final class StructureCorrections
         });
     }
 
-    /** Approves and applies. A refusal of the requester is audited by the framework, outside any transaction here. */
+    /**
+     * Approves and applies, all in ONE school transaction (review C15-1 / S15-1): the D-60 decision, its consumption,
+     * the in-place change and the audit records commit together or not at all. If the change fails (a record arrived
+     * on a part being removed, a version race, a database error), the approval is rolled back with it and the
+     * correction stays Pending: it can be approved again, rejected, withdrawn or expire.
+     *
+     * The requester is refused BEFORE the transaction opens, by the framework itself, so its refusal audit and
+     * security alert are never rolled back.
+     */
     public function approve(?Identity $approver, StructureCorrectionRequest $correction, string $reason): void
     {
         $this->authority->require($approver, AcademicAuthority::APPROVE);
@@ -99,27 +110,28 @@ final class StructureCorrections
         if ($correction->status !== CorrectionStatus::Pending) {
             throw new AcademicRefused('This correction is no longer waiting for approval ('.$correction->status->label().').');
         }
-        $structure = $correction->structure()->firstOrFail();
         $after = StructureDefinition::fromArray($correction->after_config);
-        // Refuse before approving when the structure changed after the request (stale before/after).
-        if ($structure->version !== $correction->base_version) {
-            throw new AcademicRefused('The structure changed after this correction was requested. Reject it and request it again.');
-        }
-        $this->writer->plan($structure, $after);
-
+        $payload = $this->payload($correction->base_version, $after);
         $approval = $correction->approval()->firstOrFail();
-        $this->approvals->approve($approver, $approval, $this->payload($correction->base_version, $after), $reason);
-        $approval->refresh();
-        if ($approval->status !== ApprovalStatus::Approved) {
-            return;
-        }
+        $this->refuseRequester($approver, $correction, fn () => $this->approvals->approve($approver, $approval, $payload, $reason));
 
-        DB::connection('tenant')->transaction(function () use ($approver, $correction, $approval, $after, $reason) {
+        DB::connection('tenant')->transaction(function () use ($approver, $correction, $approval, $after, $payload, $reason) {
             $structure = AcademicStructure::query()->whereKey($correction->academic_structure_id)->lockForUpdate()->firstOrFail();
-            if ($structure->version !== $correction->base_version) {
-                throw new AcademicRefused('The structure changed after this correction was requested. Request it again.');
+            $correction = StructureCorrectionRequest::query()->whereKey($correction->id)->lockForUpdate()->firstOrFail();
+            if ($correction->status !== CorrectionStatus::Pending) {
+                throw new AcademicRefused('This correction is no longer waiting for approval ('.$correction->status->label().').');
             }
-            $this->approvals->consume($approver, $approval, ApprovalOperation::LockedStructureChange, self::SUBJECT, $structure->id, $this->payload($correction->base_version, $after));
+            if ($structure->version !== $correction->base_version) {
+                throw new AcademicRefused('The structure changed after this correction was requested. Reject it and request it again.');
+            }
+            $this->writer->plan($structure, $after);
+
+            $this->approvals->approve($approver, $approval, $payload, $reason);
+            if ($approval->refresh()->status !== ApprovalStatus::Approved) {
+                // More approvals are needed (not the case for this operation today): nothing is applied yet.
+                return;
+            }
+            $this->approvals->consume($approver, $approval, ApprovalOperation::LockedStructureChange, self::SUBJECT, $structure->id, $payload);
             $this->writer->correct($structure, $after);
             $structure->forceFill(['version' => $structure->version + 1])->save();
             $now = CarbonImmutable::now('UTC');
@@ -141,10 +153,19 @@ final class StructureCorrections
         if ($correction->status !== CorrectionStatus::Pending) {
             throw new AcademicRefused('This correction is no longer waiting for approval.');
         }
-        $this->approvals->reject($approver, $correction->approval()->firstOrFail(), $reason);
-        $correction->forceFill(['status' => CorrectionStatus::Rejected, 'decided_by' => $approver->identityId(), 'decided_by_name' => $approver->displayName(),
-            'decided_at' => CarbonImmutable::now('UTC'), 'decision_reason' => $reason])->save();
-        $this->audit->record('academic.structure_correction_rejected', $correction, after: ['reference' => $correction->reference], reason: $reason, domain: AuditDomain::School);
+        $approval = $correction->approval()->firstOrFail();
+        $this->refuseRequester($approver, $correction, fn () => $this->approvals->reject($approver, $approval, $reason));
+        DB::connection('tenant')->transaction(function () use ($approver, $correction, $approval, $reason) {
+            $locked = StructureCorrectionRequest::query()->whereKey($correction->id)->lockForUpdate()->firstOrFail();
+            if ($locked->status !== CorrectionStatus::Pending) {
+                throw new AcademicRefused('This correction is no longer waiting for approval.');
+            }
+            $this->approvals->reject($approver, $approval, $reason);
+            $locked->forceFill(['status' => CorrectionStatus::Rejected, 'decided_by' => $approver->identityId(), 'decided_by_name' => $approver->displayName(),
+                'decided_at' => CarbonImmutable::now('UTC'), 'decision_reason' => $reason])->save();
+            $this->audit->record('academic.structure_correction_rejected', $locked, after: ['reference' => $locked->reference], reason: $reason, domain: AuditDomain::School);
+        });
+        $correction->refresh();
     }
 
     public function cancel(?Identity $requester, StructureCorrectionRequest $correction, string $reason): void
@@ -154,9 +175,16 @@ final class StructureCorrections
         if ($correction->status !== CorrectionStatus::Pending) {
             throw new AcademicRefused('This correction is no longer waiting for approval.');
         }
-        $this->approvals->cancel($requester, $correction->approval()->firstOrFail(), $reason);
-        $correction->forceFill(['status' => CorrectionStatus::Cancelled, 'decided_at' => CarbonImmutable::now('UTC'), 'decision_reason' => $reason])->save();
-        $this->audit->record('academic.structure_correction_cancelled', $correction, after: ['reference' => $correction->reference], reason: $reason, domain: AuditDomain::School);
+        DB::connection('tenant')->transaction(function () use ($requester, $correction, $reason) {
+            $locked = StructureCorrectionRequest::query()->whereKey($correction->id)->lockForUpdate()->firstOrFail();
+            if ($locked->status !== CorrectionStatus::Pending) {
+                throw new AcademicRefused('This correction is no longer waiting for approval.');
+            }
+            $this->approvals->cancel($requester, $locked->approval()->firstOrFail(), $reason);
+            $locked->forceFill(['status' => CorrectionStatus::Cancelled, 'decided_at' => CarbonImmutable::now('UTC'), 'decision_reason' => $reason])->save();
+            $this->audit->record('academic.structure_correction_cancelled', $locked, after: ['reference' => $locked->reference], reason: $reason, domain: AuditDomain::School);
+        });
+        $correction->refresh();
     }
 
     /** Marks a pending correction expired when its approval request has expired (the framework's TTL). */
@@ -171,6 +199,19 @@ final class StructureCorrections
             || ($approval->status === ApprovalStatus::Pending && $approval->expires_at->isPast()));
         if ($expired) {
             $correction->forceFill(['status' => CorrectionStatus::Expired])->save();
+        }
+    }
+
+    /**
+     * The requester never decides their own correction. The framework call is made for them OUTSIDE any transaction
+     * here, so that its refusal audit and security alert are kept; it always throws for the requester.
+     */
+    private function refuseRequester(Identity $decider, StructureCorrectionRequest $correction, \Closure $frameworkDecision): void
+    {
+        if (hash_equals((string) $correction->requested_by, $decider->identityId())) {
+            $frameworkDecision();
+
+            throw new AuthorizationException('You cannot decide your own correction.');
         }
     }
 

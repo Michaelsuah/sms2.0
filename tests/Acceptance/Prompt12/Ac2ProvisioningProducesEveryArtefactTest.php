@@ -49,7 +49,7 @@ test('AC2: provisioning an approved record produces every §9.9 artefact', funct
     $steps = $run->steps()->pluck('status', 'step')->all();
 
     // The run: every step finished; the hook of a later prompt is recorded, not faked. Prompt 15 wired the
-    // academic-structure hook (P12-F4; decision D15-9 in docs/decisions/2026-12-08-prompt-15-decisions.md), so only the
+    // academic-structure hook (P12-F4; decision D15-3 in docs/decisions/2026-12-08-prompt-15-decisions.md), so only the
     // SMS allocation hook (Prompt 18) is still pending.
     expect($record->status)->toBe(OnboardingStatus::Provisioned)
         ->and($run->status)->toBe(ProvisioningRun::COMPLETED_WITH_PENDING)

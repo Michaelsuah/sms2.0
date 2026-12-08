@@ -13,8 +13,8 @@
                     <x-alt.field.input name="accent_colour" type="color" label="Second colour" wire:model="accent_colour" />
                 </div>
                 <div class="flex items-center gap-3 text-sm" aria-hidden="true">
-                    <span class="rounded-control px-3 py-2 font-semibold text-white" style="background: {{ preg_match('/^#[0-9a-fA-F]{6}$/', $primary_colour) ? $primary_colour : '#14606c' }}">Example button</span>
-                    <span class="rounded-control border-2 px-3 py-2" style="border-color: {{ preg_match('/^#[0-9a-fA-F]{6}$/', $accent_colour) ? $accent_colour : '#b45309' }}">Example highlight</span>
+                    <span class="rounded-control px-3 py-2 font-semibold text-white" style="background: {{ preg_match('/^#[0-9a-f]{6}$/i', $primary_colour) ? $primary_colour : '#14606c' }}">Example button</span>
+                    <span class="rounded-control border-2 px-3 py-2" style="border-color: {{ preg_match('/^#[0-9a-f]{6}$/i', $accent_colour) ? $accent_colour : '#b45309' }}">Example highlight</span>
                 </div>
                 @if ($writable)<div><x-alt.button type="submit" icon="check">Save name and colours</x-alt.button></div>@endif
             </form>

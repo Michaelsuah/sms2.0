@@ -58,25 +58,34 @@ final class AcademicStructures
     {
         $this->authority->require($actor, AcademicAuthority::MANAGE);
         $this->lock->assertEditable($structure);
-        $before = $this->levelNames($structure);
-        DB::connection('tenant')->transaction(function () use ($structure, $levelIds, $before) {
-            $this->linkLevels($structure, $levelIds);
-            $this->audit->record('academic.structure_levels_changed', $structure, before: ['levels' => $before], after: ['levels' => $this->levelNames($structure)], domain: AuditDomain::School);
+        DB::connection('tenant')->transaction(function () use ($structure, $levelIds) {
+            // Re-check under the row lock: a first referencing record may have locked it meanwhile (review C15-6).
+            AcademicStructure::query()->whereKey($structure->id)->lockForUpdate()->firstOrFail();
+            $this->lock->assertEditable($structure);
+            $this->relinkLevels($structure, $levelIds);
         });
     }
 
-    /** Saves the whole configuration of an editable structure (the builder's "Save"). */
-    public function build(?Identity $actor, AcademicStructure $structure, StructureDefinition $definition): void
+    /**
+     * Saves the whole configuration of an editable structure (the builder's "Save"). With $levelIds the levels are
+     * changed in the SAME transaction, so the builder's save is all-or-nothing (review C15-6).
+     *
+     * @param  list<string>|null  $levelIds
+     */
+    public function build(?Identity $actor, AcademicStructure $structure, StructureDefinition $definition, ?array $levelIds = null): void
     {
         $this->authority->require($actor, AcademicAuthority::MANAGE);
         $this->lock->assertEditable($structure);
         $definition->checkDates($structure->year()->firstOrFail());
         $before = StructureDefinition::fromStructure($structure)->toArray();
 
-        DB::connection('tenant')->transaction(function () use ($structure, $definition, $before) {
+        DB::connection('tenant')->transaction(function () use ($structure, $definition, $before, $levelIds) {
             // Re-check under the row lock: a first referencing record may have locked it meanwhile.
             AcademicStructure::query()->whereKey($structure->id)->lockForUpdate()->firstOrFail();
             $this->lock->assertEditable($structure);
+            if ($levelIds !== null && $levelIds !== $structure->levels()->pluck('academic_levels.id')->all()) {
+                $this->relinkLevels($structure, $levelIds);
+            }
             $this->writer->replace($structure, $definition);
             $this->audit->record('academic.structure_saved', $structure, before: $before, after: StructureDefinition::fromStructure($structure)->toArray(), domain: AuditDomain::School);
         });
@@ -143,6 +152,14 @@ final class AcademicStructures
     }
 
     /** @param list<string> $levelIds */
+    private function relinkLevels(AcademicStructure $structure, array $levelIds): void
+    {
+        $before = $this->levelNames($structure);
+        $this->linkLevels($structure, $levelIds);
+        $this->audit->record('academic.structure_levels_changed', $structure, before: ['levels' => $before], after: ['levels' => $this->levelNames($structure)], domain: AuditDomain::School);
+    }
+
+    /** @param list<string> $levelIds */
     private function linkLevels(AcademicStructure $structure, array $levelIds): void
     {
         $levelIds = array_values(array_unique(array_filter($levelIds, 'is_string')));
@@ -150,6 +167,7 @@ final class AcademicStructures
         if (count($known) !== count($levelIds)) {
             throw new AcademicRefused('Choose levels your school offers.', ['levels' => 'Choose levels your school offers.']);
         }
+        $this->refuseActiveClash($structure, $known);
         $rows = array_map(fn (string $id) => ['academic_structure_id' => $structure->id, 'academic_level_id' => $id, 'academic_year_id' => $structure->academic_year_id,
             'created_at' => now('UTC'), 'updated_at' => now('UTC')], $known);
         DB::connection('tenant')->table('academic_structure_levels')->where('academic_structure_id', $structure->id)->delete();
@@ -160,6 +178,29 @@ final class AcademicStructures
                 throw new AcademicRefused('A level can use only one structure in a year. One of the levels you chose already has a structure this year.', ['levels' => 'One of these levels already has a structure this year.']);
             }
             throw $e;
+        }
+    }
+
+    /**
+     * D15-1: a level is in at most one Active year. Activation checks it; so must adding a level to a structure of a
+     * year that is ALREADY Active (review C15-2). The year rows are locked in the same order as activation does, so
+     * the two checks cannot pass at the same moment. Must run inside a transaction.
+     *
+     * @param  list<string>  $levelIds
+     */
+    private function refuseActiveClash(AcademicStructure $structure, array $levelIds): void
+    {
+        $years = AcademicYear::query()->orderBy('id')->lockForUpdate()->get();
+        $own = $years->firstWhere('id', $structure->academic_year_id);
+        if ($own === null || $own->status !== AcademicYearStatus::Active || $levelIds === []) {
+            return;
+        }
+        $otherActive = $years->filter(fn (AcademicYear $y) => $y->status === AcademicYearStatus::Active && $y->id !== $own->id)->pluck('id')->all();
+        $clash = $otherActive !== [] && DB::connection('tenant')->table('academic_structure_levels')
+            ->whereIn('academic_year_id', $otherActive)->whereIn('academic_level_id', $levelIds)->exists();
+        if ($clash) {
+            throw new AcademicRefused('One of these levels is already in another year that is in use. A level can be in only one year in use at a time.',
+                ['levels' => 'One of these levels is already in another year that is in use.']);
         }
     }
 

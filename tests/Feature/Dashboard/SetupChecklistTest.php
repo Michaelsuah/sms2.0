@@ -71,10 +71,12 @@ test('a school without stored rows still sees every step (reading never writes)'
 test('no step offers a link while its screen does not exist; it says the step opens later', function () {
     Identities::in($this->school, function () {
         $steps = collect(app(SetupChecklist::class)->stepsFor($this->admin))->keyBy('key');
-        // Prompt 12 (P09-F1) built the School profile screen; every other step's screen is still to come.
-        expect($steps->filter(fn ($s) => $s['url'] !== null)->keys()->all())->toBe(['school_profile'])
+        // Prompt 12 (P09-F1) built the School profile screen and Prompt 15 the academic set-up; every other step's
+        // screen is still to come.
+        expect($steps->filter(fn ($s) => $s['url'] !== null)->keys()->all())->toBe(['school_profile', 'academic_structure'])
             ->and($steps['school_profile']['url'])->toEndWith('/school/profile')
-            ->and($steps->except('school_profile')->every(fn ($s) => $s['availableLater'] && $s['url'] === null))->toBeTrue();
+            ->and($steps['academic_structure']['url'])->toEndWith('/school/academic/years')
+            ->and($steps->except(['school_profile', 'academic_structure'])->every(fn ($s) => $s['availableLater'] && $s['url'] === null))->toBeTrue();
     });
 });
 
@@ -85,6 +87,12 @@ test('the widget shows progress and "do this next" to a school administrator', f
 
         Livewire::withoutLazyLoading()->test(SetupChecklistWidget::class)->assertOk()
             ->assertSee('1 of 7 steps done')->assertSee('Do this next')->assertSee('Academic year and structure')
-            ->assertSee('This step will open here when its screens are added to your school.');
+            // Prompt 15: the next step has its screen now, so the widget links to it.
+            ->assertSee('/school/academic/years');
+
+        // A next step whose screens do not exist yet says so.
+        app(SetupChecklist::class)->complete('academic_structure', $this->admin);
+        Livewire::withoutLazyLoading()->test(SetupChecklistWidget::class)->assertOk()
+            ->assertSee('2 of 7 steps done')->assertSee('This step will open here when its screens are added to your school.');
     });
 });

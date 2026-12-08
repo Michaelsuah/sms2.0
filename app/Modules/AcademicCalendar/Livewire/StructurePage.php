@@ -210,10 +210,7 @@ final class StructurePage extends Component
             return;
         }
         $this->attempt(function () use ($structures, $structure, $definition) {
-            if (array_values($this->structure_levels) !== $structure->levels()->pluck('academic_levels.id')->all()) {
-                $structures->setLevels($this->user(), $structure, array_values($this->structure_levels));
-            }
-            $structures->build($this->user(), $structure, $definition);
+            $structures->build($this->user(), $structure, $definition, array_values($this->structure_levels));
         }, 'The structure is saved.');
     }
 

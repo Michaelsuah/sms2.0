@@ -85,7 +85,7 @@ test('onboard a school end to end, then the new School Administrator activates, 
     await ready(maker);
     await confirm(maker, 'Set up the school', 'Yes, set it up');
     await expect(maker.getByText('Set-up: Set up (some steps open later)')).toBeVisible({ timeout: 150_000 });
-    // Prompt 15 wired the academic-structure hook (P12-F4, D15-9): the step is done with an empty default (Q-027).
+    // Prompt 15 wired the academic-structure hook (P12-F4, D15-3): the step is done with an empty default (Q-027).
     await expect(maker.locator('[data-step="academic_structure"][data-step-status="done"]')).toBeVisible();
     await expect(maker.locator('[data-step="sms_allocation"][data-step-status="pending_hook"]')).toBeVisible();
     const code = (await maker.locator('[data-school-code]').innerText()).replace(/\D/g, '');

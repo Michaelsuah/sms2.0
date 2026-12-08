@@ -127,7 +127,7 @@ final class LevelsPage extends Component
     public function addSubjectRow(): void
     {
         $this->requireWritable();
-        if (count($this->subjects) < 60) {
+        if (count($this->subjects) < Curricula::MAX_SUBJECTS) {
             $this->subjects[] = ['subject_ref' => '', 'name' => '', 'status' => SubjectStatus::Core->value];
         }
     }
