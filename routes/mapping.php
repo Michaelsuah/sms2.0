@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Mapping\Http\LocationApiController;
+use App\Modules\Mapping\Http\LocationPhotoController;
 use App\Modules\Mapping\Http\SchoolGeoController;
 use App\Modules\Mapping\Livewire\GovernanceMapPage;
 use App\Modules\Mapping\Livewire\MapReleasesPage;
@@ -30,6 +31,8 @@ Route::middleware(['web', ...$chain('platform')])->prefix('platform')->name('pla
         Route::livewire('/', SchoolMapPage::class)->name('index');
         Route::livewire('/verifications', VerificationsPage::class)->name('verifications');
         Route::livewire('/releases', MapReleasesPage::class)->name('releases');
+        Route::get('/locations/{location}/photo', LocationPhotoController::class)->where('location', '[0-9A-Za-z]{1,26}')
+            ->middleware('throttle:60,1')->name('location.photo');
     });
     Route::livewire('/console/schools/{code}/location', SchoolLocationPage::class)->where('code', '[A-Za-z0-9]{1,16}')->name('console.school.location');
 });

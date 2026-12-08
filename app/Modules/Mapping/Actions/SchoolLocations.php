@@ -159,11 +159,11 @@ final class SchoolLocations
         [$request, $payload] = $this->beforeDecision($verifier, $location, $reason);
 
         return $this->central(function () use ($verifier, $location, $reason, $request, $payload) {
+            $profile = SchoolProfile::query()->whereKey($location->school_profile_id)->lockForUpdate()->firstOrFail();
+            $fresh = $this->lockPending($location);
             $this->approvals->approve($verifier, $request, $payload, $reason);
             $this->approvals->consume($verifier, $request, ApprovalOperation::LocationVerification, self::SUBJECT, $location->id, $payload);
 
-            $profile = SchoolProfile::query()->whereKey($location->school_profile_id)->lockForUpdate()->firstOrFail();
-            $fresh = SchoolLocation::query()->whereKey($location->id)->lockForUpdate()->firstOrFail();
             $now = CarbonImmutable::now('UTC');
             foreach (SchoolLocation::query()->where('school_profile_id', $profile->id)->where('status', LocationStatus::Verified)->lockForUpdate()->get() as $old) {
                 $old->forceFill(['status' => LocationStatus::Superseded])->save();
@@ -187,10 +187,10 @@ final class SchoolLocations
         [$request] = $this->beforeDecision($verifier, $location, $reason);
 
         return $this->central(function () use ($verifier, $location, $reason, $request) {
+            $profile = SchoolProfile::query()->whereKey($location->school_profile_id)->lockForUpdate()->firstOrFail();
+            $fresh = $this->lockPending($location);
             $this->approvals->reject($verifier, $request, $reason);
 
-            $profile = SchoolProfile::query()->whereKey($location->school_profile_id)->lockForUpdate()->firstOrFail();
-            $fresh = SchoolLocation::query()->whereKey($location->id)->lockForUpdate()->firstOrFail();
             $fresh->forceFill(['status' => LocationStatus::Rejected, 'decided_by' => $verifier->id, 'decided_at' => CarbonImmutable::now('UTC'), 'decision_reason' => $reason])->save();
             $this->historyRow($profile, $fresh, 'rejected', $profile->latitude, $profile->longitude, $fresh->latitude, $fresh->longitude,
                 $profile->location_status, LocationStatus::Rejected->value, 'platform', $verifier->id, $reason);
@@ -339,15 +339,14 @@ final class SchoolLocations
     {
         return $this->central(function () use ($location, $status, $event, $actor, $reason) {
             $profile = SchoolProfile::query()->whereKey($location->school_profile_id)->lockForUpdate()->firstOrFail();
-            $fresh = SchoolLocation::query()->whereKey($location->id)->lockForUpdate()->firstOrFail();
-            if ($fresh->status !== LocationStatus::Pending) {
-                throw new LocationRefused('This location is no longer waiting for verification.');
-            }
+            $fresh = $this->lockPending($location);
             $fresh->forceFill(['status' => $status, 'decided_at' => CarbonImmutable::now('UTC'), 'decision_reason' => $reason])->save();
             $domain = $actor === null ? 'system' : ($actor instanceof CentralUser ? 'platform' : 'school');
             $this->historyRow($profile, $fresh, $event, $profile->latitude, $profile->longitude, $fresh->latitude, $fresh->longitude,
                 $profile->location_status, $status->value, $domain, $actor?->identityId(), $reason);
             if ($profile->location_status !== LocationStatus::Verified->value && $profile->latitude === $fresh->latitude && $profile->longitude === $fresh->longitude) {
+                // Nothing verified and nothing waiting any more: no coordinates. The status column keeps its Prompt 12
+                // meaning ("not verified"; NOT NULL, default pending); the map reports such a school as "none" (no location).
                 $profile->forceFill(['latitude' => null, 'longitude' => null, 'location_status' => LocationStatus::Pending->value])->save();
             }
             $this->audit->record('mapping.location.'.$event, $fresh, after: ['school' => $profile->school->code], reason: $reason,
@@ -358,6 +357,17 @@ final class SchoolLocations
         });
     }
 
+    /** Lock the capture and check, under the lock, that it is still waiting: a decision never depends on a stale read. */
+    private function lockPending(SchoolLocation $location): SchoolLocation
+    {
+        $fresh = SchoolLocation::query()->whereKey($location->id)->lockForUpdate()->firstOrFail();
+        if ($fresh->status !== LocationStatus::Pending) {
+            throw new LocationRefused('This location is no longer waiting for verification.');
+        }
+
+        return $fresh;
+    }
+
     private function request(SchoolLocation $location): ?CentralApprovalRequest
     {
         return $location->approval_request_id === null ? null : CentralApprovalRequest::query()->find($location->approval_request_id);
@@ -366,6 +376,12 @@ final class SchoolLocations
     private function isMaker(Identity $user, SchoolLocation $location): bool
     {
         $domain = $user instanceof CentralUser ? 'platform' : 'school';
+        // A school user is the maker only in the school that submitted it: ids are unique per school database, not
+        // across schools (TEN-03).
+        if ($domain === 'school' && ! ($user instanceof SchoolUser && $location->captured_by_tenant_id !== null
+            && $user->schoolTenantId() === $location->captured_by_tenant_id && $this->context->tenantId() === $location->captured_by_tenant_id)) {
+            return false;
+        }
 
         return $location->captured_by_domain === $domain && hash_equals($location->captured_by, $user->identityId());
     }
@@ -377,6 +393,9 @@ final class SchoolLocations
         if (! isset(OnboardingService::PHOTO_TYPES[$extension]) || $mime !== OnboardingService::PHOTO_TYPES[$extension] || strlen($contents) > OnboardingService::PHOTO_MAX_BYTES || $contents === '') {
             throw new LocationRefused('Choose a JPG, PNG or WebP photo of at most 2 MB.', ['photo' => 'Choose a JPG, PNG or WebP photo of at most 2 MB.']);
         }
+
+        // Metadata (EXIF/XMP: device, GPS) is removed before storage; what is stored is what the verifier sees.
+        $contents = app(PhotoSanitizer::class)->clean($contents, $extension);
 
         return $this->files->put($contents, new StoredFile('mapping', $extension, MapAuthority::VERIFY, 'platform_admin', 'school_location', null), by: $actor, platformFile: true)->id;
     }

@@ -1,6 +1,6 @@
 {{-- School Network Map (§8.8.1, §8.8.4). MapLibre loads only here. If the tile service fails, "Map unavailable" and
      the list below remain (§8.8.4, §33.6). Points come from the authorized endpoint for the visible area and filters. --}}
-@props(['geoUrl', 'styleUrl', 'query' => ''])
+@props(['geoUrl', 'styleUrl', 'query' => '', 'unverified' => false])
 <section aria-labelledby="map-heading" class="flex flex-col gap-2" wire:ignore
          x-data="altSchoolMap({ geoUrl: @js($geoUrl), styleUrl: @js($styleUrl), query: @js($query) })"
          x-on:alt-map-filters.window="filtersChanged($event.detail)" data-school-map>
@@ -41,7 +41,9 @@
     <p x-show="failed" x-cloak class="text-sm text-danger-fg" role="status">The schools could not be loaded for the map. The list below still works.</p>
     <ul class="flex flex-wrap gap-4 text-sm" aria-label="Map key">
         <li class="flex items-center gap-2"><span class="inline-block h-3 w-3 rounded-full border border-white bg-[#166534]"></span> Verified location</li>
-        <li class="flex items-center gap-2"><span class="inline-block h-3 w-3 rounded-full border-2 border-white bg-[#b45309] ring-1 ring-[#b45309]"></span> Not verified yet (thick ring)</li>
+        @if ($unverified) {{-- governance maps show verified locations only (Table 13) --}}
+            <li class="flex items-center gap-2"><span class="inline-block h-3 w-3 rounded-full border-2 border-white bg-[#b45309] ring-1 ring-[#b45309]"></span> Not verified yet (thick ring)</li>
+        @endif
         <li class="flex items-center gap-2"><span class="inline-block h-4 w-4 rounded-full bg-[#1e3a5f]"></span> Group of schools: select to zoom in</li>
     </ul>
 </section>

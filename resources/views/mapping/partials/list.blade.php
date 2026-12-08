@@ -2,7 +2,7 @@
 @props(['rows', 'platform' => false])
 <section aria-labelledby="list-heading" class="flex flex-col gap-2" data-school-list>
     <h2 id="list-heading" class="text-lg font-semibold">List of schools <span class="text-base font-normal text-ink-muted">({{ $rows->total() }})</span></h2>
-    <div class="overflow-x-auto rounded-card border border-line">
+    <div class="overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-labelledby="list-heading">
         <table class="w-full text-left text-sm">
             <thead class="bg-neutral-bg"><tr>
                 <th scope="col" class="px-3 py-2">School</th><th scope="col" class="px-3 py-2">County / district</th><th scope="col" class="px-3 py-2">Category</th>

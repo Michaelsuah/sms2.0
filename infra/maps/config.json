@@ -1,6 +1,12 @@
 {
   "options": {
-    "paths": { "root": "/data", "fonts": "fonts", "styles": "styles", "mbtiles": "" },
+    "paths": {
+      "root": "/data",
+      "fonts": "fonts",
+      "styles": "styles",
+      "mbtiles": ""
+    },
+    "frontPage": false,
     "serveAllStyles": false,
     "serveAllFonts": false,
     "allowRemoteMarkerIcons": false,
@@ -8,9 +14,14 @@
     "maxScaleFactor": 1
   },
   "styles": {
-    "alt-base": { "style": "alt-base.json", "serve_rendered": false }
+    "alt-base": {
+      "style": "alt-base.json",
+      "serve_rendered": false
+    }
   },
   "data": {
-    "liberia": { "mbtiles": "liberia.mbtiles" }
+    "liberia": {
+      "mbtiles": "liberia.mbtiles"
+    }
   }
 }

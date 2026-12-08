@@ -16,6 +16,9 @@ PEST_MAIN  := php artisan test --parallel --exclude-group=isolation --coverage-c
 	&& php scripts/coverage-gate.php $(LATEST)/coverage/clover.xml
 # The isolation group runs on its own so its result is visible separately (TEN-06; populated from Prompt 05).
 PEST_ISO   := php artisan test --group=isolation --log-junit $(LATEST)/pest/isolation-junit.xml
+# Prompt 14: the small generated tile release for the browser tests (synthetic tiles, no network, no real map data).
+MAPS_FIXTURE := rm -rf storage/maps/e2e-fixture && docker run --rm --user $$(id -u):$$(id -g) -v "$(CURDIR)/infra/maps:/s:ro" \
+	-v "$(CURDIR)/storage/maps:/out" python:3.12-slim python3 -I /s/make-fixture-release.py /out/e2e-fixture >/dev/null
 DOCS_CHECK := vendor/bin/pest tests/Unit/Planning/ArchitectureDocumentIntegrityTest.php
 DEPS_CHECK := vendor/bin/pest tests/Unit/Engineering/ForbiddenFrontendDependenciesTest.php
 # CI builds the image once and loads it in every job: NO_BUILD=1 skips the build step here.
@@ -25,7 +28,7 @@ IN_STACK   := trap '$(TEST) down >/dev/null 2>&1' EXIT; $(TEST) run --rm
 OFFLINE    := $(TEST) run --rm --no-deps
 
 .DEFAULT_GOAL := help
-.PHONY: help init check-init deps up down build ps logs shell artisan composer npm npm-build migrate tenancy-accounts test test-fast lint stan pest isolation e2e-update-snapshots icons docs-integrity deps-policy test-hooks test-hooks-live e2e scan git-hooks evidence verify tools fresh-dev backup-accounts backup-test monitoring-test monitoring-up monitoring-down monitoring-drill monitoring-alerts infra-test
+.PHONY: help init check-init deps up down build ps logs shell artisan composer npm npm-build migrate tenancy-accounts test test-fast lint stan pest isolation e2e-update-snapshots icons docs-integrity deps-policy test-hooks test-hooks-live e2e scan git-hooks evidence verify tools fresh-dev backup-accounts backup-test monitoring-test monitoring-up monitoring-down monitoring-drill monitoring-alerts infra-test maps-test
 
 help: ## List targets
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-11s %s\n", $$1, $$2}'
@@ -139,6 +142,7 @@ e2e: check-init ## Browser tests: Playwright + axe, desktop and throttled mobile
 	@$(IMAGE)
 	@$(MAKE) --no-print-directory deps
 	@rm -rf $(LATEST)/playwright && mkdir -p $(LATEST)/playwright
+	@$(MAPS_FIXTURE)
 	@trap '$(TEST) --profile browser down >/dev/null 2>&1' EXIT; \
 		$(TEST) run --rm app sh -c 'php artisan migrate --force --quiet && php artisan db:seed --class=E2eIdentitySeeder --force --quiet' && \
 		$(TEST) --profile browser run --rm --quiet-pull playwright
@@ -203,6 +207,9 @@ monitoring-alerts: ## List the alerts Prometheus currently sees (local stack)
 
 monitoring-drill: check-init ## Live alert drill: inject failures, prove Prometheus -> Alertmanager -> receiver (AC3)
 	@tests/monitoring/drill.sh
+
+maps-test: ## Tile container runtime checks: isolation, read-only, limits, resource use (Prompt 14 AC2)
+	@tests/infra/tiles.sh
 
 infra-test: ## KVM 4 scripts: ShellCheck, authorization-gate refusal tests, rendered config checks (AC4)
 	@tests/infra/run.sh

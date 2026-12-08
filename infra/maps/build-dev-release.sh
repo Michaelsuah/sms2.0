@@ -28,7 +28,7 @@ PBF="liberia-${DATE}.osm.pbf"
 URL="https://download.geofabrik.de/africa/liberia/${PBF}"
 # Pinned tools. tilemaker publishes no version tags for its image: pinned by digest (reported version 3.2.0).
 TILEMAKER="ghcr.io/systemed/tilemaker@sha256:71f65be841445a69bae9bbb1fd30cd2809686d705d3f47682508f8a33851d51c"
-TILESERVER="maptiler/tileserver-gl-light:v5.7.0"
+TILESERVER="maptiler/tileserver-gl-light:v5.7.0@sha256:c5be4f6c297a2b231299881c7dac859355313a69e674b85276669dd7fd3910e7"
 
 [[ -e "$OUT" ]] && { echo "$OUT exists; remove it first" >&2; exit 1; }
 mkdir -p "$WORK"
@@ -62,7 +62,7 @@ mkdir -p "$OUT/styles" "$OUT/fonts"
 cp liberia.mbtiles "$OUT/liberia.mbtiles"
 cp "$ROOT/infra/maps/style/alt-base.json" "$OUT/styles/alt-base.json"
 cp "$ROOT/infra/maps/config.json" "$OUT/config.json"
-# Glyphs: Noto Sans Regular (SIL OFL 1.1) as packaged in tileserver-gl-styles 2.0.0 inside the pinned image.
+# Glyphs: Noto Sans Regular as packaged in tileserver-gl-styles 2.0.0 inside the pinned image (licence to verify, EV-12).
 cid="$(docker create "$TILESERVER")"
 docker cp "$cid:/usr/src/app/node_modules/tileserver-gl-styles/fonts/Noto Sans Regular" "$OUT/fonts/"
 docker rm "$cid" >/dev/null
@@ -73,6 +73,6 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$ROOT":/w -w /w python:3.12-slim 
     --source-date "20${DATE:0:2}-${DATE:2:2}-${DATE:4:2}" \
     --tool "tilemaker 3.2.0 ($TILEMAKER), config-openmaptiles without shapefile layers; glyphs from $TILESERVER" \
     --attribution "© OpenStreetMap contributors" \
-    --licence-notes "Data: ODbL 1.0 (OpenStreetMap). Tile schema: OpenMapTiles schema (CC-BY 4.0) via tilemaker (FTWPL). Style: AfroLandTech, no sprites. Glyphs: Noto Sans (SIL OFL 1.1) from tileserver-gl-styles 2.0.0. DEVELOPMENT ONLY until EV-12 is closed (docs/licences/maps.md)." \
+    --licence-notes "As stated, NOT yet verified (EV-12): data ODbL 1.0 (OpenStreetMap); tile schema OpenMapTiles (CC-BY 4.0) via tilemaker (FTWPL); glyphs Noto Sans (SIL OFL 1.1) from tileserver-gl-styles 2.0.0. Style: AfroLandTech, no sprites. DEVELOPMENT ONLY until EV-12 is closed (docs/licences/maps.md)." \
     --backup "Rebuildable from this script and the pinned source; keep the release directory until the next release is active (rollback target). Not part of the database backups."
 echo "Built $OUT. Next: php artisan maps:release $VERSION --activate"

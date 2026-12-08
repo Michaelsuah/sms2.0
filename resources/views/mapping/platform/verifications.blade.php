@@ -22,7 +22,7 @@
                     @else none verified yet @endif</p>
                 <p><span class="text-ink-muted">From:</span> {{ match ($l->source) { 'school' => 'the school (correction request)', 'onboarding' => 'the onboarding record', default => 'AfroLandTech staff' } }}
                     · submitted {{ $l->submitted_at->setTimezone('Africa/Monrovia')->format('j M Y H:i') }}</p>
-                @if ($l->correction) <p><span class="text-ink-muted">School's reason:</span> {{ $l->correction->reason }} @if ($l->photo_file_id) · a photo is attached @endif</p> @endif
+                @if ($l->correction) <p><span class="text-ink-muted">School's reason:</span> {{ $l->correction->reason }} @if ($l->photo_file_id) · <a class="underline" href="{{ route('platform.map.location.photo', $l->id) }}" target="_blank" rel="noopener">see the attached photo</a> @endif</p> @endif
                 @if ($l->note) <p><span class="text-ink-muted">Note:</span> {{ $l->note }}</p> @endif
                 @foreach ($l->checks ?? [] as $warning)
                     <x-alt.alert type="warning">{{ $warning }}</x-alt.alert>

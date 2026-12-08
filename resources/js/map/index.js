@@ -10,8 +10,19 @@ const LOAD_TIMEOUT_MS = 15000;
 const DEBOUNCE_MS = 400;
 
 let maplibrePromise = null;
+// MapLibre draws tiles in a web worker that it loads from a separate file. Vite bundles that worker as its own ES-module
+// chunk (?worker&url); MapLibre is told where it is. Both are downloaded only by a page with a map.
 function loadMapLibre() {
-    maplibrePromise ??= Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl.css')]).then(([m]) => m.default ?? m);
+    maplibrePromise ??= Promise.all([
+        import('maplibre-gl'),
+        import('maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'),
+        import('maplibre-gl/dist/maplibre-gl.css'),
+    ]).then(([m, worker]) => {
+        const maplibregl = m.default ?? m;
+        maplibregl.setWorkerUrl(worker.default);
+
+        return maplibregl;
+    });
 
     return maplibrePromise;
 }
@@ -26,8 +37,13 @@ function webglAvailable() {
     }
 }
 
-/** Starts a MapLibre map in `container`; resolves with the map, or rejects when tiles, style or WebGL fail. */
-async function startMap(container, styleUrl, options = {}) {
+/**
+ * Starts a MapLibre map in `container`. Resolves with the map once its style has loaded (tiles then stream in, which can
+ * take a while on a slow connection); rejects when WebGL is missing or the style cannot be loaded in time. `onBroken`
+ * is called if the base map stops answering later (network error or 5xx, e.g. the tile service is stopped). A single
+ * missing tile or glyph is not a failure.
+ */
+async function startMap(container, styleUrl, onBroken = () => {}) {
     if (!webglAvailable()) throw new Error('webgl');
     const maplibregl = await loadMapLibre();
     const map = new maplibregl.Map({
@@ -38,22 +54,21 @@ async function startMap(container, styleUrl, options = {}) {
         attributionControl: { compact: false },
         cooperativeGestures: false,
         maxZoom: 17,
-        ...options,
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 
     await new Promise((resolve, reject) => {
-        let styleLoaded = false;
-        const timer = setTimeout(() => reject(new Error('timeout')), LOAD_TIMEOUT_MS);
-        const fail = (error) => { clearTimeout(timer); reject(error); };
-        map.once('style.load', () => { styleLoaded = true; });
-        map.once('load', () => { clearTimeout(timer); resolve(); });
+        let started = false;
+        const timer = setTimeout(() => { if (!started) reject(new Error('timeout')); }, LOAD_TIMEOUT_MS);
+        map.once('style.load', () => { started = true; clearTimeout(timer); resolve(); });
         map.on('error', (e) => {
-            // The style cannot be reached, or the base map does not answer (network error or 5xx, e.g. the tile
-            // service is stopped): the map is unusable, the list remains. A single missing tile or glyph is not.
             const status = e?.error?.status;
-            if (!styleLoaded || (e?.sourceId === 'basemap' && (status === undefined || status === 0 || status >= 500))) {
-                fail(e?.error ?? new Error('map'));
+            const basemapDown = e?.sourceId === 'basemap' && (status === undefined || status === 0 || status >= 500);
+            if (!started) {
+                clearTimeout(timer);
+                reject(e?.error ?? new Error('map'));
+            } else if (basemapDown) {
+                onBroken();
             }
         });
     });
@@ -78,7 +93,7 @@ export function altSchoolMap({ geoUrl, styleUrl, query = '' } = {}) {
 
         async init() {
             try {
-                ({ map, maplibregl } = await startMap(this.$refs.canvas, styleUrl));
+                ({ map, maplibregl } = await startMap(this.$refs.canvas, styleUrl, () => { this.state = 'unavailable'; }));
             } catch {
                 this.state = 'unavailable';
 
@@ -162,7 +177,7 @@ export function altSchoolMap({ geoUrl, styleUrl, query = '' } = {}) {
         },
 
         statusLabel(status) {
-            return { verified: 'Verified', pending: 'Not verified yet', rejected: 'Rejected' }[status] ?? status;
+            return { verified: 'Verified', pending: 'Not verified yet', rejected: 'Rejected', none: 'No location' }[status] ?? status;
         },
     };
 }
@@ -218,7 +233,7 @@ export function altLocationPicker({ latitude, longitude, method, accuracy, style
             if (this.mapState === 'ready' || this.mapState === 'loading') return;
             this.mapState = 'loading';
             try {
-                const started = await startMap(this.$refs.canvas, styleUrl);
+                const started = await startMap(this.$refs.canvas, styleUrl, () => { this.mapState = 'unavailable'; });
                 map = started.map;
                 marker = new started.maplibregl.Marker({ draggable: true, color: '#1e3a5f' });
                 marker.on('dragend', () => {

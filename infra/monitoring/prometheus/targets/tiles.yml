@@ -1,2 +1,7 @@
-# School Network Map tile container health and latency (§19.2.4). Empty until Prompt 14 enables the tile service.
-[]
+# School Network Map tile service health (§19.2.4, §8.8.5; Prompt 14). Probed THROUGH Nginx, so the probe covers the
+# reverse proxy and the tile container together (the container's own port is on an internal network). Locally the tile
+# service runs with the "maps" profile; if it is stopped, TileServiceUnhealthy fires and the map shows "Map
+# unavailable" while the list keeps working. KVM 4: infra/kvm4/steps/60-monitoring.sh writes the production target only
+# once a production map release is active (none before EV-12 is closed, Q-135).
+- targets: ["http://web:8080/tiles/health"]
+  labels: { service: tiles }

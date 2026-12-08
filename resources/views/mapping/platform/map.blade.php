@@ -7,6 +7,6 @@
         <p><a class="alt-link" href="{{ route('platform.map.verifications') }}">Locations waiting for verification</a></p>
     @endif
     @include('mapping::partials.filters', ['options' => $options, 'clearUrl' => route('platform.map.index')])
-    @include('mapping::partials.map', ['geoUrl' => $geoUrl, 'styleUrl' => $styleUrl, 'query' => $query])
+    @include('mapping::partials.map', ['geoUrl' => $geoUrl, 'styleUrl' => $styleUrl, 'query' => $query, 'unverified' => true])
     @include('mapping::partials.list', ['rows' => $rows, 'platform' => true])
 </div>

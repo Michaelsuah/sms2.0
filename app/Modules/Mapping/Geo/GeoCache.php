@@ -6,11 +6,14 @@ namespace App\Modules\Mapping\Geo;
 
 use Closure;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Server-side cache of map responses (§8.8.4 "server-side caching"). Keys are tenant-independent (the map is central
  * data) and include the caller's domain, a hash of their SCOPE and the normalised bbox and filters, so two scopes never
- * share an entry. Every location or profile change bumps a version, so a cached answer never outlives a change.
+ * share an entry. Every location change bumps a version AFTER the central transaction commits, so a request running
+ * during the transaction cannot store the old answer under the new version. Other profile, district or tenant-status
+ * changes are picked up within the 60 s lifetime (P14-F7 wires them to bump() as well).
  */
 final class GeoCache
 {
@@ -18,7 +21,8 @@ final class GeoCache
 
     public function bump(): void
     {
-        Cache::store()->increment(self::VERSION_KEY);
+        // Runs at once outside a transaction; inside one, only after it commits (never on rollback).
+        DB::connection('central')->afterCommit(static fn () => Cache::store()->increment(self::VERSION_KEY));
     }
 
     /**

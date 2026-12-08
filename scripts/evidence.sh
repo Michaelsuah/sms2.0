@@ -24,6 +24,7 @@ files=(
     security/trivy-config.txt
     security/trivy-image.txt
     security/trivy-image-backup.txt
+    security/trivy-image-tiles.txt
     security/composer-audit.txt
     security/npm-audit.txt
     security/trivy-other-images.txt
@@ -38,6 +39,9 @@ files=(
     monitoring/alert-tests.txt
     monitoring/alert-drill.txt
     infra/infra-tests.txt
+    # Prompt 14: tile container runtime checks and resource measurements (make maps-test; development release).
+    maps/tiles-tests.txt
+    maps/tiles-dev-measurements.txt
 )
 
 found=()

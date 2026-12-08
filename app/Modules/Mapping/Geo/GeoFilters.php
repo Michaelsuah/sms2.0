@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Mapping\Geo;
 
-use App\Modules\Mapping\Models\LocationStatus;
 use App\Modules\Tenancy\Models\TenantStatus;
 use Illuminate\Validation\ValidationException;
 
@@ -16,6 +15,9 @@ use Illuminate\Validation\ValidationException;
 final readonly class GeoFilters
 {
     public const ONBOARDING = ['provisioned', 'submitted', 'approved', 'provisioning'];
+
+    /** Location status on the map: "none" = no coordinates and nothing waiting for verification (review finding). */
+    public const VERIFICATION = ['none', 'pending', 'verified', 'rejected'];
 
     /**
      * @param  array{0: float, 1: float, 2: float, 3: float}|null  $bbox  [minLon, minLat, maxLon, maxLat]
@@ -85,7 +87,7 @@ final readonly class GeoFilters
             $pick('level', '/^[a-z0-9_]{1,40}$/'),
             $oneOf('onboarding', self::ONBOARDING),
             $oneOf('tenant_status', array_map(fn (TenantStatus $s) => $s->value, TenantStatus::cases())),
-            $oneOf('verification', [LocationStatus::Pending->value, LocationStatus::Verified->value, LocationStatus::Rejected->value]),
+            $oneOf('verification', [...self::VERIFICATION]),
             mb_strlen($search) >= 2 ? $search : null,
         );
         if ($errors !== []) {

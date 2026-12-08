@@ -42,6 +42,10 @@ final class MapReleases
             throw new LocationRefused("Release {$version} is already registered.");
         }
         [$manifest, $manifestHash, $size] = $this->verify($version);
+        // §8.8.3: the dataset "must be confirmed as complete, compatible, licensed for the intended use, and
+        // production-suitable before adoption (EXTERNAL VALIDATION REQUIRED)" = EV-12. Until then production runs without
+        // a base map: the list view and typed coordinates (§8.8.4). Open question Q-135 asks whether an internal-only
+        // production release may be adopted earlier (risk register interim "Internal map and list view only").
         if ($manifest['environment'] === 'production' && ! (bool) config('alt.mapping.public.ev12_closed')) {
             throw new LocationRefused('A production map release can be registered only after EV-12 (map dataset and asset licences) is closed.');
         }
@@ -72,19 +76,32 @@ final class MapReleases
             throw new LocationRefused("The files of release {$version} changed after it was registered.");
         }
 
-        $release = DB::connection('central')->transaction(function () use ($release) {
-            $previous = MapRelease::query()->where('status', 'active')->lockForUpdate()->first();
-            if ($previous !== null && $previous->id !== $release->id) {
-                $previous->forceFill(['status' => 'retired', 'retired_at' => CarbonImmutable::now('UTC')])->save();
-            }
-            $release->forceFill(['status' => 'active', 'activated_at' => CarbonImmutable::now('UTC'),
-                'previous_version' => $previous?->id !== $release->id ? $previous?->version : $release->previous_version])->save();
-            $this->audit->record('mapping.release.activated', $release, after: ['version' => $release->version, 'previous_version' => $release->previous_version],
-                actor: AuditActor::system('Console'));
+        // D-62: the registry and storage/maps/active change together. The link is switched atomically (rename) as the last
+        // step inside the transaction; if the commit then fails, the previous target is put back.
+        $previousTarget = is_link($this->root().'/active') ? (string) readlink($this->root().'/active') : null;
+        $switched = false;
+        try {
+            $release = DB::connection('central')->transaction(function () use ($release, &$switched) {
+                $previous = MapRelease::query()->where('status', 'active')->lockForUpdate()->first();
+                if ($previous !== null && $previous->id !== $release->id) {
+                    $previous->forceFill(['status' => 'retired', 'retired_at' => CarbonImmutable::now('UTC')])->save();
+                }
+                $release->forceFill(['status' => 'active', 'activated_at' => CarbonImmutable::now('UTC'),
+                    'previous_version' => $previous?->id !== $release->id ? $previous?->version : $release->previous_version])->save();
+                $this->audit->record('mapping.release.activated', $release, after: ['version' => $release->version, 'previous_version' => $release->previous_version],
+                    actor: AuditActor::system('Console'));
+                $this->pointActiveAt($release->version);
+                $switched = true;
 
-            return $release;
-        });
-        $this->pointActiveAt($release->version);
+                return $release;
+            });
+        } catch (\Throwable $e) {
+            if ($switched && $previousTarget !== null) {
+                $this->pointActiveAt($previousTarget);
+            }
+
+            throw $e;
+        }
 
         return $release;
     }
@@ -112,11 +129,11 @@ final class MapReleases
 
         $size = 0;
         foreach ($manifest['files'] as $file => $meta) {
-            if (! is_string($file) || str_contains($file, '..') || str_starts_with($file, '/') || ! is_array($meta) || ! isset($meta['sha256'], $meta['size'])) {
+            if (! is_string($file) || ! $this->safePath($file) || ! is_array($meta) || ! isset($meta['sha256'], $meta['size'])) {
                 throw new LocationRefused('The manifest lists a file with a bad path or without sha256 and size.');
             }
             $full = $dir.'/'.$file;
-            if (! is_file($full) || filesize($full) !== (int) $meta['size'] || ! hash_equals((string) $meta['sha256'], (string) hash_file('sha256', $full))) {
+            if (is_link($full) || ! is_file($full) || filesize($full) !== (int) $meta['size'] || ! hash_equals((string) $meta['sha256'], (string) hash_file('sha256', $full))) {
                 throw new LocationRefused("Checksum or size mismatch for {$file}.");
             }
             $size += (int) $meta['size'];
@@ -134,8 +151,13 @@ final class MapReleases
     private function filesIn(string $dir): array
     {
         $out = [];
-        $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
+        $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::SELF_FIRST);
         foreach ($iterator as $file) {
+            // A release holds plain files and directories only: a link could point outside it, and the iterator would not
+            // look inside a linked directory for unlisted files.
+            if ($file instanceof \SplFileInfo && $file->isLink()) {
+                throw new LocationRefused('The release contains a link ('.ltrim(substr($file->getPathname(), strlen($dir)), '/').'); a release holds plain files only.');
+            }
             if ($file instanceof \SplFileInfo && $file->isFile()) {
                 $out[] = ltrim(substr($file->getPathname(), strlen($dir)), '/');
             }
@@ -144,15 +166,33 @@ final class MapReleases
         return $out;
     }
 
+    /** Relative path of plain segments: no absolute path, no backslash, no empty, "." or ".." segment. */
+    private function safePath(string $file): bool
+    {
+        if ($file === '' || str_starts_with($file, '/') || str_contains($file, '\\')) {
+            return false;
+        }
+        foreach (explode('/', $file) as $segment) {
+            if (in_array($segment, ['', '.', '..'], true) || preg_match('/^[A-Za-z0-9 ._,+-]+$/', $segment) !== 1) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private function pointActiveAt(string $version): void
     {
         $link = $this->root().'/active';
-        if (is_link($link)) {
-            unlink($link);
-        } elseif (file_exists($link)) {
+        if (! is_link($link) && file_exists($link)) {
             throw new LocationRefused('storage/maps/active exists and is not a link; remove it, then activate again.');
         }
-        symlink($version, $link);
+        // Atomic switch: a new link under a temporary name, renamed over the old one (no moment without a target).
+        $tmp = $this->root().'/.active-'.bin2hex(random_bytes(6));
+        if (! symlink($version, $tmp) || ! rename($tmp, $link)) {
+            @unlink($tmp);
+            throw new LocationRefused('storage/maps/active could not be switched to '.$version.'.');
+        }
     }
 
     private function validVersion(string $version): void

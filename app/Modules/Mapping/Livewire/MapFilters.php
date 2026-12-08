@@ -90,7 +90,7 @@ trait MapFilters
         if ($platform) {
             $options['onboarding'] = ['provisioned' => 'Provisioned', 'submitted' => 'Submitted', 'approved' => 'Approved', 'provisioning' => 'Being provisioned'];
             $options['tenant_status'] = collect(TenantStatus::cases())->mapWithKeys(fn (TenantStatus $s) => [$s->value => ucfirst(str_replace('_', ' ', $s->value))])->all();
-            $options['verification'] = [LocationStatus::Verified->value => 'Verified', LocationStatus::Pending->value => 'Not verified yet', LocationStatus::Rejected->value => 'Rejected'];
+            $options['verification'] = [LocationStatus::Verified->value => 'Verified', LocationStatus::Pending->value => 'Not verified yet', LocationStatus::Rejected->value => 'Rejected', 'none' => 'No location'];
         }
 
         return $options;

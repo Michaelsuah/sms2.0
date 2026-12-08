@@ -146,7 +146,10 @@ services:
     # the active base-map release, mounted read-only (storage/maps/active -> storage/maps/<release>, D-62); no database
     # network (network "tiles" is internal and holds only this container and nginx), no secrets, no Docker socket, no
     # privileges, read-only root file system. Starting limit about 0.5 CPU / 512 MB, to be measured (§8.8.3).
-    image: maptiler/tileserver-gl-light:v5.7.0
+    # D14-5: built FROM the upstream image pinned by version and digest, with its HIGH/CRITICAL findings removed
+    # (docker/tiles/Dockerfile); scanned by `make scan` like the other first-party images.
+    build: { context: docker/tiles }
+    image: sms20-tiles:dev
     profiles: [maps]
     command: ["--config", "/data/config.json", "--port", "8080", "--public_url", "${ALT_MAP_PUBLIC_URL:-/tiles/}"]
     user: "999:999"   # the image's own non-root "node" user

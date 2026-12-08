@@ -48,7 +48,7 @@ def main():
              "layers": [{"id": "background", "type": "background", "paint": {"background-color": "#eef1ec"}},
                         {"id": "basemap", "type": "raster", "source": "basemap"}]}
     json.dump(style, open(os.path.join(out, "styles", "alt-base.json"), "w"), indent=1)
-    config = {"options": {"paths": {"root": "/data", "fonts": "fonts", "styles": "styles", "mbtiles": ""}, "serveAllStyles": False, "serveAllFonts": False},
+    config = {"options": {"paths": {"root": "/data", "fonts": "fonts", "styles": "styles", "mbtiles": ""}, "frontPage": False, "serveAllStyles": False, "serveAllFonts": False},
               "styles": {"alt-base": {"style": "alt-base.json", "serve_rendered": False}}, "data": {"liberia": {"mbtiles": "liberia.mbtiles"}}}
     json.dump(config, open(os.path.join(out, "config.json"), "w"), indent=1)
     os.makedirs(os.path.join(out, "fonts"), exist_ok=True)

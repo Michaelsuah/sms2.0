@@ -163,8 +163,10 @@ return [
         ],
         // Point-in-country check (§8.8.2): only with AUTHORITATIVE boundary data held locally (EV-13). Until EV-13 is
         // closed, no boundary check runs and no boundary claim is made. path: a GeoJSON Polygon/MultiPolygon file.
+        // 'authoritative' is a LITERAL false, like public.ev12_closed: no environment variable can turn boundary claims
+        // on. It changes only by a reviewed code change after AfroLandTech records EV-13 as closed in docs/decisions/.
         'boundary' => [
-            'authoritative' => (bool) env('ALT_MAP_BOUNDARY_AUTHORITATIVE', false),
+            'authoritative' => false,
             'path' => env('ALT_MAP_BOUNDARY_PATH'),
         ],
         // GeoJSON endpoints (§8.8.4): at most this many points per response (the client narrows the view or filters for

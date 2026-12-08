@@ -30,7 +30,7 @@ final class SchoolGeoRows
             ->select([
                 's.code as id', DB::raw("'school' as kind"), 's.name', 'cur.county_code', 'cur.district_code', 'c.name as county_name', 'd.name as district_name',
                 'cat.key as category', 'cat.name as category_name', 'p.id as profile_id', DB::raw('NULL as record_id'), 'p.latitude', 'p.longitude',
-                'p.location_status as verification', 't.status as tenant_status', DB::raw("'provisioned' as onboarding"),
+                DB::raw("CASE WHEN p.latitude IS NULL AND p.location_status = 'pending' THEN 'none' ELSE p.location_status END as verification"), 't.status as tenant_status', DB::raw("'provisioned' as onboarding"),
                 DB::raw("EXISTS (SELECT 1 FROM school_locations sl WHERE sl.school_profile_id = p.id AND sl.status = 'pending') as correction_pending"),
             ]);
         if ($filters->level !== null) {
@@ -53,7 +53,7 @@ final class SchoolGeoRows
             ->select([
                 'r.reference as id', DB::raw("'onboarding' as kind"), 'r.school_name as name', 'c.code as county_code', 'd.code as district_code',
                 'c.name as county_name', 'd.name as district_name', 'cat.key as category', 'cat.name as category_name', DB::raw('NULL as profile_id'), 'r.id as record_id',
-                'r.latitude', 'r.longitude', DB::raw("'pending' as verification"), DB::raw('NULL as tenant_status'), 'r.status as onboarding', DB::raw('0 as correction_pending'),
+                'r.latitude', 'r.longitude', DB::raw("CASE WHEN r.latitude IS NULL THEN 'none' ELSE 'pending' END as verification"), DB::raw('NULL as tenant_status'), 'r.status as onboarding', DB::raw('0 as correction_pending'),
             ]);
         if ($filters->level !== null) {
             $levelId = DB::connection('central')->table('school_levels')->where('key', $filters->level)->value('id');
