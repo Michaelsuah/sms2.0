@@ -6,7 +6,14 @@ namespace Database\Seeders;
 
 use App\Modules\Authorization\Catalog\CatalogSync;
 use App\Modules\Authorization\Models\CentralPermission;
+use App\Modules\FeatureManagement\Catalog\ActivationClass;
+use App\Modules\FeatureManagement\Catalog\CatalogRepository;
 use App\Modules\FeatureManagement\Catalog\FeatureCatalogSync;
+use App\Modules\FeatureManagement\Models\OverrideEffect;
+use App\Modules\FeatureManagement\Models\TenantFeatureOverride;
+use App\Modules\FeatureManagement\Models\TenantFeatureState;
+use App\Modules\FeatureManagement\Runtime\FeatureState;
+use App\Modules\FeatureManagement\Runtime\FeatureStateCache;
 use App\Modules\Identity\Models\CentralRole;
 use App\Modules\Identity\Models\CentralUser;
 use App\Modules\Identity\Models\Role;
@@ -25,7 +32,9 @@ use App\Modules\Tenancy\Actions\TenantProvisioner;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\Support\ResolutionPurpose;
 use App\Modules\Tenancy\Support\TenantDatabaseResolver;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -102,6 +111,9 @@ final class E2eIdentitySeeder extends Seeder
             }
         }
 
+        // Prompt 15: the e2e school takes part in the pilot of the academic set-up and school configuration features.
+        $this->pilot($tenant, ['academic_year', 'school_configuration', 'users_roles']);
+
         // Prompt 14: one onboarding record with coordinates, so the map and its list have a point (fictional school).
         $this->locatedOnboardingRecord();
 
@@ -111,7 +123,8 @@ final class E2eIdentitySeeder extends Seeder
             foreach (['desktop-chromium', 'mobile'] as $project) {
                 foreach ([0, 1] as $retry) {
                     // Prompt 13: a second administrator per run for the offboarding page journey (own MFA enrolment).
-                    foreach (['admin', 'offboard'] as $prefix) {
+                    // Prompt 15: a third one for the academic structure builder journey.
+                    foreach (['admin', 'offboard', 'academic'] as $prefix) {
                         $user = SchoolUser::query()->firstOrCreate(['username' => "{$prefix}-{$project}-r{$retry}"], [
                             'user_type' => 'staff', 'name' => 'E2E School Admin', 'password' => self::PASSWORD, 'status' => 'active',
                         ]);
@@ -120,6 +133,38 @@ final class E2eIdentitySeeder extends Seeder
                 }
             }
         });
+    }
+
+    /**
+     * Test stack only: grants pilot features to the e2e school directly, as tests/Fixtures/FeatureManagement does. In a
+     * real installation a pilot grant is a platform override with its own approval (Prompt 08).
+     *
+     * @param  list<string>  $keys
+     */
+    private function pilot(Tenant $tenant, array $keys): void
+    {
+        $catalog = app(CatalogRepository::class);
+        $all = [];
+        $stack = $keys;
+        while ($stack !== []) {
+            $key = array_pop($stack);
+            $feature = $catalog->find($key);
+            if (isset($all[$key]) || $feature === null) {
+                continue;
+            }
+            $all[$key] = true;
+            $stack = [...$stack, ...$catalog->requires($key), ...($feature->parent_key !== null ? [$feature->parent_key] : [])];
+        }
+        foreach (array_keys($all) as $key) {
+            if ($catalog->find($key)?->activation_class !== ActivationClass::Central) {
+                continue;
+            }
+            TenantFeatureOverride::query()->firstOrCreate(['tenant_id' => $tenant->id, 'feature_key' => $key, 'effect' => OverrideEffect::Grant], [
+                'reason' => 'E2E pilot school', 'starts_at' => CarbonImmutable::now()->subMinute(), 'approved_by' => (string) Str::ulid(),
+            ]);
+            TenantFeatureState::query()->updateOrCreate(['tenant_id' => $tenant->id, 'feature_key' => $key], ['state' => FeatureState::Active, 'version' => 1]);
+        }
+        app(FeatureStateCache::class)->forgetTenant($tenant->id);
     }
 
     private function locatedOnboardingRecord(): void

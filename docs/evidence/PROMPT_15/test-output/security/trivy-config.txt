@@ -1,0 +1,16 @@
+
+Report Summary
+
+┌──────────────────────────┬────────────┬───────────────────┐
+│          Target          │    Type    │ Misconfigurations │
+├──────────────────────────┼────────────┼───────────────────┤
+│ docker/backup/Dockerfile │ dockerfile │         0         │
+├──────────────────────────┼────────────┼───────────────────┤
+│ docker/php/Dockerfile    │ dockerfile │         0         │
+├──────────────────────────┼────────────┼───────────────────┤
+│ docker/tiles/Dockerfile  │ dockerfile │         0         │
+└──────────────────────────┴────────────┴───────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+

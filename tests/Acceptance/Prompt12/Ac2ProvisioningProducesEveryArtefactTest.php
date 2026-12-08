@@ -48,11 +48,13 @@ test('AC2: provisioning an approved record produces every §9.9 artefact', funct
     $school = School::query()->findOrFail($record->school_id);
     $steps = $run->steps()->pluck('status', 'step')->all();
 
-    // The run: every step finished; the two hooks of later prompts are recorded, not faked.
+    // The run: every step finished; the hook of a later prompt is recorded, not faked. Prompt 15 wired the
+    // academic-structure hook (P12-F4; decision D15-3 in docs/decisions/2026-12-08-prompt-15-decisions.md), so only the
+    // SMS allocation hook (Prompt 18) is still pending.
     expect($record->status)->toBe(OnboardingStatus::Provisioned)
         ->and($run->status)->toBe(ProvisioningRun::COMPLETED_WITH_PENDING)
         ->and(array_keys($steps))->toBe(array_keys(ProvisionSchool::STEPS))
-        ->and(array_filter($steps, fn ($s) => $s !== ProvisioningStep::DONE))->toBe(['academic_structure' => 'pending_hook', 'sms_allocation' => 'pending_hook']);
+        ->and(array_filter($steps, fn ($s) => $s !== ProvisioningStep::DONE))->toBe(['sms_allocation' => 'pending_hook']);
 
     // Registry record with a generated permanent code, and the tenant registry record linked to it.
     expect($school->code)->toMatch('/^\d{8}$/')->and(str_starts_with($school->code, $record->district->code))->toBeTrue()
@@ -89,7 +91,8 @@ test('AC2: provisioning an approved record produces every §9.9 artefact', funct
     // Grading rules are never created; the checklist step says why (§9.9, §10.4.8, Prompt 22).
     expect($run->steps()->where('step', 'setup_checklist')->first()->detail['required_before_results'])->toHaveKey('grading_promotion')
         ->and($run->steps()->where('step', 'sms_allocation')->first()->detail['owner_prompt'])->toBe(18)
-        ->and($run->steps()->where('step', 'academic_structure')->first()->detail['owner_prompt'])->toBe(15);
+        ->and($run->steps()->where('step', 'academic_structure')->first()->detail)->toMatchArray(['hook' => 'AcademicStructureHook', 'checklist_step' => 'pending'])
+        ->and($run->steps()->where('step', 'academic_structure')->first()->detail['default_configuration'])->toStartWith('empty (Q-027)');
 
     // The invitation went to the administrator's email (Mailpit in development), with a single-use link.
     $invite = $this->messages->for('account_activation_invitation');

@@ -1,0 +1,158 @@
+PASS  ShellCheck: 23 scripts
+[kvm4] PLAN mode: rendering into /tmp/tmp.jNDCroENUN/render; nothing on this machine is changed
+[kvm4] plan mode: no authorization needed (nothing is changed)
+[kvm4] == step hardening
+[plan] env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ufw fail2ban
+[plan] adduser --disabled-password --gecos  altadmin
+[plan] usermod -aG sudo altadmin
+[kvm4] wrote /etc/ssh/sshd_config.d/10-sms20.conf
+[plan] sshd -t
+[plan] systemctl reload ssh
+[plan] ufw default deny incoming
+[plan] ufw default allow outgoing
+[plan] ufw limit 22/tcp
+[plan] ufw allow 80/tcp
+[plan] ufw allow 443/tcp
+[plan] ufw --force enable
+[kvm4] wrote /etc/fail2ban/jail.d/sms20.local
+[plan] systemctl restart fail2ban
+[kvm4] wrote /etc/apt/apt.conf.d/52sms20-unattended-upgrades
+[plan] systemctl enable --now unattended-upgrades
+[kvm4] == step packages
+[plan] apt-get update
+[plan] env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends nginx certbot python3-certbot-nginx redis-server supervisor restic php8.4-fpm php8.4-cli php8.4-mysql php8.4-redis php8.4-intl php8.4-zip php8.4-gd php8.4-bcmath php8.4-mbstring php8.4-xml php8.4-curl prometheus prometheus-alertmanager prometheus-node-exporter prometheus-blackbox-exporter prometheus-mysqld-exporter prometheus-redis-exporter
+[kvm4] == step storage
+[plan] mkdir -p /srv/sms20/app /srv/sms20/backup-staging /srv/sms20/maps /srv/sms20/app/storage/app/private /var/lib/node-exporter/textfile/backup /var/lib/node-exporter/textfile/app
+[plan] chmod 700 /srv/sms20/backup-staging
+[kvm4] allocation (§19.2.3): MySQL /var/lib/mysql ~60 GB; staging /srv/sms20/backup-staging ~30 GB; maps /srv/sms20/maps ~5 GB; documents /srv/sms20/app/storage/app ~50 GB; keep 30 GB free
+[kvm4] == step services
+[kvm4] wrote /etc/mysql/mysql.conf.d/zz-sms20.cnf
+[plan] systemctl restart mysql
+[kvm4] wrote /etc/redis/conf.d/sms20.conf
+[plan] sh -c echo 'include /etc/redis/conf.d/*.conf' >> /etc/redis/redis.conf
+[plan] systemctl restart redis-server
+[plan] adduser --system --group --home /srv/sms20/app --shell /usr/sbin/nologin sms20
+[kvm4] wrote /etc/php/8.4/fpm/pool.d/sms20.conf
+[plan] systemctl restart php8.4-fpm
+[plan] mkdir -p /var/www/letsencrypt
+[plan] ln -sfn /etc/nginx/sites-available/sms20.conf /etc/nginx/sites-enabled/sms20.conf
+[plan] rm -f /etc/nginx/sites-enabled/default
+[plan] certbot certonly --webroot -w /var/www/letsencrypt --non-interactive --agree-tos -m operations@example.invalid -d app.example.invalid --deploy-hook systemctl reload nginx
+[kvm4] wrote /etc/nginx/sites-available/sms20.conf
+[plan] nginx -t
+[plan] systemctl reload nginx
+[plan] mkdir -p /var/log/sms20
+[plan] chown sms20:sms20 /var/log/sms20
+[kvm4] wrote /etc/supervisor/conf.d/sms20-queues.conf
+[plan] supervisorctl reread
+[plan] supervisorctl update
+[kvm4] wrote /etc/cron.d/sms20-scheduler
+[kvm4] wrote /etc/logrotate.d/sms20
+[kvm4] == step backup
+[plan] adduser --system --group --home /srv/sms20/backup-staging --shell /usr/sbin/nologin altbackup
+[plan] env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends acl
+[plan] setfacl -R -m u:altbackup:rX /srv/sms20/app/storage/app
+[plan] setfacl -R -d -m u:altbackup:rX /srv/sms20/app/storage/app
+[plan] install -d -m 0755 /opt/alt-backup/bin /opt/alt-backup/lib
+[plan] install -m 0555 /home/afrolandtech/projects/sms2.0/infra/backup/bin/alt-backup /opt/alt-backup/bin/alt-backup
+[plan] install -m 0444 /home/afrolandtech/projects/sms2.0/infra/backup/lib/binlog.sh /opt/alt-backup/lib/
+[plan] install -m 0444 /home/afrolandtech/projects/sms2.0/infra/backup/lib/common.sh /opt/alt-backup/lib/
+[plan] install -m 0444 /home/afrolandtech/projects/sms2.0/infra/backup/lib/downloads.sh /opt/alt-backup/lib/
+[plan] install -m 0444 /home/afrolandtech/projects/sms2.0/infra/backup/lib/dump.sh /opt/alt-backup/lib/
+[plan] install -m 0444 /home/afrolandtech/projects/sms2.0/infra/backup/lib/metrics.sh /opt/alt-backup/lib/
+[plan] install -m 0444 /home/afrolandtech/projects/sms2.0/infra/backup/lib/restore.sh /opt/alt-backup/lib/
+[plan] chown altbackup:altbackup /srv/sms20/backup-staging /var/lib/node-exporter/textfile/backup
+[plan] install -d -m 0770 -o sms20 -g sms20 /srv/sms20/app/storage/app/platform-exports
+[plan] setfacl -m u:altbackup:rwx -d -m u:altbackup:rwx -d -m u:sms20:rwx /srv/sms20/app/storage/app/platform-exports
+[plan] install -d -m 0755 /etc/alt-backup/keys
+[kvm4] wrote /etc/alt-backup/backup.env
+[kvm4] wrote /etc/systemd/system/alt-backup-stream.service
+[kvm4] wrote /etc/systemd/system/alt-backup@.service
+[kvm4] wrote /etc/systemd/system/alt-backup-nightly.timer
+[kvm4] wrote /etc/systemd/system/alt-backup-binlog.timer
+[kvm4] wrote /etc/systemd/system/alt-backup-work.timer
+[kvm4] wrote /etc/systemd/system/alt-backup-metrics.timer
+[plan] systemctl daemon-reload
+[plan] systemd-run --uid=altbackup --gid=altbackup --wait --pipe --property=EnvironmentFile=/etc/alt-backup/backup.env /opt/alt-backup/bin/alt-backup init-repo
+[plan] systemctl enable --now alt-backup-stream.service alt-backup-nightly.timer alt-backup-binlog.timer alt-backup-work.timer alt-backup-metrics.timer
+[kvm4] == step monitoring
+[kvm4] wrote /etc/prometheus/prometheus.yml
+[kvm4] wrote /etc/prometheus/rules/alerts.yml
+[kvm4] wrote /etc/prometheus/targets/http.yml
+[kvm4] wrote /etc/prometheus/targets/tls.yml
+[kvm4] wrote /etc/prometheus/targets/tiles.yml
+[kvm4] wrote /etc/prometheus/blackbox.yml
+[kvm4] wrote /etc/prometheus/alertmanager.yml
+[plan] chgrp prometheus /etc/prometheus/alertmanager.yml
+[kvm4] wrote /etc/default/prometheus
+[kvm4] wrote /etc/default/prometheus-alertmanager
+[kvm4] wrote /etc/default/prometheus-node-exporter
+[kvm4] wrote /etc/default/prometheus-blackbox-exporter
+[kvm4] wrote /etc/default/prometheus-mysqld-exporter
+[kvm4] wrote /etc/default/prometheus-redis-exporter
+[plan] chown sms20:sms20 /var/lib/node-exporter/textfile/app
+[plan] systemctl restart prometheus prometheus-alertmanager prometheus-node-exporter prometheus-blackbox-exporter prometheus-mysqld-exporter prometheus-redis-exporter
+[kvm4] done. Next: the verification checklist in docs/runbooks/kvm4-provisioning.md.
+PASS  plan mode runs every step without changing this machine
+PASS  no unresolved placeholder in any rendered file
+PASS  MySQL listens on localhost only, binlog on
+PASS  MySQL buffer pool comes from the measured input, not a default
+PASS  Redis bound to localhost, no eviction of queues
+PASS  SSH: keys only, no root login
+PASS  UFW opens only 22, 80 and 443
+PASS  Supervisor runs the six queues (§19.2.2)
+PASS  every monitoring component listens on 127.0.0.1 only
+PASS  PHP-FPM pool clears the environment (D5-2: no provisioning/restore secrets in PHP-FPM)
+PASS  backup timers: nightly, 15-minute binlog shipping, work queue
+PASS  no production artefact shares the host PID namespace (security re-review R-4)
+PASS  nginx site proxies no monitoring endpoint
+Checking /etc/prometheus/prometheus.yml
+  SUCCESS: 1 rule files found
+ SUCCESS: /etc/prometheus/prometheus.yml is valid prometheus config file syntax
+
+Checking /etc/prometheus/rules/alerts.yml
+  SUCCESS: 37 rules found
+
+PASS  rendered Prometheus configuration and rules are valid
+Checking '/c/alertmanager.yml'  SUCCESS
+Found:
+ - global config
+ - route
+ - 1 inhibit rules
+ - 2 receivers
+ - 0 templates
+
+PASS  rendered Alertmanager configuration is valid
+[kvm4] REFUSED: no authorization record given (--authorization=docs/decisions/deployments/<record>.md)
+PASS  real run without an authorization record is refused
+[kvm4] REFUSED: MYSQL_INNODB_BUFFER_POOL_SIZE, MYSQL_MAX_CONNECTIONS and REDIS_MAXMEMORY must be measured values
+PASS  real run with measurement markers is refused
+[kvm4] REFUSED: line 22: PLAN is not a provisioning setting
+PASS  an environment file cannot set anything but provisioning settings (PLAN=1)
+[kvm4] REFUSED: RENDER_ROOT must be a new or empty directory, never /
+PASS  plan mode never renders into /
+[kvm4] REFUSED: the authorization record is not committed
+PASS  an uncommitted record is refused
+[kvm4] REFUSED: the authorization record is not on any remote branch (push it for review first)
+PASS  a committed record that was never pushed is refused
+[kvm4] REFUSED: this machine is other-host, not the authorized target sms20-gate-test
+PASS  a record for another host is refused (wrong machine)
+[kvm4] REFUSED: the authorization record does not name the target host sms20-gate (line "Host: ...")
+PASS  a host name that only starts like the record's host is refused (exact match)
+[kvm4] REFUSED: the authorization record does not name infra/kvm4/provision.sh (line "Authorizes: infra/kvm4/provision.sh")
+PASS  a record that does not name the script is refused
+[kvm4] REFUSED: the authorization record expired on 2026-01-31
+PASS  an expired record is refused
+[kvm4] REFUSED: the authorization record file name must contain AUTHORIZED
+PASS  a record without AUTHORIZED in its name is refused
+[kvm4] REFUSED: the authorization record must be inside docs/decisions/deployments/
+PASS  a record outside the deployments folder is refused
+[kvm4] REFUSED: the provisioning scripts have local changes (infra/ must match the repository)
+PASS  modified provisioning scripts are refused
+[kvm4] authorized by 2026-12-02-AUTHORIZED-gate-test.md (valid until 2099-12-31)
+[kvm4] done. Next: the verification checklist in docs/runbooks/kvm4-provisioning.md.
+PASS  a pushed, valid record naming the script and the host passes the gate
+[kvm4] authorized by 2026-12-02-AUTHORIZED-gate-test.md (valid until 2099-12-31)
+[kvm4] REFUSED: a live media package is installed. Live audio/video never runs on the main VPS (D-54, §19.2.2).
+PASS  D-54: a live media package on the host stops the run
+== 31 passed, 0 failed

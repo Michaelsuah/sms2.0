@@ -60,6 +60,19 @@ return [
     'table:document_number_patterns' => ['category' => 2, 'module' => 'onboarding', 'description' => 'Document number counters: numbers are never reused and stay verifiable (§10.4.10, D-26)'],
     'table:student_id_sequences' => ['category' => 2, 'module' => 'onboarding', 'description' => 'Student ID counters: identifiers are never reused (§8.5, §10.2.2)'],
 
+    // Prompt 15 academic calendar (ACS-01–ACS-07, ADR 0020). The structure, levels and curriculum give meaning to every
+    // grade, attendance and examination record (§9.11.6), so they are academic records, kept like those records.
+    'table:academic_levels' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'academic_calendar', 'description' => 'Academic levels offered, with grading model type (§10.3.2)'],
+    'table:academic_years' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'academic_calendar', 'description' => 'Academic years (§9.11.1)'],
+    'table:academic_structures' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'academic_calendar', 'description' => 'Versioned academic structures per year (§9.11.3)'],
+    'table:academic_structure_levels' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'academic_calendar', 'description' => 'Which levels use which structure in a year'],
+    'table:structure_levels' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'academic_calendar', 'description' => 'Structure terminology per depth (§9.11.1)'],
+    'table:structure_nodes' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'academic_calendar', 'description' => 'Semesters, periods, terms and other structure instances'],
+    'table:final_examinations' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'academic_calendar', 'description' => 'Final examinations, separate from periods (§9.11.2)'],
+    'table:curriculum_versions' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'academic_calendar', 'description' => 'Curriculum versions per level (§10.3.2)'],
+    'table:curriculum_subjects' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'academic_calendar', 'description' => 'Subjects of a curriculum version, core or optional'],
+    'table:structure_correction_requests' => ['category' => 2, 'module' => 'academic_calendar', 'description' => 'Corrections of locked structures with before/after configuration (§9.11.5, D-60)'],
+
     // School file storage (private/<tenant key>/, ADR 0006). "path" is the folder below the school's storage root
     // that the class covers ('' = the whole root). Later prompts split out their own classes with their own path
     // (issued documents, Prompt 27, will be academic records); the deletion job refuses to purge a folder that

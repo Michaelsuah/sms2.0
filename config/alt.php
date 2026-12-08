@@ -1,6 +1,8 @@
 <?php
 
 declare(strict_types=1);
+use App\Modules\AcademicCalendar\AcademicCalendarServiceProvider;
+use App\Modules\AcademicCalendar\Provisioning\AcademicStructureHook;
 use App\Modules\Authorization\AuthorizationServiceProvider;
 use App\Modules\Authorization\Catalog\CatalogSync;
 use App\Modules\Backup\BackupServiceProvider;
@@ -13,6 +15,7 @@ use App\Modules\Monitoring\MonitoringServiceProvider;
 use App\Modules\Onboarding\OnboardingServiceProvider;
 use App\Modules\PlatformAdmin\PlatformAdminServiceProvider;
 use App\Modules\Registry\RegistryServiceProvider;
+use App\Modules\SchoolConfig\SchoolConfigServiceProvider;
 use App\Modules\Tenancy\TenancyServiceProvider;
 use App\Modules\TenantExport\TenantExportServiceProvider;
 use App\Modules\TenantLifecycle\TenantLifecycleServiceProvider;
@@ -45,13 +48,15 @@ return [
         TenantLifecycleServiceProvider::class,
         TenantExportServiceProvider::class,
         MappingServiceProvider::class,
+        AcademicCalendarServiceProvider::class,
+        SchoolConfigServiceProvider::class,
     ],
 
     // Prompt 12 (ADR 0017): provisioning hooks filled by later prompts. Null = the step is recorded as "pending_hook"
     // with its instruction; nothing is invented. academic_structure_hook: a class with run(), executed inside the new
-    // school (Prompt 15).
+    // school. Prompt 15 (P12-F4, ADR 0020 §8): set; the default configuration stays empty (Q-027).
     'onboarding' => [
-        'academic_structure_hook' => null,
+        'academic_structure_hook' => AcademicStructureHook::class,
         // N12-7 [REC]: tenant key = prefix + school code (s06001001). Tests use a random prefix per run so parallel
         // test processes never share a school database name.
         'tenant_key_prefix' => 's',
