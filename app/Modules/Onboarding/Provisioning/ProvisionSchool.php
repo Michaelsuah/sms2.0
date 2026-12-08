@@ -324,9 +324,10 @@ final class ProvisionSchool
         }
 
         return $this->inSchool($record, function () use ($hook) {
-            app()->call([app($hook), 'run']);
+            // Prompt 15: the hook says what it did, recorded on the run (Q-027: an empty configuration, never invented).
+            $detail = app()->call([app($hook), 'run']);
 
-            return [ProvisioningStep::DONE, ['hook' => class_basename($hook)]];
+            return [ProvisioningStep::DONE, ['hook' => class_basename($hook), ...(is_array($detail) ? $detail : [])]];
         });
     }
 

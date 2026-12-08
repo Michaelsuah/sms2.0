@@ -17,3 +17,7 @@ parameters:
         # Prompt 08: used by every feature job from Prompt 18 on; its test fixture lives outside the analysed paths.
         - identifier: trait.unused
           path: app/Modules/FeatureManagement/Jobs/FeatureAware.php
+        # Prompt 15: used by attendance (Prompt 19) and grade/examination records (Prompt 20); its test fixture lives
+        # outside the analysed paths.
+        - identifier: trait.unused
+          path: app/Modules/AcademicCalendar/Api/ReferencesAcademicStructure.php
