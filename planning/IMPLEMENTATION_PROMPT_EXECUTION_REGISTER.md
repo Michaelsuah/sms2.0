@@ -69,7 +69,7 @@ Prompt 07 (AC5) built the reusable framework: `App\Modules\Authorization\Approva
 | 7 | Transcript, diploma and transfer-certificate issuance and reissue | `academic_document_issuance` | 27 | school `documents.approve` | Framework ready; wiring in 27 |
 | 8 | Location verification (capturer cannot verify) | `location_verification` | 14 | platform `location.verify` | **Wired in 14 ✔** — `SchoolLocations` through `ApprovalService`: the maker and every contributor (onboarding creator, editors, provisioner) are refused, audited outside the transaction and alerted; makers may be platform (`onboarding.manage`) or school (`location.propose_correction`) through `ApprovalOperation::requesterDomains()`; requests wait 90 days through the new `open(..., ttlHours:)` argument (framework default unchanged). ADR 0019 §3 |
 | 9 | Grants of identifiable-record access to governance users | `identifiable_record_grant` | 34 | platform `governance.grant_records` | Framework ready; wiring in 34 |
-| 10 | Changes to locked academic structures | `locked_structure_change` | 15 | school `academic.structure_correction_approve` | Framework ready; wiring in 15 |
+| 10 | Changes to locked academic structures | `locked_structure_change` | 15 | school `academic.structure_correction_approve` | **Wired in 15 ✔** — `StructureCorrections` through `ApprovalService` (`LockedStructureChange`): the requester is refused by the framework outside our transaction (audited, alert); decision, consumption and the in-place change commit in one transaction; payload bound to the base version and the new configuration |
 
 ## Prompt 07 fail-closed stubs ("wired in NN")
 
@@ -80,7 +80,7 @@ These are deliberate fail-closed defaults, not finished features. Each is replac
 | ~~`FailClosedFeatureGate`~~ (`ModulePolicy::featureAllows`) | **Replaced in Prompt 08** by `RuntimeFeatureGate` (ADR 0011); the stub and its test allow-list are removed | 08 ✔ |
 | ~~`NoGeoAssignments`~~ (`GeoScope::for`) | **Replaced in Prompt 10** by `RegistryGeoAssignments` (ADR 0013): scope comes from the central governance assignment records; the stub is removed | 10 ✔ |
 | `NoGuardianLinks` (parent "own linked students" scope) | Links nobody → parents see no student record | 16 |
-| Assignment class/subject/year references | Opaque strings, no foreign keys | 15/17 |
+| Assignment class/subject/year references | Opaque strings, no foreign keys. Prompt 15 created `academic_years` but did not link assignments to it (assignments are reworked with classes and subjects) | 17 |
 
 ## Prompt 07 follow-ups (architecture review C-4 and later reviews)
 

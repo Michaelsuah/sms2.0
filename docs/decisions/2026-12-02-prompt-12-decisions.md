@@ -44,7 +44,7 @@ decision (D-01…D-71).
 | P12-F1 | Manual §13 check by a person: onboard "Demo Mission School" in a test county and district; check the code, the database, the invitation in Mailpit and the checklist (`docs/evidence/PROMPT_12/MANUAL_CHECK.md`) | Person (AfroLandTech) |
 | P12-F2 | Applicant status notices through the Notification Engine (rebinding `OnboardingNotifier`). **Recorded deferral: no applicant notice reaches a person yet** (D12-3) | 18 |
 | P12-F3 | Apply the pending initial SMS allocation of every school provisioned before Prompt 18 (Q-124) | 18 |
-| P12-F4 | Set `alt.onboarding.academic_structure_hook`; schools provisioned before then get their structure through the checklist (Q-027) | 15 |
+| P12-F4 | Set `alt.onboarding.academic_structure_hook`; schools provisioned before then get their structure through the checklist (Q-027) | 15 — **closed in Prompt 15** (`AcademicStructureHook`, empty default; D15-3) |
 | P12-F5 | Platform figures still shown as placeholders: subscription-status filter (26), active students (37), PWA adoption (30), SMS usage (18) | 18/26/30/37 |
 | P12-F6 | Replace the remaining unnamed throttles (identity administration, file downloads, onboarding photos, gallery) with named, per-purpose limiters | 38 |
 | P12-F7 | Re-send an invitation from the console (today: `onboarding:reinvite` on the server) | 30 |

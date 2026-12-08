@@ -216,7 +216,7 @@ Roles are school-configurable. Baseline roles in §16.1 are **templates**, and n
 | school.users.manage, school.roles.manage | Roles & Permissions; Admin Management | 10.1 | School Administrator | grants audited §16.2 |
 | school.config.manage | school configuration, branding, terminology | 8.3, 22 | School Administrator | |
 | school.academic.structure_manage | Academic Year & structure | 9.11, 10.3 | School Admin | |
-| school.academic.structure_approve_correction | correction of a locked structure | 9.11.5 | "Authorization" (role unnamed) | MC |
+| school.academic.structure_correction_approve (Prompt 15, D15-2) | correction of a locked structure | 9.11.5 | "Authorization" (role unnamed) | MC |
 | school.academic.manage_rules | "manage academic rules" (grading formulas, promotion rules) | 10.4.8, 16.2 | — | school approval before activation |
 | school.academic.approve_rules | school approval of rule set | 10.4.8 | "authorized school role" | |
 | school.sponsor.assign | designate Class Sponsors/Assistants; set assistant grants | 10.3.1 | School Administrator | |
