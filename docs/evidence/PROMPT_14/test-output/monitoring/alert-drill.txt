@@ -1,0 +1,11 @@
+13:16:37 == Live alert drill
+13:16:44 injected: a central backup failed for real (unavailable destination), recorded by the agent
+13:16:46 injected: notifications job created 6 minutes ago, queue worker stopped
+13:16:48 Prometheus: Watchdog firing after 2 s
+13:16:48 PASS  Watchdog delivered by Alertmanager to the receiver (3 e-mail)
+13:17:36 Prometheus: BackupFailed firing after 48 s
+13:17:36 PASS  BackupFailed delivered by Alertmanager to the receiver (2 e-mail)
+13:19:29 Prometheus: NotificationQueueWaitHigh firing after 113 s
+13:19:29 PASS  NotificationQueueWaitHigh delivered by Alertmanager to the receiver (2 e-mail)
+13:19:33 injected data removed, queue worker restarted
+13:19:33 == 3 passed, 0 failed
