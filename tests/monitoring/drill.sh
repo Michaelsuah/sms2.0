@@ -42,8 +42,10 @@ say "injected: a central backup failed for real (unavailable destination), recor
 say "injected: notifications job created 6 minutes ago, queue worker stopped"
 
 # ALERTS{alertname="X", alertstate="firing"} has a result only while the alert fires.
-firing() { "${MON[@]}" exec -T prometheus wget -qO- "http://localhost:9090/api/v1/query?query=ALERTS%7Balertname%3D%22$1%22%2Calertstate%3D%22firing%22%7D" 2>/dev/null \
-    | grep -q '"result":\[{' && echo firing; }
+# The query result is captured first, then searched: grep -q in a pipe can end the pipe early (SC2337).
+firing() { local result
+    result="$("${MON[@]}" exec -T prometheus wget -qO- "http://localhost:9090/api/v1/query?query=ALERTS%7Balertname%3D%22$1%22%2Calertstate%3D%22firing%22%7D" 2>/dev/null)"
+    grep -q '"result":\[{' <<<"$result" && echo firing; }
 mailed() { "${DEV[@]}" exec -T mailpit wget -qO- "http://localhost:8025/api/v1/search?query=$1" 2>/dev/null | grep -o '"messages_count":[0-9]*' | cut -d: -f2; }
 
 for alert in Watchdog BackupFailed NotificationQueueWaitHigh; do
