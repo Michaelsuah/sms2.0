@@ -2,7 +2,7 @@
 
 **Status:** Passed with recorded deferrals (9 December 2026), pending AfroLandTech's answers to Q-150 to Q-154 and the §13 manual check by a person.
 
-**Branch and commit:** `prompt/16-learner-identity-students`, cut at 83b6f67, the head of Prompt 15, which was merged into `main` as PR #20 (26966c9). Code a855893, tests 48dcd87, docs a2c7bcc, evidence and register in the commit that follows. The suites ran on the working tree before these commits; no code or test changed between the runs and the commits, and the manifest names a2c7bcc.
+**Branch and commit:** `prompt/16-learner-identity-students`, cut at 83b6f67, the head of Prompt 15, which was merged into `main` as PR #20 (26966c9). Code a855893, tests 48dcd87, docs a2c7bcc, evidence 2379947. PR #21 (https://github.com/Michaelsuah/sms2.0/pull/21). The suites ran on the working tree before these commits; no code or test changed between the runs and the commits, and the manifest names a2c7bcc.
 
 **Current state found at start** (`CURRENT_STATE.md`):
 - **Reused:**
