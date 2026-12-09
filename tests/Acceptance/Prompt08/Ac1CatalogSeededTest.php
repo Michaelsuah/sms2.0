@@ -110,7 +110,8 @@ test('AC1: foundations are not catalog entries (§8.7.4, §29.A.6, FEA-06)', fun
 // The released entries are exactly those whose building prompt has passed; any other released entry still fails.
 test('AC1: modules not yet built start "in development"; only modules whose prompt has passed are released (pilot)', function () {
     $released = ['platform.features', 'dashboard', 'platform.geography', 'governance.assignments', 'platform.tenancy', 'platform.tenant_export', 'platform.mapping',
-        'school_configuration', 'users_roles', 'academic_year']; // Prompt 08, Prompt 09, Prompt 10 (×2), Prompt 12, Prompt 13, Prompt 14, Prompt 15 (×3)
+        'school_configuration', 'users_roles', 'academic_year', 'students', 'guardians', 'admissions', 'platform.learner_identity'];
+    // Prompt 08, Prompt 09, Prompt 10 (×2), Prompt 12, Prompt 13, Prompt 14, Prompt 15 (×3), Prompt 16 (×4)
     expect(Feature::query()->where('release_status', '!=', ReleaseStatus::InDevelopment->value)->orderBy('key')->pluck('key')->all())->toBe(collect($released)->sort()->values()->all());
     foreach ($released as $key) {
         expect(Feature::query()->where('key', $key)->sole()->release_status)->toBe(ReleaseStatus::Pilot);
