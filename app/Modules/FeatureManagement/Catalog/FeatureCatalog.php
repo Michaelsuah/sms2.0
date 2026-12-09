@@ -30,7 +30,7 @@ use InvalidArgumentException;
  */
 final class FeatureCatalog
 {
-    public const VERSION = 6;
+    public const VERSION = 7;
 
     private const P = 'platform';
 
@@ -57,7 +57,8 @@ final class FeatureCatalog
         'platform.sms' => ['SMS Credit Allocation', 'module', null, 'platform', self::P, 'Credit ledger', '§29.A.1, §12.5, D-29, D-31', []],
         // Prompt 14 built location verification and the internal/governance map and moved this entry to pilot (catalog version 5).
         'platform.mapping' => ['School Network Mapping', 'module', null, 'platform', self::P, 'Coordinates, verification, tiles', '§29.A.1, §8.8', ['platform.tenancy'], ['release' => 'pilot']],
-        'platform.learner_identity' => ['Learner Identity Service', 'module', null, 'platform', self::P, 'Learner IDs, duplicate review, merges (serves Student Management)', '§29.A.1, §10.2.2', []],
+        // Prompt 16 built the Learner Identity Service and moved this entry to pilot (catalog version 7).
+        'platform.learner_identity' => ['Learner Identity Service', 'module', null, 'platform', self::P, 'Learner IDs, duplicate review, merges (serves Student Management)', '§29.A.1, §10.2.2', [], ['release' => 'pilot']],
         'platform.transfer_verification' => ['Transfer Verification Service', 'module', null, 'platform', self::P, 'Cross-school packet release (serves Student Transfers)', '§29.A.1, §10.9.5', []],
         'platform.tenant_export' => ['Tenant Database Export', 'module', null, 'platform', self::P, 'Backup, moves, offboarding (depends on the resolver, part of the tenancy foundation)', '§29.A.1, §19.1, §9.10.5', [], ['release' => 'pilot', 'jobs' => ['Manual tenant exports (D-45 approval, D-46 notice)', 'Pre-deletion backup (§9.10.5)', 'Structured self-service export', 'exports:expire (links, staged bundles, expired exports)']]],
         'platform.devices' => ['Device & Installation Management', 'module', null, 'platform', self::P, 'Registry, block/revoke', '§29.A.1, §14.6', []],
@@ -79,9 +80,11 @@ final class FeatureCatalog
         // entries to pilot (catalog version 6).
         'school_configuration' => ['School Configuration', 'module', null, 'base', self::S, 'Base administration: terminology, branding, preferences', '§29.A.3, §22', [], ['release' => 'pilot']],
         'users_roles' => ['Users & Roles', 'module', null, 'base', self::S, 'School user accounts, roles and permission grants', '§29.A.3, §10.1, §16.2', [], ['release' => 'pilot']],
-        'students' => ['Student Management', 'module', null, 'base', self::S, 'Core records, identity references', '§29.A.3, §10.2', ['platform.learner_identity']],
+        // Prompt 16 built student records, guardians and the admissions foundation and moved these three entries to pilot
+        // (catalog version 7). Enrollment (class placement) is Prompt 17.
+        'students' => ['Student Management', 'module', null, 'base', self::S, 'Core records, identity references', '§29.A.3, §10.2', ['platform.learner_identity'], ['release' => 'pilot']],
         'students.enrollment' => ['Enrollment Management', 'submodule', 'students', 'base', self::S, 'Assigning students to a class/section for an academic year (base per D8-2, Q-106)', '§10.2, §21', ['classes', 'academic_year']],
-        'guardians' => ['Parents/Guardians', 'module', null, 'base', self::S, 'Guardian records and linkage to students', '§29.A.3, §10.2', ['students']],
+        'guardians' => ['Parents/Guardians', 'module', null, 'base', self::S, 'Guardian records and linkage to students', '§29.A.3, §10.2', ['students'], ['release' => 'pilot']],
         // Prompt 15 built academic years, structures, levels and curriculum and moved this entry to pilot (catalog version 6).
         'academic_year' => ['Academic Year & Session', 'module', null, 'base', self::S, 'Configurable Year/Semester/Period hierarchy', '§29.A.3, §9.11, §10.3', [], ['release' => 'pilot']],
         'classes' => ['Classes', 'module', null, 'base', self::S, 'Class/grade levels and sections', '§29.A.3, §10.3', ['academic_year']],
@@ -91,7 +94,8 @@ final class FeatureCatalog
         'class_sponsors' => ['Class Sponsors', 'module', null, 'base', self::S, 'Class Sponsor and Assistant Sponsor assignment', '§29.A.3, §10.3.1, §21', ['classes', 'academic_year', 'users_roles', 'hr.staff_records']],
 
         // ── §29.A.3 School Management: centrally activated (C) ─────────────────────────────────────────────────
-        'admissions' => ['Admissions', 'module', null, 'central', self::S, 'Applications, offers', '§29.A.3, §10.2', ['website']],
+        // Q-148: §29.A.3 says Admissions depends on Website, §21 the other way round. Kept as recorded until AfroLandTech answers.
+        'admissions' => ['Admissions', 'module', null, 'central', self::S, 'Applications, offers', '§29.A.3, §10.2', ['website'], ['release' => 'pilot']],
         'attendance' => ['Attendance (student, staff)', 'module', null, 'central', self::S, 'Daily/period attendance', '§29.A.3, §10.5, §21', ['timetable'], ['jobs' => ['Absence notifications']]],
         'grades' => ['Assessment (Grade Submission, Examinations, Grading)', 'module', null, 'central', self::S, 'Period grades, semester examinations, grading scales and formulas', '§29.A.3, §10.4, §21', ['academic_year', 'class_subjects', 'timetable']],
         'grades.assessment_components' => ['Assessment Components', 'submodule', 'grades', 'central', self::S, 'Configurable assessment components', '§10.4.11, §21.1', []],

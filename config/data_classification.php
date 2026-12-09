@@ -60,6 +60,19 @@ return [
     'table:document_number_patterns' => ['category' => 2, 'module' => 'onboarding', 'description' => 'Document number counters: numbers are never reused and stay verifiable (§10.4.10, D-26)'],
     'table:student_id_sequences' => ['category' => 2, 'module' => 'onboarding', 'description' => 'Student ID counters: identifiers are never reused (§8.5, §10.2.2)'],
 
+    // Prompt 16 students, guardians and admissions (STU-01–STU-04, LID-03, ADR 0021). Student records, their lifecycle,
+    // identifiers and previous schools are academic records; guardians, form fields and applications are Category 1 and
+    // stay unverified until AfroLandTech confirms no retention applies (EV-01).
+    'table:students' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'students', 'description' => 'Student records with the Learner ID reference and Student ID (§10.2, §10.2.2)'],
+    'table:student_identifiers' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'students', 'description' => 'Learner ID, Student ID and external identifier history (§10.2.2 A, E)'],
+    'table:student_status_history' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'students', 'description' => 'Append-only student lifecycle (§10.2.3)'],
+    'table:previous_school_references' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'students', 'description' => 'Previous school references (§10.2.2 F)'],
+    'table:guardians' => ['category' => 1, 'retention_verified' => false, 'module' => 'guardians', 'description' => 'Parents and guardians (§10.2)'],
+    'table:student_guardians' => ['category' => 1, 'retention_verified' => false, 'module' => 'guardians', 'description' => 'Student–guardian links with relationship and main contact (§10.2)'],
+    'table:custom_field_definitions' => ['category' => 1, 'retention_verified' => false, 'module' => 'students', 'description' => 'School-defined student and application form fields (§10.2.1)'],
+    'table:custom_field_values' => ['category' => 1, 'retention_verified' => false, 'module' => 'students', 'description' => 'Values of the school-defined fields (§10.2.1)'],
+    'table:applicants' => ['category' => 1, 'retention_verified' => false, 'module' => 'admissions', 'description' => 'Applications to the school (§10.2)'],
+    'table:applicant_reviews' => ['category' => 1, 'retention_verified' => false, 'module' => 'admissions', 'description' => 'Append-only application review steps (§10.2)'],
     // Prompt 15 academic calendar (ACS-01–ACS-07, ADR 0020). The structure, levels and curriculum give meaning to every
     // grade, attendance and examination record (§9.11.6), so they are academic records, kept like those records.
     'table:academic_levels' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'academic_calendar', 'description' => 'Academic levels offered, with grading model type (§10.3.2)'],

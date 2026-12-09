@@ -51,6 +51,10 @@ services:
     # Prompt 05 TEN-10: a second host name for the same server, so a test can move a school's database to another
     # host in the registry and prove the resolver follows the registry, not a fixed host.
     networks: { backend: { aliases: [mysql-alt] } }
+    # Prompt 16 concurrency acceptance test: 100 registration processes at once, each holding a central AND a school
+    # connection, need more than MySQL's default 151 connections. Test stack only; the base flags are repeated because
+    # a command override replaces the list. This is not a production capacity figure (D-05 sizing stays Prompt 43's).
+    command: ["--log-bin=mysql-bin", "--binlog-expire-logs-seconds=604800", "--log-bin-trust-function-creators=ON", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--max-connections=400"]
   redis:
     command: ["redis-server", "--save", "", "--appendonly", "no"]
     volumes: !reset []
