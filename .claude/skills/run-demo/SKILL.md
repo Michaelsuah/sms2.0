@@ -58,7 +58,7 @@ Password for every account: `demo only passphrase`.
 | Governance | county.officer@demo.test | county_education_officer, assigned to "Demo County" |
 | Governance | deo@demo.test | district_education_officer, assigned to "Demo District" |
 | School demo1 | admin, principal, bursar, registrar, teacher | the matching school role templates |
-| School demo2 | admin | school_administrator (shows tenant isolation) |
+| School demo2 | admin, registrar | school_administrator (shows tenant isolation); registrar (Prompt 16: a learner who already exists at demo1) |
 
 ## Rules
 

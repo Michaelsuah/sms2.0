@@ -113,6 +113,8 @@ final class E2eIdentitySeeder extends Seeder
 
         // Prompt 15: the e2e school takes part in the pilot of the academic set-up and school configuration features.
         $this->pilot($tenant, ['academic_year', 'school_configuration', 'users_roles']);
+        // Prompt 16: and in the pilot of students, guardians, admissions and the central Learner Identity Service.
+        $this->pilot($tenant, ['students', 'guardians', 'admissions', 'platform.learner_identity']);
 
         // Prompt 14: one onboarding record with coordinates, so the map and its list have a point (fictional school).
         $this->locatedOnboardingRecord();
@@ -130,6 +132,11 @@ final class E2eIdentitySeeder extends Seeder
                         ]);
                         $user->roles()->syncWithoutDetaching([$role->id]);
                     }
+                    // Prompt 16: a registrar per run for the registration journey (the baseline Registrar template).
+                    $registrar = Role::query()->where('key', 'registrar')->firstOrFail();
+                    SchoolUser::query()->firstOrCreate(['username' => "registrar-{$project}-r{$retry}"], [
+                        'user_type' => 'staff', 'name' => 'E2E Registrar', 'password' => self::PASSWORD, 'status' => 'active',
+                    ])->roles()->syncWithoutDetaching([$registrar->id]);
                 }
             }
         });

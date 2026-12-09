@@ -1,0 +1,6 @@
+100 parallel processes registered 100 new learners across 3 schools at 2026-12-09 09:11:42 UTC (29.8 s)
+Learner IDs (sorted): ALT-2026-00000001 … ALT-2026-00000100
+Unique Learner IDs: 100
+School 1 (01-01-0001, code 01001001): 34 Student IDs 01-01-0001-26-0001 … 01-01-0001-26-0034, unique 34
+School 2 (01-01-0002, code 01001002): 33 Student IDs 01-01-0002-26-0001 … 01-01-0002-26-0033, unique 33
+School 3 (01-01-0003, code 01001003): 33 Student IDs 01-01-0003-26-0001 … 01-01-0003-26-0033, unique 33

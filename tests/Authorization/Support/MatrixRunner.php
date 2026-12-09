@@ -121,6 +121,8 @@ final class MatrixRunner
             'location' => (string) Str::ulid(),
             // Prompt 15: a well-formed structure id that matches no record (the permitted role then gets 404).
             'structure' => strtolower((string) Str::ulid()),
+            // Prompt 16: well-formed student and applicant ids that match no record.
+            'student' => strtolower((string) Str::ulid()), 'applicant' => strtolower((string) Str::ulid()),
         ];
         $uri = '/'.ltrim(preg_replace_callback('/\{(\w+)\??\}/', fn ($m) => $samples[$m[1]] ?? 'x', $route->uri()), '/');
 

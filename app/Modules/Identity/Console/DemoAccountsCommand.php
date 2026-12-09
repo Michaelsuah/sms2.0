@@ -63,7 +63,7 @@ final class DemoAccountsCommand extends Command
         ['governance', 'deo', 'Demo District Education Officer', 'district_education_officer', GovernanceRole::Deo],
     ];
 
-    /** School staff: tenant key => [username => [name, role key]]. demo2 has an administrator to show isolation. */
+    /** School staff: tenant key => [username => [name, role key]]. demo2 has an administrator to show isolation and a registrar (Prompt 16). */
     private const SCHOOL = [
         'demo1' => [
             'admin' => ['Demo School Administrator', 'school_administrator'],
@@ -74,6 +74,8 @@ final class DemoAccountsCommand extends Command
         ],
         'demo2' => [
             'admin' => ['Demo2 School Administrator', 'school_administrator'],
+            // Prompt 16 §13: a registrar at a second school, to register a learner who already exists at demo1.
+            'registrar' => ['Demo2 Registrar', 'registrar'],
         ],
     ];
 

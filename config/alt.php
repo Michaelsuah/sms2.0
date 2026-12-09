@@ -10,12 +10,14 @@ use App\Modules\Dashboard\DashboardServiceProvider;
 use App\Modules\Dashboard\Setup\SetupChecklistSeeder;
 use App\Modules\FeatureManagement\FeatureManagementServiceProvider;
 use App\Modules\Identity\IdentityServiceProvider;
+use App\Modules\LearnerIdentity\LearnerIdentityServiceProvider;
 use App\Modules\Mapping\MappingServiceProvider;
 use App\Modules\Monitoring\MonitoringServiceProvider;
 use App\Modules\Onboarding\OnboardingServiceProvider;
 use App\Modules\PlatformAdmin\PlatformAdminServiceProvider;
 use App\Modules\Registry\RegistryServiceProvider;
 use App\Modules\SchoolConfig\SchoolConfigServiceProvider;
+use App\Modules\Students\StudentsServiceProvider;
 use App\Modules\Tenancy\TenancyServiceProvider;
 use App\Modules\TenantExport\TenantExportServiceProvider;
 use App\Modules\TenantLifecycle\TenantLifecycleServiceProvider;
@@ -50,6 +52,8 @@ return [
         MappingServiceProvider::class,
         AcademicCalendarServiceProvider::class,
         SchoolConfigServiceProvider::class,
+        LearnerIdentityServiceProvider::class,
+        StudentsServiceProvider::class,
     ],
 
     // Prompt 12 (ADR 0017): provisioning hooks filled by later prompts. Null = the step is recorded as "pending_hook"
@@ -154,6 +158,18 @@ return [
 
     // Prompt 14 (§8.8, MAP-01–MAP-05, ADR 0019). Every number here is an implementation recommendation (IMPL-REC),
     // to be measured or confirmed; none is a product decision.
+    // Prompt 16 (ADR 0021 §5): the Learner Identity Service match call is rate-limited per user and per school
+    // (§10.2.2 C, Prompt 16 §10 "every service call is audited and rate-limited"). IMPL-REC values, not product rules.
+    'learner_identity' => [
+        'match_per_user_per_minute' => (int) env('ALT_LID_MATCH_PER_USER_PER_MINUTE', 20),
+        'match_per_school_per_hour' => (int) env('ALT_LID_MATCH_PER_SCHOOL_PER_HOUR', 600),
+        // IMPL-REC (review S16-1): identifiers that matched a learner whose details did not agree, per user per day,
+        // before a security alert. Not a product rule.
+        'uncorroborated_identifiers_per_user_per_day' => (int) env('ALT_LID_UNCORROBORATED_PER_USER_PER_DAY', 10),
+        // IMPL-REC (review S16-4): requests to AfroLandTech and external identifiers recorded, per user per hour.
+        'school_requests_per_user_per_hour' => (int) env('ALT_LID_SCHOOL_REQUESTS_PER_USER_PER_HOUR', 30),
+    ],
+
     'mapping' => [
         // How long a capture waits for verification before its D-60 request expires (then it must be captured again).
         'verification_ttl_days' => (int) env('ALT_MAP_VERIFICATION_TTL_DAYS', 90),

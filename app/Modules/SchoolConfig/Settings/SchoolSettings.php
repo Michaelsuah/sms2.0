@@ -23,7 +23,15 @@ final class SchoolSettings
 
     public const ACADEMIC = 'academic';
 
-    public const KEYS = [self::BRANDING, self::TIMEZONE, self::TERMINOLOGY, self::CURRENCY, self::ACADEMIC];
+    /** Prompt 16: Student ID width (ADR 0021 §4). */
+    public const STUDENTS = 'students';
+
+    public const KEYS = [self::BRANDING, self::TIMEZONE, self::TERMINOLOGY, self::CURRENCY, self::ACADEMIC, self::STUDENTS];
+
+    /** Default and allowed widths of NNNN in a new Student ID (D-52: configurable per school, new IDs only). */
+    public const STUDENT_ID_WIDTH_DEFAULT = 4;
+
+    public const STUDENT_ID_WIDTH_MAX = 6;
 
     /** @return array<string, mixed> */
     public function get(string $key): array
@@ -47,6 +55,14 @@ final class SchoolSettings
     public function allowsConcurrentActiveYears(): bool
     {
         return ($this->get(self::ACADEMIC)['concurrent_active_years'] ?? false) === true;
+    }
+
+    /** Width of NNNN for NEW Student IDs (default 4). Issued IDs are never reformatted. */
+    public function studentIdWidth(): int
+    {
+        $width = $this->get(self::STUDENTS)['student_id_width'] ?? self::STUDENT_ID_WIDTH_DEFAULT;
+
+        return is_int($width) && $width >= self::STUDENT_ID_WIDTH_DEFAULT && $width <= self::STUDENT_ID_WIDTH_MAX ? $width : self::STUDENT_ID_WIDTH_DEFAULT;
     }
 
     private function known(string $key): void

@@ -171,4 +171,15 @@ return [
     'school.roles' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'school:school_administrator' => 200, 'student' => 302, 'parent' => 302],
     'school.audit' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'school:school_administrator' => 200, 'school:principal' => 200, 'student' => 302, 'parent' => 302],
     'api.school.location-corrections' => ['guest' => 401, 'platform' => 403, 'governance' => 403, 'school' => 400, 'student' => 401, 'parent' => 401],
+    // Prompt 16: students (students.view), registration (students.register), the student page (a well-formed id that
+    // matches no record: 404 once authorized), form fields (config.manage), admissions (admissions.manage + the
+    // centrally activated Admissions feature, not activated in the matrix: 404 "not available" per FeatureUnavailable), and the platform identity review page
+    // (learner_identity.review).
+    'school.students.index' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 200, 'school:principal' => 200, 'school:vice_principal_academics' => 200, 'school:registrar' => 200],
+    'school.students.show' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 404, 'school:principal' => 404, 'school:vice_principal_academics' => 404, 'school:registrar' => 404],
+    'school.students.register' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 200, 'school:registrar' => 200],
+    'school.students.register_applicant' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 404, 'school:registrar' => 404],
+    'school.students.fields' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 200],
+    'school.admissions.index' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 404, 'school:registrar' => 404],
+    'platform.learner_identity.index' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403, 'platform:learner_identity_reviewer' => 200],
 ];

@@ -101,6 +101,16 @@ const CENTRAL_TABLES = [
     'map_releases' => 'D-62, §8.8.3 versioned and checksummed base-map releases (MAP-05)',
     'tenant_export_downloads' => '§19.1 single-use download links and every download (EXP-01)',
     'structured_exports' => '§9.10.7 data export records of the school\'s structured export (OFF-05)',
+    // Prompt 16 (ADR 0021): the AfroLandTech Learner Identity Registry (§9.2.1 row "AfroLandTech Learner Identity Registry",
+    // §10.2.2 A). Identity data only: never grades, attendance, finance, health, welfare, discipline or guardians.
+    'learners' => '§9.2.1 Learner Identity Registry, §10.2.2 A (D-08, D-52)',
+    'learner_name_variations' => '§10.2.2 A known name variations',
+    'learner_registrations' => '§10.2.2 A registration history (tenant reference, Student ID, dates)',
+    'learner_external_ids' => '§10.2.2 A, E external identifiers with issuing authority',
+    'identity_match_requests' => '§10.2.2 C match calls (hash of the fields only), rate limit and audit trail',
+    'identity_review_queue' => '§10.2.2 C possible duplicates for the identity reviewer (§16.1.1)',
+    'identity_corrections' => '§10.2.2 G corrections and merges requested by schools (D-60 row 3)',
+    'identity_merge_events' => '§10.2.2 G append-only merge history for unmerge',
 ];
 
 test('every table created by a central migration is on the central allow-list', function () {

@@ -17,6 +17,9 @@ final class CodeLimits
 
     public const SCHOOLS_PER_DISTRICT = 999;
 
+    /** The eight-digit network-wide learner number of ALT-YYYY-NNNNNNNN (§10.2.2 A, D-52; Prompt 16). */
+    public const LEARNERS = 99_999_999;
+
     public static function warnAt(string $scope): int
     {
         $default = ['platform' => 90, 'county' => 90, 'district' => 900][$scope];
@@ -27,6 +30,6 @@ final class CodeLimits
 
     public static function max(string $scope): int
     {
-        return ['platform' => self::COUNTIES, 'county' => self::DISTRICTS_PER_COUNTY, 'district' => self::SCHOOLS_PER_DISTRICT][$scope];
+        return ['platform' => self::COUNTIES, 'county' => self::DISTRICTS_PER_COUNTY, 'district' => self::SCHOOLS_PER_DISTRICT, 'learner_network' => self::LEARNERS][$scope];
     }
 }

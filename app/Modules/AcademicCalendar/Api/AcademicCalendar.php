@@ -46,6 +46,26 @@ final class AcademicCalendar
         return AcademicYear::query()->orderByDesc('starts_on')->get()->map($this->yearRef(...))->all();
     }
 
+    /** @return array<string, string> year id => label, latest first (for choosers in other modules) */
+    public function yearOptions(): array
+    {
+        return array_column(array_map(fn (YearRef $y) => ['id' => $y->id, 'label' => $y->label], $this->years()), 'label', 'id');
+    }
+
+    public function level(string $levelId): ?LevelRef
+    {
+        $level = AcademicLevel::query()->find($levelId);
+
+        return $level === null ? null : $this->levelRef($level);
+    }
+
+    /** @return list<LevelRef> the school's levels in order; retired ones only when asked */
+    public function levels(bool $includeRetired = false): array
+    {
+        return AcademicLevel::query()->when(! $includeRetired, fn ($q) => $q->whereNull('retired_at'))->orderBy('position')->get()
+            ->map($this->levelRef(...))->all();
+    }
+
     /** The year in use for a level, if any. */
     public function currentYearFor(string $levelId): ?YearRef
     {
@@ -211,6 +231,11 @@ final class AcademicCalendar
     private function yearRef(AcademicYear $y): YearRef
     {
         return new YearRef($y->id, $y->label, $y->starts_on, $y->ends_on, $y->status->value);
+    }
+
+    private function levelRef(AcademicLevel $l): LevelRef
+    {
+        return new LevelRef($l->id, $l->name, $l->position, $l->retired_at !== null);
     }
 
     private function nodeRef(StructureNode $n, int $max): NodeRef
