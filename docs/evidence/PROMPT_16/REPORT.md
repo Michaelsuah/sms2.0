@@ -2,7 +2,7 @@
 
 **Status:** Passed with recorded deferrals (9 December 2026), pending AfroLandTech's answers to Q-148, Q-149 and Q-152 to Q-154 and the §13 manual check by a person. Q-150 and Q-151 were answered on 9 December 2026 (D16-1, D16-2).
 
-**Branch and commit:** `prompt/16-learner-identity-students`, cut at 83b6f67, the head of Prompt 15, which was merged into `main` as PR #20 (26966c9). Code a855893, tests 48dcd87, docs a2c7bcc, evidence 2379947. PR #21 (https://github.com/Michaelsuah/sms2.0/pull/21). The suites ran on the working tree before these commits; no code or test changed between the runs and the commits, and the manifest names a2c7bcc.
+**Branch and commit:** `prompt/16-learner-identity-students`, cut at 83b6f67, the head of Prompt 15, which was merged into `main` as PR #20 (26966c9). Code a855893, tests 48dcd87, docs a2c7bcc, evidence 2379947, decisions D16-1/D16-2 9f1ee3d. PR #21 (https://github.com/Michaelsuah/sms2.0/pull/21). The test outputs come from the runs described under Tests; the manifest names 9f1ee3d.
 
 **Current state found at start** (`CURRENT_STATE.md`):
 - **Reused:**
@@ -74,13 +74,13 @@ D-60 row 3 is "Wired in 16 ✔" in the register, with the one-transaction wordin
 
 ## Tests
 
-Each suite ran alone on a quiet stack on 9 December 2026, on the working tree over 83b6f67:
+Each suite ran alone on a quiet stack on 9 December 2026. `make test-fast` was re-run on 9f1ee3d (D16-1/D16-2 commit, which renamed one acceptance test and added an assertion); `make e2e` and `make scan` ran on the code committed as a855893–a2c7bcc, and no screen, route or dependency changed after them. The manifest names 9f1ee3d:
 
 | Run | Result |
 |---|---|
 | `make test-fast` | **exit 0** |
 | Hooks, Gitleaks, Pint, PHPStan | Pass |
-| Pest | **1,468 passed (21,591 assertions)**, 0 failed, 0 skipped |
+| Pest | **1,468 passed (21,592 assertions)**, 0 failed, 0 skipped |
 | Coverage gate | Passed: `app/Modules` 85.5 %, `app/Support` 90.6 %, all of `app/` 86.1 % |
 | Isolation group | **138 passed (488 assertions)** |
 | `make e2e` | **65 / 65 passed** on desktop and the throttled 360 px phone, axe included, with the registrar journey (`tests/e2e/registration.spec.ts`) |
@@ -100,7 +100,7 @@ Outputs and SHA-256 values are in `test-output/MANIFEST.md`.
 
 `tests/Acceptance/Prompt16/Ac2ConcurrencyTest.php` (group `concurrency`, part of the normal Pest run): 100 separate PHP processes register 100 new learners at the same moment across 3 schools, against a scratch central database.
 
-Output of the final run (`test-output/concurrency-registrations.txt`, 9 December 2026, 29.8 s):
+Output of the final run (`test-output/concurrency-registrations.txt`, 9 December 2026, 31.1 s, on 9f1ee3d):
 
 ```
 Learner IDs (sorted): ALT-2026-00000001 … ALT-2026-00000100
