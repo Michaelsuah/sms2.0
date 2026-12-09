@@ -37,7 +37,8 @@ Run everything from the repository root. `D` below is `docker compose -f compose
    (`app/Modules/Identity/Console/DemoAccountsCommand.php`). It refuses to run outside the local `alt_central`
    database. It is safe to re-run: it resets the demo passwords and keeps the authenticators. It also releases, through
    the audited catalog path, any feature the local database still holds as In development while the code catalog
-   releases it (a database created before that prompt); it never takes a feature back. Centrally activated modules
+   releases it (a database created before that prompt); it never takes a feature back (but a feature deliberately set back to In development locally is released again).
+   Centrally activated modules
    (for example Admissions) still need activation for the school under Platform → School features.
 
 5. **Report to the user** (as a markdown table, not the raw artisan output):

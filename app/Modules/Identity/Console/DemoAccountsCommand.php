@@ -6,6 +6,7 @@ namespace App\Modules\Identity\Console;
 
 use App\Modules\Authorization\Models\CentralPermission;
 use App\Modules\FeatureManagement\Activation\CatalogAdministration;
+use App\Modules\FeatureManagement\Activation\PlatformAuthority;
 use App\Modules\FeatureManagement\Catalog\FeatureCatalog;
 use App\Modules\FeatureManagement\Catalog\ReleaseStatus;
 use App\Modules\FeatureManagement\Models\Feature;
@@ -208,10 +209,17 @@ final class DemoAccountsCommand extends Command
      * sets the release status only when it creates an entry, because after that it is a platform decision (§8.7.1,
      * ADR 0011 §3). The gate then fails closed and the module's menus stay hidden. Here, and only in local development,
      * the demo super administrator releases such entries to the status the code catalog gives them, through the normal
-     * audited path. Only forward from In development: a released or retired entry is never changed.
+     * audited path. Only forward from In development: a released or retired entry is never changed. An entry a developer
+     * deliberately set back to In development on the local catalog screen is released again by the next run.
      */
     private function releaseAsInCodeCatalog(CentralUser $actor): void
     {
+        if (! app(PlatformAuthority::class)->allows($actor)) {
+            $this->warn('The demo super administrator cannot change release status; run php artisan db:seed first.');
+
+            return;
+        }
+
         $lagging = Feature::query()->where('release_status', ReleaseStatus::InDevelopment->value)->pluck('key')
             ->filter(fn (string $key) => FeatureCatalog::find($key)?->initialRelease->isReleased() === true && ! FeatureCatalog::isFixed($key))
             ->values()->all();
