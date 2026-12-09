@@ -189,7 +189,7 @@ test('the platform review page: one reviewer proposes a merge, a second re-confi
         ->and(Learner::query()->where('status', LearnerStatus::Merged)->count())->toBe(1);
 });
 
-test('C16-3 (interim, Q-151): a teacher holding students.view alone sees no student list, page, photo or guardian until class assignments exist', function () {
+test('C16-3 (D16-2): a teacher holding students.view alone sees no student list, page, photo or guardian until class assignments exist', function () {
     $student = Learners::register($this->school, $this->registrar);
 
     Identities::in($this->school, function () use ($student) {

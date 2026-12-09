@@ -84,7 +84,7 @@ final class RegistryMatcher
             }
         }
 
-        // An identifier alone does not reveal a learner (reviews S16-1, F16-6; interim, Q-150): a candidate found ONLY by
+        // An identifier alone does not reveal a learner (reviews S16-1, F16-6; AfroLandTech decision D16-1): a candidate found ONLY by
         // a Learner ID, a previous Student ID or an external identifier is kept only when the entered date of birth or
         // family name agrees with it. Learner IDs and Student IDs are sequential, so without this a registrar could step
         // through them and read every learner's initials, birth year and school.

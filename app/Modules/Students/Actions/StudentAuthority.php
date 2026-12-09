@@ -42,7 +42,7 @@ final class StudentAuthority
     public const CONFIGURE = 'config.manage';
 
     /**
-     * Viewing student records is school-wide only for these (reviews C16-3, F16-7, S16-8; interim, Q-151). STU-01 says
+     * Viewing student records is school-wide only for these (reviews C16-3, F16-7, S16-8; AfroLandTech decision D16-2). STU-01 says
      * teachers view ASSIGNED students and guardian contacts are restricted; class assignments arrive with enrolment
      * (Prompt 17). Until then a holder of students.view alone (a Teacher) sees no student records at all: the safe
      * side, never all of the school's learners, guardian phones and photos.

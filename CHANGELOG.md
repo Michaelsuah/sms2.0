@@ -12,7 +12,7 @@
 - Features `students`, `guardians`, `admissions`, `platform.learner_identity` released as pilot (catalog VERSION 7). Matrix rows for the seven new routes.
 - Tests: `tests/Acceptance/Prompt16` (AC1–AC5 and the concurrency test), `tests/Isolation/StudentsIsolationTest.php`, `tests/Feature/Students`, `tests/Unit/Students`, `tests/e2e/registration.spec.ts`.
 - Review fixes (code, security and architecture reviews; `docs/evidence/PROMPT_16/REVIEW_RESOLUTION.md`): identity changes decided and executed in one transaction, with expiry and withdrawal; a retried reservation must carry the same details; the central registration follows the school record through one idempotent sync with a queued retry; relink jobs read the current owner; one student per application; manual statuses only on the student page; AcademicCalendar read through its API only; school edits to legal names file a correction request; keyed match hash; photo pixel cap; review-page read audit; school requests rate-limited.
-- Interim restrictions on the safe side: an identifier alone reveals no learner (Q-150, with a probing alert); a Teacher sees no student records until class assignments exist (Q-151).
+- Restrictions on the safe side, confirmed by AfroLandTech (D16-1, D16-2): an identifier alone reveals no learner (Q-150, with a probing alert); a Teacher sees no student records until class assignments exist (Q-151).
 - Docs: ADR 0021, `docs/modules/learner-identity.md`, `docs/privacy/learner-identity.md`, quick guide `docs/guides/register-a-learner.md`, decisions `docs/decisions/2026-12-08-prompt-16-decisions.md`, Q-148 to Q-154.
 
 ### Prompt 15 — School configuration, academic years, versioned and lockable structure, levels and curriculum
