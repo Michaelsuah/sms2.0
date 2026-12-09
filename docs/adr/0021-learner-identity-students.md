@@ -65,7 +65,7 @@ It never returns another school's records, a Learner ID the registrar did not ty
 
 **The school's own records.** The calling school's students and applicants with the same name key and date of birth, or the same guardian phone and first name, are listed separately as "already in your school". They are the school's own records, so they are shown with their names (registrar permission).
 
-**An identifier alone reveals no learner (interim, Q-150; security review S16-1).** A candidate found only by a Learner ID, a previous Student ID or an external identifier is kept only when the entered date of birth or family name agrees with it. Both kinds of ID are sequential, so otherwise a registrar could step through them and read initials, birth year and school. Each dropped identifier is counted in the check's audit record, and past 10 per user per day a security alert is raised (`security.learner_identity_probe`) [IMPL-REC, config].
+**An identifier alone reveals no learner (AfroLandTech decision D16-1, Q-150; security review S16-1).** A candidate found only by a Learner ID, a previous Student ID or an external identifier is kept only when the entered date of birth or family name agrees with it. Both kinds of ID are sequential, so otherwise a registrar could step through them and read initials, birth year and school. Each dropped identifier is counted in the check's audit record, and past 10 per user per day a security alert is raised (`security.learner_identity_probe`) [IMPL-REC, config].
 
 Every call is rate-limited per user and per school (config `alt.learner_identity`), audited in the platform log with counts and reason codes only (no names), and recorded in `identity_match_requests`. Correction and duplicate requests and external identifiers sent by a school are limited per user per hour as well (`SchoolRequestLimit`, security review S16-4) [IMPL-REC]; an external identifier already owned by another learner is refused and audited. A registration still `pending` gives the school no standing for either (S16-3).
 
@@ -129,7 +129,7 @@ A retry with the same match request repeats nothing and must carry the same deta
 
 | Action | Domain | Permission | Feature |
 |---|---|---|---|
-| View students and guardians | School | `students.view` **and** one of `academic.school_wide_scope`, `students.register`, `students.edit`, `admissions.manage` (interim, Q-151: a Teacher sees no student records until class assignments exist in Prompt 17) | `students` (base) |
+| View students and guardians | School | `students.view` **and** one of `academic.school_wide_scope`, `students.register`, `students.edit`, `admissions.manage` (AfroLandTech decision D16-2, Q-151: a Teacher sees no student records until class assignments exist in Prompt 17) | `students` (base) |
 | Register, match, re-enroll | School | `students.register` | `students` |
 | Edit, guardians, lifecycle, identity-change requests | School | `students.edit` | `students` |
 | Form fields | School | `config.manage` | `school_configuration` |

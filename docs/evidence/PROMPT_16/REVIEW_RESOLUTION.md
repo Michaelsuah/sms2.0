@@ -31,7 +31,7 @@ Unless another test is named, each regression test is in `tests/Feature/Students
 |---|---|---|---|
 | C16-1 | Blocking | The approval was committed in its own transaction and the change applied in another. If applying failed, the change stayed Proposed with an unused Approved approval. | **Fixed.** `IdentityChanges::approve` and `reject` follow the Prompt 15 C15-1 pattern. The D-60 decision, `consume`, the merge, unmerge or correction, and the audit records are **one** central transaction. The proposer is refused by the framework before the transaction opens, so the refusal audit and alert are kept. Two proposals for the same identities are serialised: `propose()` locks the learner rows in id order and re-checks under the lock. Tests: "C16-1 / S16-2: when executing fails after the approval step …" and "C16-1: the proposer is still refused …" |
 | C16-2 | Blocking | An expired approval left the change Proposed for ever and blocked both identities. | **Fixed.** `IdentityChanges::sync()` marks it `expired` and reopens the review item. `noOpenChange` and the review page call it first. The proposer can **withdraw** a change (`withdrawn`; a Withdraw button on the review page). Tests: "C16-2: an expired change is closed …" and "C16-2: the proposer can withdraw …" |
-| C16-3 | Blocking | Every Teacher saw every student, guardian phone and photo. | **Fixed on the safe side, interim (Q-151).** School-wide viewing needs `students.view` **and** one of `academic.school_wide_scope`, `students.register`, `students.edit` or `admissions.manage`. A Teacher sees no student records until class assignments exist (P16-F21, Prompt 17). The student page now refuses before it looks the learner up. The permission matrix teacher cells are 403. Tests: `StudentPagesTest` "C16-3 (interim, Q-151) …"; the list test now uses a Principal; `PermissionMatrixTest` |
+| C16-3 | Blocking | Every Teacher saw every student, guardian phone and photo. | **Fixed on the safe side; confirmed by AfroLandTech (D16-2, Q-151).** School-wide viewing needs `students.view` **and** one of `academic.school_wide_scope`, `students.register`, `students.edit` or `admissions.manage`. A Teacher sees no student records until class assignments exist (P16-F21, Prompt 17). The student page now refuses before it looks the learner up. The permission matrix teacher cells are 403. Tests: `StudentPagesTest` "C16-3 (interim, Q-151) …"; the list test now uses a Principal; `PermissionMatrixTest` |
 | C16-4 | Should-fix | A retry after the central "activate" step failed never activated the registration. | **Fixed.** `LearnerIdentityService::reconcile()` and `CentralRegistrationSync` replace activate/depart/returned. A retry of the registration calls it, and a failure queues `SyncCentralRegistration`. Test: "C16-4: a retry completes …" |
 | C16-5 | Should-fix | One accepted application could be registered twice. | **Fixed.** The application row is locked and re-checked inside the school transaction, and `students.applicant_id` is unique. Test: "C16-5: one accepted application gives one student …" |
 | C16-6 | Should-fix | The student page offered Promoted, Repeating, Graduated and Transferred Out. | **Fixed.** `StudentLifecycle::manual()` and `StudentStatus::isManual()` allow only Enrolled, Withdrawn, Re-enrolled and Alumni. The page lists only those. Workflows (Prompts 22, 28) call `transition()`. Test: "C16-6 …" |
@@ -48,14 +48,14 @@ Unless another test is named, each regression test is in `tests/Feature/Students
 
 | ID | Severity | Finding | Resolution |
 |---|---|---|---|
-| S16-1 | Medium | Any learner in the network could be probed by identifier. | **Fixed on the safe side, interim (Q-150).** A candidate found only by a Learner ID, previous Student ID or external identifier is kept only when the entered date of birth or family name agrees. Each dropped identifier is counted in the check's audit record. Past 10 per user per day (config, IMPL-REC), `security.learner_identity_probe` is raised. Tests: "S16-1 / F16-6 …"; `StudentsIsolationTest` "B cannot probe A's learner …" (all three identifier kinds) |
+| S16-1 | Medium | Any learner in the network could be probed by identifier. | **Fixed on the safe side; confirmed by AfroLandTech (D16-1, Q-150).** A candidate found only by a Learner ID, previous Student ID or external identifier is kept only when the entered date of birth or family name agrees. Each dropped identifier is counted in the check's audit record. Past 10 per user per day (config, IMPL-REC), `security.learner_identity_probe` is raised. Tests: "S16-1 / F16-6 …"; `StudentsIsolationTest` "B cannot probe A's learner …" (all three identifier kinds) |
 | S16-2 | Medium | An expired or failed change stayed Proposed for ever. | **Fixed** with C16-1 and C16-2. |
 | S16-3 | Low | Reuse rests on the registrar's word, and a pending registration gave the school standing. | **Partly fixed.** A `pending` registration no longer allows correction or duplicate requests or external identifiers (test "S16-3 …"). The review item or sampling for confirmed reuse, and the per-school reuse count, are follow-up **P16-F13** (18). |
 | S16-4 | Low | School requests and external identifiers were not rate-limited, and one refusal was not audited. | **Fixed.** `SchoolRequestLimit` applies 30 per user per hour (config, IMPL-REC). The "owned by another learner" refusal is audited. Test: "S16-4 …" |
 | S16-5 | Low | A retry of `reserve()` skipped the fields binding. | **Fixed** with F16-2. |
 | S16-6 | Low | Photo upload: decompression bomb, and an uncaught refusal. | **Fixed.** Pixel dimensions are checked before decoding (at most 4,000 × 4,000, IMPL-REC). A cleaner failure becomes a plain field error. Test: "S16-6 …". The end-to-end metadata test is follow-up **P16-F18**. |
 | S16-7 | Low | Relink jobs out of order, and pending registrations at merge time. | **Fixed** with C16-8. |
-| S16-8 | Low | `students.view` is school-wide. | **Fixed on the safe side** with C16-3 (Q-151). |
+| S16-8 | Low | `students.view` is school-wide. | **Fixed on the safe side** with C16-3 (D16-2). |
 | S16-9 | Low | Reviewers' reads of minors' identities were not audited. | **Fixed.** Each render of the review page writes a sensitive-read `learner_identity.review_viewed` record with identity ids only. Test: "S16-9 …" |
 | S16-10 | Info | Personal data in central audit records; retention undefined. | Noted. Follow-up **P16-F14** with EV-01 and Q-154. |
 | S16-11 | Info | Isolation tests proved less than they said. | **Fixed.** The request-id refusal asserts its "not found" message. The relink test's B assertion can now fail. Probe tests were added. The application row lock is C16-5. |
@@ -92,12 +92,12 @@ Unless another test is named, each regression test is in `tests/Feature/Students
 | C16-4 | The §13 manual check stays recorded as open unless a person has done it: **met** (`MANUAL_CHECK.md`, open, P16-F9) |
 | C16-5 | The security-engineer and code-reviewer reviews are recorded: **met** (this file) |
 
-## Questions for AfroLandTech (not resolved here)
+## Questions for AfroLandTech
 
-Each has a safe interim default, as built:
+Answered on 9 December 2026: Q-150 (S16-1) → D16-1; Q-151 (C16-3, S16-8) → D16-2.
+
+Still open, each with a safe interim default, as built:
 - Q-148: consequence added.
-- Q-150 (S16-1).
-- Q-151 (C16-3, S16-8).
 - Q-152 (C16-7, F16-4).
 - Q-153 (D16-Q3).
 - Q-154 (F16-11).

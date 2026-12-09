@@ -1,6 +1,6 @@
 # Prompt 16 — Learner Identity Service, Student IDs, students, guardians, admissions — Final Report
 
-**Status:** Passed with recorded deferrals (9 December 2026), pending AfroLandTech's answers to Q-150 to Q-154 and the §13 manual check by a person.
+**Status:** Passed with recorded deferrals (9 December 2026), pending AfroLandTech's answers to Q-148, Q-149 and Q-152 to Q-154 and the §13 manual check by a person. Q-150 and Q-151 were answered on 9 December 2026 (D16-1, D16-2).
 
 **Branch and commit:** `prompt/16-learner-identity-students`, cut at 83b6f67, the head of Prompt 15, which was merged into `main` as PR #20 (26966c9). Code a855893, tests 48dcd87, docs a2c7bcc, evidence 2379947. PR #21 (https://github.com/Michaelsuah/sms2.0/pull/21). The suites ran on the working tree before these commits; no code or test changed between the runs and the commits, and the manifest names a2c7bcc.
 
@@ -22,10 +22,10 @@
 | ID | Status | Notes |
 |---|---|---|
 | LID-01 | Done | One network Learner ID sequence (`ALT-YYYY-NNNNNNNN`), locked, created by the migration, never reused. The meaning of YYYY is Q-152 |
-| LID-02 | Done | Matching on names, variations, date of birth, sex, previous school and Student ID, a presented Learner ID and external identifiers. Candidates are masked. Reuse happens only on positive verification, and there is never an automatic merge. An identifier alone needs the date of birth or family name to agree (Q-150). Reviewer notices are logged only until Prompt 18 |
+| LID-02 | Done | Matching on names, variations, date of birth, sex, previous school and Student ID, a presented Learner ID and external identifiers. Candidates are masked. Reuse happens only on positive verification, and there is never an automatic merge. An identifier alone needs the date of birth or family name to agree (D16-1). Reviewer notices are logged only until Prompt 18 |
 | LID-03 | Done | `CC-DD-SSSS-YY-NNNN` from the school code at issue time, in the same transaction as the student. Width 4–6, grow-only, applies to new IDs only |
 | LID-04 | Partial | Requests, two-person proposal and approval in one transaction, expiry, withdrawal, merge and unmerge, and relinking are done. Not done: transfers end to end (Prompt 28, P16-F5) and previous-school documents (P16-F4); notification channels come in Prompt 18 (P16-F2) |
-| STU-01 | Partial | Records, guardians, photo, previous schools and external identifiers are done. Not done: previous-school documents (after malware scanning, P16-F4); teachers limited to assigned students (Prompt 17; interim: a Teacher sees none, Q-151); guardian portal (Prompt 29) |
+| STU-01 | Partial | Records, guardians, photo, previous schools and external identifiers are done. Not done: previous-school documents (after malware scanning, P16-F4); teachers limited to assigned students (Prompt 17; until then a Teacher sees none, D16-2); guardian portal (Prompt 29) |
 | STU-02 | Partial | One transition table, history, read-only after withdrawal, re-entry rules, manual changes only on the page. Workflow statuses have their callers in Prompt 22 (promotion, graduation) and Prompt 28 (transfers) |
 | STU-03 | Partial | School-defined fields for students and applicants (nine types), no schema change per school, validated on every save. Not done: their use on ID cards (Prompt 27) and in offline registration (Prompt 30) |
 | STU-04 | Partial | Applications received → accepted → registered once, with feature states tested. Not done: the offer letter as a document type (Prompt 27, P16-F3) and the website form (Prompt 33). Under the Q-148 default, no school can activate Admissions before Website |
@@ -119,7 +119,7 @@ After the fixes it passed three runs in a row, and again in every full run since
 ### Changed earlier tests, each for a recorded reason
 
 - **Prompt 08 AC1:** adds the four pilot entries (D9-1, N16-1).
-- **Permission matrix:** 7 new rows. The Teacher cells for the student list and page are 403 (interim, Q-151).
+- **Permission matrix:** 7 new rows. The Teacher cells for the student list and page are 403 (D16-2).
 - **`StudentsIsolationTest` relink test:** rewritten so that its school B assertion can fail (S16-11).
 
 The `tests/Acceptance/Prompt16` files were not changed after the reviews, and the Prompt 15 AC4 test is unchanged. Nothing was skipped or weakened.
@@ -148,7 +148,7 @@ All three reviews are in `docs/reviews/prompt-16-*.md`, and their resolution is 
   - The nits are fixed or recorded as owned follow-ups.
 - **Security engineer: no critical or high findings.**
   - S16-2 (must-fix) is fixed.
-  - S16-1 is fixed on the safe side, with Q-150.
+  - S16-1 is fixed on the safe side; AfroLandTech confirmed the rule (D16-1).
   - The low findings are fixed, except the reuse review sampling (P16-F13) and the end-to-end metadata test (P16-F18).
 - **Chief architect: approve with conditions C16-1 to C16-5.** All are met. F16-5 is partly fixed: a full Student ID width can still spend a Learner ID, which is documented in N16-16 and P16-F12, because the AC1 acceptance test relies on that failure.
 
@@ -166,21 +166,21 @@ ADR 0021 (`docs/adr/0021-learner-identity-students.md`), updated after the revie
 
 ## Deviations, open issues and questions for AfroLandTech
 
-- **Decisions answered in the session:** none.
+- **Decisions answered in the session (9 December 2026, recommended option each):**
+  - D16-1 (Q-150): an identifier counts only when the date of birth or family name also agrees.
+  - D16-2 (Q-151): only staff with school-wide scope see student records until class assignments exist in Prompt 17.
 - **Open questions.** Each has a safe interim default, as built:
   - Q-148: the Admissions ↔ Website direction. Consequence: Admissions cannot be activated before Prompt 33.
   - Q-149: guardian phones across schools.
-  - Q-150: when an identifier counts as a match.
-  - Q-151: who sees student records and guardian contacts before class assignments.
   - Q-152: the YEAR in a Learner ID.
   - Q-153: unknown date of birth.
   - Q-154: central identity data when a learner leaves or a school is deleted.
-- **Interim restrictions on the safe side:**
-  - a Teacher sees no student records until Prompt 17 (Q-151);
-  - an identifier alone reveals no learner (Q-150).
+- **Restrictions confirmed by AfroLandTech:**
+  - a Teacher sees no student records until Prompt 17 (D16-2);
+  - an identifier alone reveals no learner (D16-1).
 - **Deferrals:** previous-school documents until malware scanning exists (N16-10, P16-F4); notifier channels in Prompt 18.
 - **Follow-ups:** P16-F1 to P16-F21 (`docs/decisions/2026-12-08-prompt-16-decisions.md`).
-- **One acceptance-test title is now inaccurate.** "AC4 students: a teacher can view …" describes the earlier behaviour. Its assertions still hold, and renaming it waits for Q-151.
+- **One acceptance-test title was corrected after D16-2.** "AC4 students: a teacher can view …" now reads "a teacher cannot view (until class assignments, D16-2), register or edit", and the test also asserts that viewing is refused. This makes it stricter, not weaker.
 - **Older outputs in the manifest.** The backup, monitoring, infrastructure and map outputs date from Prompts 11 and 14. Prompt 16 does not touch those areas, so they were not re-run.
 
 ## Next prompt readiness
@@ -194,4 +194,4 @@ Before Prompt 16 is merged:
 2. CI must pass.
 3. AfroLandTech must approve.
 4. A person must do the §13 manual check.
-5. Q-150 and Q-151 should be answered before Prompt 17 builds teacher scope on them.
+5. Q-150 and Q-151 are answered (D16-1, D16-2), so Prompt 17 can build teacher scope on them.

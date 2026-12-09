@@ -21,8 +21,8 @@ Most learners are minors. This note says what the system keeps about them, where
 ## Safeguards
 
 - **Rate limits** on identity checks: per registrar per minute and per school per hour (`config/alt.php` `learner_identity`). Requests to AfroLandTech and external identifiers are limited per user per hour. A refusal is audited with the user.
-- **No lookup by identifier alone:** a typed Learner ID, previous Student ID or external identifier shows a learner only when the date of birth or family name also agrees (interim, Q-150). Identifiers that matched someone else are counted, and repeated attempts raise a security alert.
-- **Least privilege in the school:** until class assignments exist (Prompt 17), only staff with school-wide scope see student records, guardian contacts and photos; a Teacher sees none (interim, Q-151).
+- **No lookup by identifier alone:** a typed Learner ID, previous Student ID or external identifier shows a learner only when the date of birth or family name also agrees (D16-1, Q-150). Identifiers that matched someone else are counted, and repeated attempts raise a security alert.
+- **Least privilege in the school:** until class assignments exist (Prompt 17), only staff with school-wide scope see student records, guardian contacts and photos; a Teacher sees none (D16-2, Q-151).
 - **Platform reads are audited:** each opening of the identity review page records which identities were shown (ids only).
 - **Audit** of every check (counts and reasons only, never the searched name or date of birth), every registration, reuse, request, proposal, approval, merge and unmerge.
 - **Notices** to reviewers carry record ids only.
@@ -35,6 +35,6 @@ Most learners are minors. This note says what the system keeps about them, where
 ## Open points for AfroLandTech
 
 - Q-149: whether guardian phones should ever help matching across schools (today: no).
-- Q-150: when a typed identifier counts as a match. Q-151: who sees student records and guardian contacts before class assignments. Q-154: what happens to central identity data when a learner leaves the network or a school is deleted (today: nothing central is deleted; match-request purge is P16-F14).
+- Answered: Q-150 (D16-1) and Q-151 (D16-2), as above. Open: Q-154: what happens to central identity data when a learner leaves the network or a school is deleted (today: nothing central is deleted; match-request purge is P16-F14).
 - National learner identifiers (EV-07, "existence of national learner identifiers"): until AfroLandTech confirms, identifiers are recorded manually, optional and never required.
 - Retention of central identity records after a learner leaves the network: not defined in v1.4; nothing is deleted until AfroLandTech decides.
