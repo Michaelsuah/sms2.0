@@ -1,0 +1,30 @@
+{
+    "drill": "01m9ag89g01xj291jqhwsnz35t",
+    "school": "drill-a",
+    "status": "verified",
+    "point_in_time": "2026-12-08 09:37:35",
+    "source_backup_run": "01m9ag66ecxc54f6zy5v8ysxj4",
+    "source_backup_finished_at": "2026-12-08 09:36:37",
+    "binlog_files_applied": 1,
+    "last_event_at": "2026-12-08 09:37:35",
+    "restore_seconds": 6,
+    "total_seconds": 15,
+    "rto_target_seconds": 14400,
+    "within_rto": true,
+    "rpo_window_seconds": null,
+    "rpo_target_seconds": 3600,
+    "within_rpo": null,
+    "checksums_match": true,
+    "others_unchanged": true,
+    "smoke_login_ok": true,
+    "verification": {
+        "tables": 23,
+        "rows": 355,
+        "agent_checksums_match": true,
+        "smoke_login": "credential check passed",
+        "field_decryption": "no encrypted field to check",
+        "rto_target_seconds": 14400,
+        "rpo_target_seconds": 3600
+    },
+    "error": null
+}
