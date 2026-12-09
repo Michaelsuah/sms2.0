@@ -4,7 +4,14 @@ Written by Claude Code during Prompt 16 (central Learner Identity Service, Learn
 
 ## Decisions answered by AfroLandTech in the session
 
-None. No question in this prompt blocked the work: each has a safe default recorded as an open question (below) and in ADR 0021.
+Asked in the Claude Code session on 9 December 2026, after the reviews; the AfroLandTech user running the session chose the recommended option for each.
+
+| ID | Question | Answer | What it means |
+|---|---|---|---|
+| D16-1 | Q-150: when does a typed identifier (Learner ID, previous Student ID, external identifier) count as a match, and may the school name be shown? | **(a) Only when the entered date of birth or family name also agrees** (recommended) | The rule built after security review S16-1 is the product rule, no longer an interim one. An identifier alone reveals no learner; uncorroborated identifiers are audited and raise a security alert past a configurable threshold |
+| D16-2 | Q-151: which school roles see student records and guardian contacts before class assignments exist? | **(a) Only staff with school-wide scope; a Teacher sees none until Prompt 17** (recommended) | School-wide viewing needs `students.view` and one of `academic.school_wide_scope`, `students.register`, `students.edit` or `admissions.manage`. Prompt 17 lets teachers see their assigned students (P16-F21); what teachers see of guardian contacts is decided there |
+
+Every other question has a safe default recorded as an open question (below) and in ADR 0021.
 
 ## Implementation notes (recorded during the work; details in ADR 0021)
 
@@ -23,13 +30,13 @@ None. No question in this prompt blocked the work: each has a safe default recor
 | N16-11 | The permission matrix runner gives `{student}` and `{applicant}` well-formed ids that match no record, so permitted roles get 404 and the others 302/403 |
 | N16-12 | The interim notifier logs record ids only (`LogIdentityReviewNotifier`); the Notification Engine replaces it in Prompt 18 (P16-F2) |
 | N16-13 | **Review fixes (8 December 2026; `docs/evidence/PROMPT_16/REVIEW_RESOLUTION.md`).** Identity changes are decided and executed in one central transaction, expire and can be withdrawn (C16-1, C16-2, S16-2); a retried reservation must carry the same details (F16-2, S16-5); the central registration follows the school record through one idempotent `reconcile()` with a queued retry (C16-4, C16-9); relink jobs read the current owner from the registry (C16-8, S16-7); one student per application (C16-5); the student page sets only manual statuses (C16-6); Students and Admissions read years and levels through the AcademicCalendar API only (F16-1) |
-| N16-14 | **Interim restrictions on the safe side, each with an open question:** an identifier alone reveals no learner (Q-150); a holder of `students.view` alone (Teacher) sees no student records until class assignments exist (Q-151). Both are recorded as implementation recommendations, not product decisions |
+| N16-14 | **Restrictions built on the safe side after the reviews:** an identifier alone reveals no learner (Q-150); a holder of `students.view` alone (Teacher) sees no student records until class assignments exist (Q-151). Both were recorded first as implementation recommendations and then confirmed by AfroLandTech on 9 December 2026 (D16-1, D16-2) |
 | N16-15 | A school's change to a learner's legal name, date of birth or sex files a correction request for AfroLandTech automatically (F16-10); the central registry still changes only through the two-person correction |
 | N16-16 | The Student ID width being full is the one school-side refusal that can still spend a Learner ID (the number stays with a pending registration, never reissued, D-08). It is not pre-checked because the Prompt 16 AC1 acceptance test uses exactly this failure to prove "never reused"; changing that test needs an AfroLandTech decision. A warning before the width is full is P16-F12 |
 
 ## Open questions raised
 
-Q-148 (which way the Admissions ↔ Website dependency goes; consequence added: Admissions cannot be activated before Prompt 33 under the default), Q-149 (matching guardian phones across schools), Q-150 (when an identifier counts as a match), Q-151 (who sees student records and guardian contacts before class assignments), Q-152 (the YEAR in a Learner ID), Q-153 (unknown date of birth), Q-154 (central identity data when a learner leaves or a school is deleted). See `docs/decisions/open-questions.md`.
+Q-148 (which way the Admissions ↔ Website dependency goes; consequence added: Admissions cannot be activated before Prompt 33 under the default), Q-149 (matching guardian phones across schools), Q-150 (when an identifier counts as a match; answered, D16-1), Q-151 (who sees student records and guardian contacts before class assignments; answered, D16-2), Q-152 (the YEAR in a Learner ID), Q-153 (unknown date of birth), Q-154 (central identity data when a learner leaves or a school is deleted). See `docs/decisions/open-questions.md`.
 
 ## Follow-ups
 
@@ -55,4 +62,4 @@ Q-148 (which way the Admissions ↔ Website dependency goes; consequence added: 
 | P16-F18 | A test that student photos lose their EXIF/XMP metadata end to end (S16-6; the `PhotoSanitizer` itself is tested in Prompt 14) | 17 |
 | P16-F19 | Screen copy asking registrars not to type document numbers or guardian details into free-text notes unless needed (N16-R6) | 17 |
 | P16-F20 | Loosen the direct dependencies between the Students, Admissions and Learner Identity modules (N16-R4) | 17 |
-| P16-F21 | Teachers see their assigned students (and guardian contacts as Q-151 decides) once class assignments exist; lift the interim restriction | 17 |
+| P16-F21 | Teachers see their assigned students once class assignments exist (D16-2); decide then what teachers see of guardian contacts | 17 |

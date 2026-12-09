@@ -9,11 +9,11 @@
 | Design | ADR 0021 |
 | Manual check (§13) | `MANUAL_CHECK.md`: **open**, for a person |
 
-Runs on 9 December 2026, on the working tree later committed as a855893 (code), 48dcd87 (tests) and a2c7bcc (docs); no code or test changed between the runs and the commits. Each suite ran alone on a quiet stack:
+Runs on 9 December 2026, each alone on a quiet stack. `make test-fast` on 9f1ee3d (after D16-1/D16-2). `make e2e` and `make scan` on the code committed as a855893–a2c7bcc; no screen, route or dependency changed after them:
 
 | Run | Result |
 |---|---|
-| `make test-fast` | exit 0. Pest 1,468 passed (21,591 assertions), 0 failed, 0 skipped. Isolation group 138 passed. Coverage: `app/Modules` 85.5 %, `app/Support` 90.6 % |
+| `make test-fast` | exit 0. Pest 1,468 passed (21,592 assertions), 0 failed, 0 skipped. Isolation group 138 passed. Coverage: `app/Modules` 85.5 %, `app/Support` 90.6 % |
 | `make e2e` | exit 0. 65 / 65 passed, desktop and 360 px phone, axe included |
 | `make scan` | exit 0. Gitleaks: no leaks. Trivy: 0 vulnerabilities and 0 misconfigurations. composer audit: none. npm audit: none |
 
@@ -56,12 +56,12 @@ Runs on 9 December 2026, on the working tree later committed as a855893 (code), 
 
 ## Permission matrix
 
-7 new routes in `tests/Authorization/matrix.php`. In Prompt 16 the Teacher cells for the student list and page are 403 (interim, Q-151).
+7 new routes in `tests/Authorization/matrix.php`. In Prompt 16 the Teacher cells for the student list and page are 403 (D16-2).
 
 ## Changed earlier tests, each for a recorded reason
 
 - **Prompt 08 AC1:** adds the four pilot entries under the standing D9-1 rule (N16-1).
 - **Prompt 15 AC4:** unchanged. It caught F16-1, which is fixed.
-- **Acceptance tests in `tests/Acceptance/Prompt16` were not edited after the reviews.** One title, "a teacher can view but not register or edit", no longer describes the interim behaviour (a Teacher cannot view; Q-151). Its body asserts only the refusals, which still hold. Renaming it is left for AfroLandTech's decision on Q-151.
+- **One acceptance test in `tests/Acceptance/Prompt16` was edited after the reviews, with a recorded decision.** After AfroLandTech's D16-2 (Q-151), the AC4 title "a teacher can view but not register or edit" became "a teacher cannot view (until class assignments, D16-2), register or edit", and the test now also asserts that viewing is refused. This is stricter than before. No other acceptance test was changed.
 
 Nothing was skipped or weakened.

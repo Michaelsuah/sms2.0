@@ -27,7 +27,7 @@ A learner keeps one Learner ID for life. Each school they attend gives them its 
 
 Lock order in the central step: the match request row, then an unlocked read of the registration, then the network counter (ADR 0021 §7). The Student ID sequence row is created before the school transaction opens. Both rules came from the 100-process concurrency test.
 
-An identifier alone (a typed Learner ID, previous Student ID or external identifier) is a candidate only when the entered date of birth or family name agrees (interim, Q-150).
+An identifier alone (a typed Learner ID, previous Student ID or external identifier) is a candidate only when the entered date of birth or family name agrees (D16-1, Q-150).
 
 A "new learner" with possible matches is flagged in `identity_review_queue` and the reviewers are notified (log-only notifier until Prompt 18). **Nothing is ever merged automatically.**
 
@@ -50,7 +50,7 @@ Registered → Enrolled (needs an academic year) → Promoted / Repeating / Vaca
 
 | Path | Who | What |
 |---|---|---|
-| `/school/students` | `students.view` + school-wide scope (`academic.school_wide_scope`, `students.register`, `students.edit` or `admissions.manage`; a Teacher sees nothing until Prompt 17, Q-151) | Search by name, Student ID or Learner ID; filter by status |
+| `/school/students` | `students.view` + school-wide scope (`academic.school_wide_scope`, `students.register`, `students.edit` or `admissions.manage`; a Teacher sees nothing until Prompt 17, D16-2) | Search by name, Student ID or Learner ID; filter by status |
 | `/school/students/register` | `students.register` | Details → identity check → confirm → both IDs |
 | `/school/students/register/applicant/{id}` | `students.register` + `admissions.manage` | The same, filled from an accepted application |
 | `/school/students/{id}` | `students.view` (changes: `students.edit`) | Details, school fields, guardians, previous schools, history, identity, photo, status, "Ask AfroLandTech" |

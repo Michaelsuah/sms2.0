@@ -13,6 +13,7 @@ use App\Modules\LearnerIdentity\Models\LearnerRegistration;
 use App\Modules\LearnerIdentity\Service\VerificationMethod;
 use App\Modules\Students\Actions\Registration;
 use App\Modules\Students\Actions\RegistrationInput;
+use App\Modules\Students\Actions\StudentAuthority;
 use App\Modules\Students\Actions\StudentLifecycle;
 use App\Modules\Students\Actions\StudentRefused;
 use App\Modules\Students\Actions\Students;
@@ -62,12 +63,13 @@ test('AC4 students: registration stores the core details, the guardian, the hist
     });
 });
 
-test('AC4 students: a teacher can view but not register or edit; details changes need students.edit', function () {
+test('AC4 students: a teacher cannot view (until class assignments, D16-2), register or edit; details changes need students.edit', function () {
     $teacher = Learners::teacher($this->school);
     $student = Learners::register($this->school, $this->registrar);
 
     ($this->in)(function () use ($teacher, $student) {
-        expect(fn () => app(Registration::class)->check($teacher, Learners::input(['first_name' => 'Garmai'])))->toThrow(AuthorizationException::class)
+        expect(app(StudentAuthority::class)->allows($teacher, StudentAuthority::VIEW))->toBeFalse()
+            ->and(fn () => app(Registration::class)->check($teacher, Learners::input(['first_name' => 'Garmai'])))->toThrow(AuthorizationException::class)
             ->and(fn () => app(Students::class)->updateDetails($teacher, $student, ['first_name' => 'Comfort', 'last_name' => 'Kollie', 'date_of_birth' => '2014-03-11']))
             ->toThrow(AuthorizationException::class);
         app(Students::class)->updateDetails($this->registrar, $student, ['first_name' => 'Comfort', 'middle_name' => 'Wleh', 'last_name' => 'Kollie-Doe', 'date_of_birth' => '2014-03-11', 'sex' => 'female']);
