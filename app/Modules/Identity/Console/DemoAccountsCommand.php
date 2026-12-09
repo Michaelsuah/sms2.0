@@ -5,6 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Console;
 
 use App\Modules\Authorization\Models\CentralPermission;
+use App\Modules\FeatureManagement\Activation\CatalogAdministration;
+use App\Modules\FeatureManagement\Activation\PlatformAuthority;
+use App\Modules\FeatureManagement\Catalog\FeatureCatalog;
+use App\Modules\FeatureManagement\Catalog\ReleaseStatus;
+use App\Modules\FeatureManagement\Models\Feature;
 use App\Modules\Identity\Contracts\Identity;
 use App\Modules\Identity\Mfa\MfaRequirement;
 use App\Modules\Identity\Mfa\Totp;
@@ -111,6 +116,7 @@ final class DemoAccountsCommand extends Command
                     // The registry is changed by the demo super administrator, through the normal permission check.
                     $this->registryActor = RegistryActor::user($user);
                     $this->ensureRegistry();
+                    $this->releaseAsInCodeCatalog($user);
                 }
                 if ($govRole !== null) {
                     $target = $govRole === GovernanceRole::Deo
@@ -195,6 +201,36 @@ final class DemoAccountsCommand extends Command
             $name = 'Demo School '.($i + 1);
             $school = School::query()->where('name', $name)->first() ?? $registry->registerSchool($actor, $district->id, $name)->record;
             $tenant->forceFill(['school_code' => $school->code])->save();
+        }
+    }
+
+    /**
+     * A local database created before a prompt released a module still holds it as In development: the catalog sync
+     * sets the release status only when it creates an entry, because after that it is a platform decision (§8.7.1,
+     * ADR 0011 §3). The gate then fails closed and the module's menus stay hidden. Here, and only in local development,
+     * the demo super administrator releases such entries to the status the code catalog gives them, through the normal
+     * audited path. Only forward from In development: a released or retired entry is never changed. An entry a developer
+     * deliberately set back to In development on the local catalog screen is released again by the next run.
+     */
+    private function releaseAsInCodeCatalog(CentralUser $actor): void
+    {
+        if (! app(PlatformAuthority::class)->allows($actor)) {
+            $this->warn('The demo super administrator cannot change release status; run php artisan db:seed first.');
+
+            return;
+        }
+
+        $lagging = Feature::query()->where('release_status', ReleaseStatus::InDevelopment->value)->pluck('key')
+            ->filter(fn (string $key) => FeatureCatalog::find($key)?->initialRelease->isReleased() === true && ! FeatureCatalog::isFixed($key))
+            ->values()->all();
+
+        $catalog = app(CatalogAdministration::class);
+        foreach ($lagging as $key) {
+            $catalog->setReleaseStatus($actor, $key, FeatureCatalog::get($key)->initialRelease,
+                'Local demo (demo:accounts): release status as in the code catalog');
+        }
+        if ($lagging !== []) {
+            $this->line('Released as in the code catalog: '.implode(', ', $lagging));
         }
     }
 
