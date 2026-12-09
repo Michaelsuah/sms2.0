@@ -1,15 +1,15 @@
 # Test output copied by scripts/evidence.sh
-Commit: a2c7bcc89094d0bed297a132fb7ca55cd6a1b50c
-Copied: 2026-12-09T09:43:42Z
+Commit: 9f1ee3da36c4d74b733d33b461534ae380d4763b
+Copied: 2026-12-09T10:54:22Z
 
 | File | Modified (UTC) | SHA-256 |
 |---|---|---|
-| pest/junit.xml | 2026-12-09T09:17:51Z | f1df9ee477718670275a041936eb8e78082afc176a6544ebb192848c83396657 |
-| pest/isolation-junit.xml | 2026-12-09T09:32:28Z | ca4df85d809b2f432df13b262c8548cafe17783961f582fb0b0e2b80e82a300b |
-| coverage/summary.txt | 2026-12-09T09:17:53Z | 765b509ab81e9e21649a87b4fa7cbb0e480d715564550c708581e1ada6b82b2e |
+| pest/junit.xml | 2026-12-09T10:43:55Z | e7e8c9b4074783289afd49d2dbcb15778b5dabd8d4fb0e3787eb1604e869893f |
+| pest/isolation-junit.xml | 2026-12-09T10:54:03Z | 7841cf3307b54e17f5930e46f3863046de8c0971b73935a3b92bc0a4ef985e4c |
+| coverage/summary.txt | 2026-12-09T10:43:57Z | 765b509ab81e9e21649a87b4fa7cbb0e480d715564550c708581e1ada6b82b2e |
 | playwright/junit.xml | 2026-12-09T09:38:20Z | 9d40403c4d681c0ba9d66199336213b28687f7b010a48e0a24bfa3bec16060ca |
 | playwright/summary.txt | 2026-12-09T09:38:21Z | 1b70364f2874ecdc50d52e95bd59c641ea1b24e11d401a49ce47c59fe6f7cbfd |
-| security/gitleaks.json | 2026-12-09T09:33:33Z | 37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570 |
+| security/gitleaks.json | 2026-12-09T10:17:41Z | 37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570 |
 | security/trivy-fs.txt | 2026-12-09T09:33:37Z | e5dafb6dd004185b26dff5006764d2adfe8e25e745d78afd2580c5c8b2d130fe |
 | security/trivy-config.txt | 2026-12-09T09:33:43Z | c48470d13922305f991c7948d94a348c891199e4ed91de48ed86284727440cb6 |
 | security/trivy-image.txt | 2026-12-09T09:33:53Z | b8531173df5fd537495f9807906436cc20a963968d7b95f7220f21743f34a2f9 |
@@ -29,6 +29,6 @@ Copied: 2026-12-09T09:43:42Z
 | infra/infra-tests.txt | 2026-12-08T12:43:25Z | 61c238c8f1cf645826214120190ee2a26e94e7450d0a785990259ec10ea0b746 |
 | maps/tiles-tests.txt | 2026-12-08T09:31:39Z | 4c0372c5bd72f876d3156c855045b7abebf30308bde348c1323e29516995b3d7 |
 | maps/tiles-dev-measurements.txt | 2026-12-03T15:56:21Z | e978cfe93601c79912a53874d740b01d841b7658ff91a22949cd81946af5cc85 |
-| concurrency-registrations.txt (from prompt16/, Ac2ConcurrencyTest) | 2026-12-09T09:11:42Z | b42f7ec8cde876901ba02d0edae9e6e67f467793f23549ad626c691f9234e5ad |
+| concurrency-registrations.txt (from prompt16/, Ac2ConcurrencyTest) | 2026-12-09T10:38:50Z | 9e0b9306f0bbd977e56000c6b259e4d597facb107919fa0e6ad3a174bb6d8f5b |
 
 Not present in this copy (not run, or no output): security/trivy-other-images.txt

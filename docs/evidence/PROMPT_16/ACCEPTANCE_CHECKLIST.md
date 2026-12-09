@@ -9,11 +9,11 @@
 | Design | ADR 0021 |
 | Manual check (§13) | `MANUAL_CHECK.md`: **open**, for a person |
 
-Runs on 9 December 2026, on the working tree later committed as a855893 (code), 48dcd87 (tests) and a2c7bcc (docs); no code or test changed between the runs and the commits. Each suite ran alone on a quiet stack:
+Runs on 9 December 2026, each alone on a quiet stack. `make test-fast` on 9f1ee3d (after D16-1/D16-2). `make e2e` and `make scan` on the code committed as a855893–a2c7bcc; no screen, route or dependency changed after them:
 
 | Run | Result |
 |---|---|
-| `make test-fast` | exit 0. Pest 1,468 passed (21,591 assertions), 0 failed, 0 skipped. Isolation group 138 passed. Coverage: `app/Modules` 85.5 %, `app/Support` 90.6 % |
+| `make test-fast` | exit 0. Pest 1,468 passed (21,592 assertions), 0 failed, 0 skipped. Isolation group 138 passed. Coverage: `app/Modules` 85.5 %, `app/Support` 90.6 % |
 | `make e2e` | exit 0. 65 / 65 passed, desktop and 360 px phone, axe included |
 | `make scan` | exit 0. Gitleaks: no leaks. Trivy: 0 vulnerabilities and 0 misconfigurations. composer audit: none. npm audit: none |
 
