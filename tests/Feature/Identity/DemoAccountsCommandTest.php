@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 use App\Modules\Authorization\Geo\GeoScope;
 use App\Modules\FeatureManagement\Catalog\FeatureCatalogSync;
+use App\Modules\FeatureManagement\Catalog\ReleaseStatus;
+use App\Modules\FeatureManagement\Models\Feature;
 use App\Modules\Identity\Console\DemoAccountsCommand;
 use App\Modules\Identity\Models\CentralUser;
 use App\Modules\Registry\Models\County;
+use App\Support\Audit\AuditEvent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\Fixtures\Identity\Identities;
@@ -59,4 +62,29 @@ test('demo:accounts is safe to run again and keeps the authenticator', function 
     expect(CentralUser::query()->where('email', 'like', '%@'.DemoAccountsCommand::DOMAIN)->count())->toBe(5)
         ->and($admin->mfaFactors()->sole()->id)->toBe($factor)
         ->and(Hash::check(DemoAccountsCommand::PASSWORD, $admin->password))->toBeTrue();
+});
+
+test('demo:accounts releases entries a local database still holds as In development, as the code catalog does, and nothing else', function () {
+    // A database created before a prompt released these modules: the sync never changes an existing release status.
+    Feature::query()->whereIn('key', ['students', 'platform.learner_identity'])->update(['release_status' => ReleaseStatus::InDevelopment->value]);
+    Feature::query()->where('key', 'platform.mapping')->update(['release_status' => ReleaseStatus::Retired->value]);
+    $unreleased = Feature::query()->where('key', 'library')->value('release_status');
+
+    $this->artisan('demo:accounts')->assertSuccessful();
+
+    $status = fn (string $key) => Feature::query()->where('key', $key)->value('release_status');
+    $admin = CentralUser::query()->where('email', 'superadmin@'.DemoAccountsCommand::DOMAIN)->sole();
+    $event = AuditEvent::query()->where('action', 'features.release_status_changed')->get();
+    expect($status('students'))->toBe(ReleaseStatus::Pilot)
+        ->and($status('platform.learner_identity'))->toBe(ReleaseStatus::Pilot)
+        // Never taken back or out of retirement, and never ahead of the code catalog.
+        ->and($status('platform.mapping'))->toBe(ReleaseStatus::Retired)
+        ->and($status('library'))->toBe($unreleased)
+        // Through the normal audited path, by the demo super administrator.
+        ->and($event)->toHaveCount(2)
+        ->and($event->pluck('actor_id')->unique()->all())->toBe([$admin->id]);
+
+    // Running again changes nothing.
+    $this->artisan('demo:accounts')->assertSuccessful();
+    expect(AuditEvent::query()->where('action', 'features.release_status_changed')->count())->toBe(2);
 });
