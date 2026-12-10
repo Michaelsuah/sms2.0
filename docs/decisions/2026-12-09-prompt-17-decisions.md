@@ -4,7 +4,7 @@ Written by Claude Code during Prompt 17: base staff records, classes, subjects, 
 
 ## Decisions answered by AfroLandTech in the session
 
-Asked in the Claude Code session on 9 December 2026, before implementation started. The AfroLandTech user running the session chose the recommended option each time.
+D17-1 to D17-4 were asked in the Claude Code session on 9 December 2026, before implementation started. D17-5 to D17-7 were asked the same day, after the independent reviews. The AfroLandTech user running the session chose the recommended option each time.
 
 | ID | Question | Answer | What it means |
 |---|---|---|---|
@@ -12,15 +12,43 @@ Asked in the Claude Code session on 9 December 2026, before implementation start
 | D17-2 | §10.3 gives a class section a "capacity" without a rule: what happens when a student is enrolled into a full section? | **Allow with a reason** (recommended) | The person enrolling is warned that the section is full. Enrolling anyway needs a typed reason, which goes into the audit log. A learner is never left without a place because of a number. A section with no capacity set has no limit. |
 | D17-3 | §10.3.1 "a teacher may sponsor more than one class where the school allows it": what is the default? | **Off by default** (recommended) | One primary sponsorship per teacher per academic year, until the school administrator turns on "allow a teacher to sponsor more than one class" in the school settings. The setting applies to primary sponsorship only; there is no limit on Assistant Sponsor assignments. |
 | D17-4 | Scope of the smaller follow-ups that earlier prompts aimed at Prompt 17 | **Security follow-ups now** (recommended) | Done in Prompt 17: P15-F9, P15-F10, P15-F11, P16-F16 and P16-F18, along with the core items P07-F7, P15-F4, P16-F1, P16-F21 and the assignment reference rework. Moved to Prompt 41 with a register note: P16-F12, P16-F15, P16-F17, P16-F19 and P16-F20. |
+| D17-5 | Security review S17-2: once an academic year is Closed, do its class-subject and sponsor assignments still give access (that year's learners, grade-sheet scope)? | **No access after close** (recommended) | Assignments of a Closed year, or of a year whose end date has passed, give no scope. If grade sheets must be compiled after a year closes, Prompt 21 proposes an explicit rule then. |
+| D17-6 | Security review S17-8, code review C17-14: may the limited record a teacher sees (D17-1) show date of birth, age and sex? | **Hide date of birth and sex** (recommended) | The limited record shows the name, preferred name, Learner ID, Student ID, class, status, photo and admission date. Date of birth, age and sex are not shown and never sent to the browser. |
+| D17-7 | Security review S17-1, code review C17-1: may an HR Officer (`staff.manage`) re-link a staff record to another sign-in account while the record still holds class assignments? | **Refuse while assignments are open** (recommended) | Linking or unlinking is refused while the record has open class-subject or sponsor assignments or timetable lessons. They are ended or handed over first, by a holder of the assignment permissions. A newly linked account must be active. |
 
 ## Implementation notes (recorded during the work; details in ADR 0022)
 
-_Filled in as the work proceeds._
+These are implementation recommendations [IMPL-REC]. AfroLandTech may change any of them.
+
+| # | Note |
+|---|---|
+| N17-1 | **Who counts as a teacher.** A teaching staff member is an active staff record linked to an active staff account of the school that holds `grades.enter` (ADR 0022 §3). Only teaching staff can be subject teachers, Class Sponsors, Assistant Sponsors or timetabled. |
+| N17-2 | **Prompt 07's opaque references are replaced.** The `assignments` table, the `Assignment` model and `AssignmentService` are removed. `class_subject_assignments` and `class_sponsor_assignments` use foreign keys and the ULIDs of the year, class and subject. `assistant_sponsor_grants` is rebuilt on the real sponsor assignment. No school held real data in the old tables. The tests that used the old references now use `tests/Fixtures/SchoolRecords/Assignments.php`. Expected exceptions became `RecordRefused`, and the audit actions became `classes.subject_teacher_assigned` and `classes.subject_teacher_ended`. No acceptance criterion was weakened. |
+| N17-3 | **Database-enforced uniqueness.** These rules use generated stored columns with unique indexes: one open primary sponsor, one open teacher per class and subject, one open enrolment per learner and year, and no clashes of class, teacher or room. They were proven with 20 and 50 separate processes. |
+| N17-4 | **Employee numbers.** The default pattern is `EMP-{SEQ:4}`. The school may set its own pattern with `{YEAR}` and `{SEQ:3–6}`. Counters are kept per frame, and a number is never reissued. |
+| N17-5 | **Scope evaluator memo (P07-F7).** Assignments are loaded once per school, user and day. The memo key includes the resolved school, and an account of another school gets nothing. The isolation test found a case where a job resolving two schools in turn reused the first school's answer. That is now fixed and tested. |
+| N17-6 | **Limited student record (D17-1).** A teacher without school-wide scope sees only learners with an open enrolment in a class they are assigned to. Their view never shows guardians or their contacts, previous schools, custom fields, status history or external identifiers. Any other learner answers "not found". |
+| N17-7 | **Curriculum (P15-F4).** When a curriculum version is in effect for the year, a class is offered only the subjects of its level that the curriculum lists (matched by subject code). Otherwise it is offered every subject of the level. |
+| N17-8 | **Last administrator (P15-F10, Q-147 option (a) as proposed).** A role removal, permission revocation or suspension is refused when afterwards no active, activated staff account would hold `roles.manage`, or none would hold `users.manage`. The check runs under a row lock on the two permission rows. Suspending an administrator raises a security alert. |
+| N17-9 | **Staff invitation limit (P15-F11).** The limit is 20 invitations per administrator per hour (`ALT_STAFF_INVITATIONS_PER_ADMIN_PER_HOUR`). This is a technical safety limit, not a product rule; AfroLandTech may change it. |
+| N17-10 | **Atomic rate limits (P16-F16).** `AtomicLimit` counts an attempt before checking it, so parallel requests cannot all pass under the limit. |
+| N17-11 | **Photos (P15-F9, P16-F18).** `PhotoSanitizer` moved to `App\Support\Files` and is shared by mapping, staff and student photos. Metadata is removed, and a test proves it for an uploaded student photo. |
+| N17-12 | **Data classification.** The new tables are classified in `config/data_classification.php`: personal data with retention not yet verified, academic records where they give meaning to grades and attendance, and employee number counters as category 2 because numbers are never reused. |
+| N17-13 | **Subjects per learner (STU-05, partial).** A learner enrolled in a class takes every subject offered in that class: the curriculum subjects of its level, or all subjects of the level. No per-learner choice of optional subjects is built. Core and optional status belongs to the curriculum (Prompt 15) and the promotion rules (Prompt 22), not to the subject (Prompt 17 task 3). Next-year enrolment driven by approved promotion outcomes is Prompt 22. |
+| N17-14 | **The Prompt 17 modules reach academic years and levels only through the AcademicCalendar API (ACS-06, §9.11.6).** The first full gate run found that they had used the Prompt 15 models and tables directly. Prompt 15's contract test forbids that, and the test was kept as it is. The fix is in ADR 0022 §2: services take year ids; the API gains `lockYear`, `openYearIds` and `YearRef::isClosed`/`covers`; and `CalendarReferences` replaces the cross-module foreign keys, so a used year is never deleted and a used level is retired. Implementation recommendation; no product decision changed. |
 
 ## Open questions raised
 
-_None yet._
+- **Q-155:** who counts as "a teacher" for sponsorship and assignments. Built as (a), N17-1; raised by the architecture review (A17-6).
+- Q-147 is closed by N17-8: built as proposed, option (a).
 
 ## Follow-ups
 
-_None yet._
+| ID | Follow-up | Target |
+|---|---|---|
+| P17-F1 | **Teacher's view of a learner.** D17-1 hides guardian contacts from teachers. If a school asks for a "call the office" or "message the guardian" action from the limited record, it belongs with the Notification Engine. | Prompt 18 |
+| P17-F2 | **Promotion.** Promotion and graduation must end the year's enrolment (status Completed) and use `StudentLifecycle::record()` in the same transaction, as enrolment does. | Prompt 22 |
+| P17-F3 | **Retention.** Retention of staff records, enrolments and timetable rows is not verified (`retention_verified` false). It must be confirmed with the retention schedule. | Prompt 41 |
+| P17-F4 | **Optional subjects per learner (STU-05 remainder).** Let a school record which optional subjects each learner takes, so grade sheets and results list only those. This is needed before grade entry for classes with optional subjects. | Prompt 20 (with grade submission) |
+| P17-F5 | **Module boundaries before more consumers arrive** (architecture review A17-7). Move the shared school-records kernel (`SchoolRecordsAuthority`, `RecordRefused`, `Reason`, `OpenYear`, `RecordsPage`) out of `Classes` into `app/Support/SchoolRecords`. Give Enrollment an `Api` that Students and later modules use instead of reading `enrollments`, `class_sections` and `academic_years` directly. | Prompt 19 |
+| P17-F6 | **Test-stack school databases are never dropped (quality gates, ADR 0003).** The suite provisions several hundred school databases on the test MySQL tmpfs, which is half the host's memory. With one file per table, the Prompt 17 gate filled it and hung, both locally and as a risk for CI. Interim measure: `--innodb-file-per-table=OFF` in `compose.test.yaml`, test stack only. Remaining: drop each test's provisioned school databases after the test through a test-only teardown (the shell hook blocks ad-hoc drops, rightly), and add a fill check to the gate. | Prompt 18 (first task) |

@@ -42,7 +42,7 @@ Q-148 (which way the Admissions ↔ Website dependency goes; consequence added: 
 
 | ID | Follow-up | Owner prompt |
 |---|---|---|
-| P16-F1 | Link students to classes and enrolments (`Enrolled` per year with a class) | 17 |
+| P16-F1 | Link students to classes and enrolments (`Enrolled` per year with a class) | 17 ✔ |
 | P16-F2 | Replace `LogIdentityReviewNotifier` with the Notification Engine (possible duplicates and school requests to Learner Identity Reviewers) | 18 |
 | P16-F3 | The offer letter as a document type (today a note on the application) | 27 |
 | P16-F4 | Attach documents to previous-school references, after malware scanning of uploads exists | 27 / 28 (after 31/40) |
@@ -53,13 +53,13 @@ Q-148 (which way the Admissions ↔ Website dependency goes; consequence added: 
 | P16-F9 | The §13 manual check: a registrar registers a learner who exists at another demo school (presenting the Learner ID) and a new learner with a similar name (`docs/evidence/PROMPT_16/MANUAL_CHECK.md`) | 16 (a person) |
 | P16-F10 | Production database connection sizing for parallel registration, measured on the KVM 4 (no figure is assumed here) | 43 |
 | P16-F11 | A reviewer list (or scheduled alert) of `pending` registrations older than a day, left when a registrar abandons a failed registration; and stop offering abandoned pending identities as match candidates (C16-14) | 18 |
-| P16-F12 | Warn the school before the Student ID width is full for a year (from 90 % of the numbers), so no Learner ID is spent on that refusal (F16-5, N16-16) | 17 |
+| P16-F12 | Warn the school before the Student ID width is full for a year (from 90 % of the numbers), so no Learner ID is spent on that refusal (F16-5, N16-16) | 41 (moved from 17 by D17-4) |
 | P16-F13 | Confirmed reuse by transfer reference or document: a sampled or low-priority review item and a per-school reuse count for monitoring (S16-3, first part) | 18 |
 | P16-F14 | Purge consumed and expired `identity_match_requests`; classify the central identity tables for retention with EV-01 (C16-12, S16-10, N16-R5, Q-154) | 41 |
-| P16-F15 | A plain message instead of a server error when two saves race on the unique keys of external identifiers and name variations (C16-11) | 17 |
-| P16-F16 | Atomic check-and-hit for the identity-check rate limit (C16-13; the refusal audit now has its actor) | 17 |
-| P16-F17 | Smaller points from C16-14: order unmerge events by id as well as time; show "existing guardian linked" (or fill empty fields) when a guardian is reused; create the settings row before `widen()` locks it; gate applicant form fields on the Admissions feature | 17 |
-| P16-F18 | A test that student photos lose their EXIF/XMP metadata end to end (S16-6; the `PhotoSanitizer` itself is tested in Prompt 14) | 17 |
-| P16-F19 | Screen copy asking registrars not to type document numbers or guardian details into free-text notes unless needed (N16-R6) | 17 |
-| P16-F20 | Loosen the direct dependencies between the Students, Admissions and Learner Identity modules (N16-R4) | 17 |
-| P16-F21 | Teachers see their assigned students once class assignments exist (D16-2); decide then what teachers see of guardian contacts | 17 |
+| P16-F15 | A plain message instead of a server error when two saves race on the unique keys of external identifiers and name variations (C16-11) | 41 (moved from 17 by D17-4) |
+| P16-F16 | Atomic check-and-hit for the identity-check rate limit (C16-13; the refusal audit now has its actor) | 17 ✔ |
+| P16-F17 | Smaller points from C16-14: order unmerge events by id as well as time; show "existing guardian linked" (or fill empty fields) when a guardian is reused; create the settings row before `widen()` locks it; gate applicant form fields on the Admissions feature | 41 (moved from 17 by D17-4) |
+| P16-F18 | A test that student photos lose their EXIF/XMP metadata end to end (S16-6; the `PhotoSanitizer` itself is tested in Prompt 14) | 17 ✔ |
+| P16-F19 | Screen copy asking registrars not to type document numbers or guardian details into free-text notes unless needed (N16-R6) | 41 (moved from 17 by D17-4) |
+| P16-F20 | Loosen the direct dependencies between the Students, Admissions and Learner Identity modules (N16-R4) | 41 (moved from 17 by D17-4) |
+| P16-F21 | Teachers see their assigned students once class assignments exist (D16-2); decide then what teachers see of guardian contacts | 17 ✔ |

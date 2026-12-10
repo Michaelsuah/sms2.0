@@ -38,12 +38,12 @@ Q-141 (§8.5 school levels and §10.3.2 academic levels), Q-142 (what a correcti
 | P15-F1 | SMS templates and notification channel preferences in school configuration (PLT-04 remainder, §22) | 18 |
 | P15-F2 | Register attendance records in `StructureReferences` and create them through `ReferencesAcademicStructure`, so the first one locks the structure | 19 |
 | P15-F3 | The same for grades and examination records (examination records reference `final_examinations`) | 20 |
-| P15-F4 | Link class subjects to `curriculum_subjects.subject_ref` for the year's curriculum version | 17 |
+| P15-F4 | Link class subjects to `curriculum_subjects.subject_ref` for the year's curriculum version | 17 ✔ |
 | P15-F5 | Fill the promotion and graduation rule placeholders on `academic_levels` | 22 |
 | P15-F6 | Show school branding (display name, colours, logo) and terminology on the school's pages, documents and public website | 27, 33 |
 | P15-F7 | Decide whether the operating currency can still change once money records exist (today it can, and the change is audited) | 23 |
 | P15-F8 | The §13 manual check: a person configures "Semester → Period 1–6 + 2 final exams" in under 10 minutes (`docs/evidence/PROMPT_15/MANUAL_CHECK.md`) | 15 (a person) |
-| P15-F9 | Move `PhotoSanitizer` from `app/Modules/Mapping` to a shared support namespace; the school logo uses it too | 17 |
-| P15-F10 | Refuse removing or suspending the last holder of `roles.manage` / `users.manage` in a school, and alert on suspending an administrator (Q-147, security review S15-3) | 17 |
-| P15-F11 | Rate-limit staff invitations per school administrator (security review S15-6) | 17 |
+| P15-F9 | Move `PhotoSanitizer` from `app/Modules/Mapping` to a shared support namespace; the school logo uses it too | 17 ✔ |
+| P15-F10 | Refuse removing or suspending the last holder of `roles.manage` / `users.manage` in a school, and alert on suspending an administrator (Q-147, security review S15-3) | 17 ✔ |
+| P15-F11 | Rate-limit staff invitations per school administrator (security review S15-6) | 17 ✔ |
 | P15-F12 | Attendance, grade and examination records must keep their reference inside their own year and level, and store node ids, never `sequence` numbers (a correction renumbers sequences) (architecture review F-1, F-4) | 19, 20 |
