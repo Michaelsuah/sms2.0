@@ -6,8 +6,11 @@ use App\Modules\AcademicCalendar\Provisioning\AcademicStructureHook;
 use App\Modules\Authorization\AuthorizationServiceProvider;
 use App\Modules\Authorization\Catalog\CatalogSync;
 use App\Modules\Backup\BackupServiceProvider;
+use App\Modules\Classes\ClassesServiceProvider;
+use App\Modules\ClassSponsors\ClassSponsorsServiceProvider;
 use App\Modules\Dashboard\DashboardServiceProvider;
 use App\Modules\Dashboard\Setup\SetupChecklistSeeder;
+use App\Modules\Enrollment\EnrollmentServiceProvider;
 use App\Modules\FeatureManagement\FeatureManagementServiceProvider;
 use App\Modules\Identity\IdentityServiceProvider;
 use App\Modules\LearnerIdentity\LearnerIdentityServiceProvider;
@@ -17,10 +20,13 @@ use App\Modules\Onboarding\OnboardingServiceProvider;
 use App\Modules\PlatformAdmin\PlatformAdminServiceProvider;
 use App\Modules\Registry\RegistryServiceProvider;
 use App\Modules\SchoolConfig\SchoolConfigServiceProvider;
+use App\Modules\Staff\StaffServiceProvider;
 use App\Modules\Students\StudentsServiceProvider;
+use App\Modules\Subjects\SubjectsServiceProvider;
 use App\Modules\Tenancy\TenancyServiceProvider;
 use App\Modules\TenantExport\TenantExportServiceProvider;
 use App\Modules\TenantLifecycle\TenantLifecycleServiceProvider;
+use App\Modules\Timetable\TimetableServiceProvider;
 
 /*
 | AfroLandTech platform-standard values (Prompt 04 task 11, ADRs 0004–0007).
@@ -54,6 +60,13 @@ return [
         SchoolConfigServiceProvider::class,
         LearnerIdentityServiceProvider::class,
         StudentsServiceProvider::class,
+        // Prompt 17: the rest of the base school record set (ADR 0022).
+        StaffServiceProvider::class,
+        ClassesServiceProvider::class,
+        SubjectsServiceProvider::class,
+        ClassSponsorsServiceProvider::class,
+        EnrollmentServiceProvider::class,
+        TimetableServiceProvider::class,
     ],
 
     // Prompt 12 (ADR 0017): provisioning hooks filled by later prompts. Null = the step is recorded as "pending_hook"
@@ -168,6 +181,12 @@ return [
         'uncorroborated_identifiers_per_user_per_day' => (int) env('ALT_LID_UNCORROBORATED_PER_USER_PER_DAY', 10),
         // IMPL-REC (review S16-4): requests to AfroLandTech and external identifiers recorded, per user per hour.
         'school_requests_per_user_per_hour' => (int) env('ALT_LID_SCHOOL_REQUESTS_PER_USER_PER_HOUR', 30),
+    ],
+
+    // Prompt 17 (P15-F11, Prompt 15 security review S15-6): staff invitations one administrator may send per hour.
+    // IMPL-REC, not a product rule.
+    'staff_invitations' => [
+        'per_administrator_per_hour' => (int) env('ALT_STAFF_INVITATIONS_PER_ADMIN_PER_HOUR', 20),
     ],
 
     'mapping' => [

@@ -10,7 +10,7 @@ use App\Support\Audit\AuditActor;
 use App\Support\Audit\AuditDomain;
 use App\Support\Audit\AuditLogger;
 use App\Support\Audit\AuditSubject;
-use Illuminate\Support\Facades\RateLimiter;
+use App\Support\Security\AtomicLimit;
 
 /**
  * A per-user limit on what a school sends to the central registry besides identity checks: correction and duplicate
@@ -23,7 +23,7 @@ final class SchoolRequestLimit
     {
         $key = 'lid-school-request:'.$tenantId.':'.$actor->identityId();
         $limit = (int) config('alt.learner_identity.school_requests_per_user_per_hour', 30);
-        if (! RateLimiter::attempt($key, $limit, fn () => true, 3600)) {
+        if (AtomicLimit::exceeded($key, $limit, 3600)) {
             $audit->record('learner_identity.school_request_rate_limited', AuditSubject::of('tenant', $tenantId), domain: AuditDomain::Platform,
                 actor: AuditActor::fromUser($actor));
 

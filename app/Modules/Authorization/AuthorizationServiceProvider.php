@@ -14,6 +14,9 @@ use App\Modules\Authorization\Menus\DomainMenu;
 use App\Modules\Authorization\Menus\MenuItem;
 use App\Modules\Authorization\Scope\GuardianLinks;
 use App\Modules\Authorization\Scope\NoGuardianLinks;
+use App\Modules\Authorization\Scope\NoSchoolAssignments;
+use App\Modules\Authorization\Scope\SchoolAssignments;
+use App\Modules\Authorization\Scope\ScopeEvaluator;
 use App\Modules\Identity\Models\CentralUser;
 use App\Modules\Identity\Support\AuthGuard;
 use App\Modules\Tenancy\Models\Tenant;
@@ -51,6 +54,9 @@ final class AuthorizationServiceProvider extends ModuleServiceProvider
         // FeatureGate is bound by the Feature Management module (Prompt 08, RuntimeFeatureGate) and GeoAssignmentSource
         // by the Registry module (Prompt 10, RegistryGeoAssignments).
         $this->app->bindIf(GuardianLinks::class, NoGuardianLinks::class);           // Prompt 16
+        $this->app->bindIf(SchoolAssignments::class, NoSchoolAssignments::class);   // Prompt 17 (ClassSponsors module binds the tables)
+        // Scoped: the assignment memo lives for one request or job (P07-F7).
+        $this->app->scoped(ScopeEvaluator::class);
     }
 
     public function boot(Router $router): void

@@ -93,6 +93,7 @@ final class RoleTemplates
                 'profile.request_change', 'location.propose_correction', 'subscription.view', 'subscription.initiate', 'features.request',
                 'students.view', 'students.register', 'students.edit', 'students.resolve_offline_duplicates', 'admissions.manage',
                 'academic.structure_manage', 'academic.school_wide_scope', 'attendance.view', 'timetable.manage', 'timetable.view', 'grades.finalize',
+                'classes.manage', 'subjects.manage', 'class_subjects.assign', 'enrollment.manage', 'staff.view', 'staff.manage',
                 ...self::GRADESHEETS_ALL, 'promotion.override', 'documents.issue', 'documents.templates_manage',
                 'documents.portal_credentials', 'transfers.initiate', 'transfers.record_consent', 'transfers.manage_codes',
                 'transfers.verify_accept', 'finance.view', 'finance.category_view', 'hr.view', 'hr.manage', 'memos.issue',
@@ -103,7 +104,7 @@ final class RoleTemplates
                 'students.view', 'attendance.view', 'timetable.view', ...self::GRADESHEETS_ALL, 'academic.school_wide_scope',
                 'grades.authorized_correction', 'grades.receive_change_alerts', 'promotion.approve', 'graduation.approve', 'documents.approve',
                 'transfers.approve_packet', 'academic.approve_rules', 'academic.structure_correction_approve',
-                'finance.view', 'finance.budget_approve', 'finance.expenditure_approve', 'hr.view',
+                'finance.view', 'finance.budget_approve', 'finance.expenditure_approve', 'hr.view', 'staff.view',
                 'memos.issue', 'memos.address_all_staff',
             ]),
             'vice_principal_academics' => $role('Vice Principal (Academics)', [
@@ -130,12 +131,12 @@ final class RoleTemplates
             ]),
             'registrar' => $role('Registrar / Records Officer', [
                 'students.view', 'students.register', 'students.register_offline', 'students.edit', 'students.resolve_offline_duplicates',
-                'admissions.manage', 'documents.issue', 'documents.portal_credentials', 'transfers.initiate',
+                'admissions.manage', 'enrollment.manage', 'documents.issue', 'documents.portal_credentials', 'transfers.initiate',
                 'transfers.record_consent', 'transfers.verify_accept', 'idcards.issue',
             ]),
             // §16.1 "Payroll module only"; payroll configuration is a separate grant (§11.8).
             'payroll_officer' => $role('Payroll Officer', ['payroll.process', 'payroll.reports']),
-            'hr_officer' => $role('HR Officer', ['hr.view', 'hr.manage', 'hr.disciplinary_view']),
+            'hr_officer' => $role('HR Officer', ['hr.view', 'hr.manage', 'hr.disciplinary_view', 'staff.view', 'staff.manage']),
             'discipline_guidance_staff' => $role('Discipline/Guidance Staff', ['discipline.view', 'discipline.manage']),
             'librarian' => $role('Librarian', ['library.manage']),
             'hostel_warden' => $role('Hostel Warden', ['hostel.manage']),

@@ -70,7 +70,7 @@ final class AccountActivations
             throw new \InvalidArgumentException('Unknown activation purpose.');
         }
 
-        $channel = $user->emailAddress() !== null ? 'email' : ($user->phoneNumber() !== null && app(SmsGateway::class)->canDeliver() ? 'sms' : null);
+        $channel = $this->channel($user);
         $user->saveIdentityAttributes(['activation_required' => true]);
         if ($channel === null) {
             $this->audit->record('identity.activation_undeliverable', $user->auditSubject(), after: ['purpose' => $purpose], domain: $user->authGuard()->auditDomain(), actor: $actor);
@@ -107,6 +107,17 @@ final class AccountActivations
         $this->audit->record('identity.activation_issued', $user->auditSubject(), after: ['purpose' => $purpose, 'channel' => $channel], domain: $guard->auditDomain(), actor: $actor);
 
         return true;
+    }
+
+    /** Can an activation link reach the account (its email, or SMS where it has no email and SMS can be delivered)? */
+    public function canReach(Identity $user): bool
+    {
+        return $this->channel($user) !== null;
+    }
+
+    private function channel(Identity $user): ?string
+    {
+        return $user->emailAddress() !== null ? 'email' : ($user->phoneNumber() !== null && app(SmsGateway::class)->canDeliver() ? 'sms' : null);
     }
 
     /**

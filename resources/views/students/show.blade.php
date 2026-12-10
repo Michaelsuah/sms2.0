@@ -15,14 +15,19 @@
                     <x-alt.field.input name="details.middle_name" label="Middle name" wire:model="details.middle_name" />
                     <x-alt.field.input name="details.last_name" label="Family name" wire:model="details.last_name" required />
                     <x-alt.field.input name="details.preferred_name" label="Name the learner is called" wire:model="details.preferred_name" />
-                    <x-alt.field.date name="details.date_of_birth" label="Date of birth" wire:model="details.date_of_birth" required />
-                    <x-alt.field.select name="details.sex" label="Sex" :options="['female' => 'Female', 'male' => 'Male']" placeholder="Not recorded" wire:model="details.sex" />
+                    @unless ($limited)
+                        <x-alt.field.date name="details.date_of_birth" label="Date of birth" wire:model="details.date_of_birth" required />
+                        <x-alt.field.select name="details.sex" label="Sex" :options="['female' => 'Female', 'male' => 'Male']" placeholder="Not recorded" wire:model="details.sex" />
+                    @endunless
                     @if ($canEdit && ! $readOnly)<div class="sm:col-span-2"><x-alt.button type="submit" icon="save">Save details</x-alt.button></div>@endif
                 </form>
                 <p class="mt-3 text-sm text-ink-muted">These are your school's records. To correct the learner's AfroLandTech identity (name, date of birth), use "Ask AfroLandTech" below.</p>
             </x-alt.card>
 
-            @if ($fields->isNotEmpty())
+            @if ($limited)
+                <x-alt.alert type="info" data-limited-record>You see this learner because you teach or sponsor their class. Guardian contacts and other private details are kept by the school office.</x-alt.alert>
+            @endif
+            @if (! $limited && $fields->isNotEmpty())
                 <x-alt.card title="More details" data-section="custom">
                     <form wire:submit="saveCustom" class="grid gap-4 sm:grid-cols-2">
                         @foreach ($fields as $field)
@@ -33,6 +38,7 @@
                 </x-alt.card>
             @endif
 
+            @unless ($limited)
             <x-alt.card title="Parents and guardians" data-section="guardians">
                 @if ($student->guardians->isEmpty())<p class="text-sm">No guardian is linked yet.</p>@endif
                 <ul class="flex flex-col gap-2 text-sm">
@@ -89,6 +95,7 @@
                     @endforeach
                 </ol>
             </x-alt.card>
+            @endunless
         </div>
 
         <div class="flex flex-col gap-6">
@@ -98,9 +105,16 @@
                     <dt class="font-semibold">Student ID</dt><dd class="font-mono" data-student-id>{{ $student->student_id }}</dd>
                     <dt class="font-semibold">Admitted</dt><dd>{{ $student->admitted_on->format('j M Y') }}</dd>
                     <dt class="font-semibold">Status</dt><dd><x-alt.badge :status="$readOnly ? 'neutral' : 'success'">{{ $student->status->label() }}</x-alt.badge></dd>
-                    <dt class="font-semibold">Age today</dt><dd>{{ $age }}</dd>
+                    @unless ($limited)<dt class="font-semibold">Age today</dt><dd>{{ $age }}</dd>@endunless
+                    <dt class="font-semibold">Class</dt><dd data-student-class>{{ $enrolments->firstWhere('effective_to', null)?->class ?? 'Not enrolled in a class' }}</dd>
                 </dl>
-                @php($externals = $student->identifiers->where('kind', 'external'))
+                @unless ($limited)
+                    @if ($enrolments->isNotEmpty())
+                        <h3 class="mt-3 text-sm font-semibold">Enrolment history</h3>
+                        <ul class="text-sm" data-enrolment-history>@foreach ($enrolments as $e)<li>{{ $e->year }}: {{ $e->class }} ({{ $e->status }})</li>@endforeach</ul>
+                    @endif
+                @endunless
+                @php($externals = $limited ? collect() : $student->identifiers->where('kind', 'external'))
                 @if ($externals->isNotEmpty())
                     <h3 class="mt-3 text-sm font-semibold">Other identifiers</h3>
                     <ul class="text-sm">@foreach ($externals as $e)<li>{{ $e->authority }}: {{ $e->value }}</li>@endforeach</ul>

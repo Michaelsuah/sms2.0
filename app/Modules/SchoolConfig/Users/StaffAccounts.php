@@ -13,6 +13,8 @@ use App\Modules\SchoolConfig\SchoolConfigAuthority;
 use App\Support\Audit\AuditActor;
 use App\Support\Audit\AuditDomain;
 use App\Support\Audit\AuditLogger;
+use App\Support\Audit\AuditSubject;
+use App\Support\Security\AtomicLimit;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -65,6 +67,15 @@ final class StaffAccounts
         }
         if ($errors !== []) {
             return $errors;
+        }
+        // P15-F11 (Prompt 15 security review S15-6): invitations per administrator per hour, counted atomically. The
+        // number is an implementation recommendation (config), not a product rule.
+        $limit = (int) config('alt.staff_invitations.per_administrator_per_hour', 20);
+        if (AtomicLimit::exceeded('staff-invite:'.$actor->schoolTenantId().':'.$actor->identityId(), $limit, 3600)) {
+            $this->audit->record('identity.invitation_rate_limited', AuditSubject::of('tenant', (string) $actor->schoolTenantId()), domain: AuditDomain::School,
+                actor: AuditActor::fromUser($actor));
+
+            return ['form' => 'You have sent many invitations in the last hour. Wait a while before sending more.'];
         }
 
         $user = DB::connection('tenant')->transaction(function () use ($actor, $name, $email, $phone, $roles, $reason) {

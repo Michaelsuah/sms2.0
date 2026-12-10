@@ -30,7 +30,7 @@ use InvalidArgumentException;
  */
 final class FeatureCatalog
 {
-    public const VERSION = 7;
+    public const VERSION = 8;
 
     private const P = 'platform';
 
@@ -81,17 +81,19 @@ final class FeatureCatalog
         'school_configuration' => ['School Configuration', 'module', null, 'base', self::S, 'Base administration: terminology, branding, preferences', '§29.A.3, §22', [], ['release' => 'pilot']],
         'users_roles' => ['Users & Roles', 'module', null, 'base', self::S, 'School user accounts, roles and permission grants', '§29.A.3, §10.1, §16.2', [], ['release' => 'pilot']],
         // Prompt 16 built student records, guardians and the admissions foundation and moved these three entries to pilot
-        // (catalog version 7). Enrollment (class placement) is Prompt 17.
+        // (catalog version 7). Prompt 17 built enrolment (class placement) and moved Enrollment to pilot (catalog version 8).
         'students' => ['Student Management', 'module', null, 'base', self::S, 'Core records, identity references', '§29.A.3, §10.2', ['platform.learner_identity'], ['release' => 'pilot']],
-        'students.enrollment' => ['Enrollment Management', 'submodule', 'students', 'base', self::S, 'Assigning students to a class/section for an academic year (base per D8-2, Q-106)', '§10.2, §21', ['classes', 'academic_year']],
+        'students.enrollment' => ['Enrollment Management', 'submodule', 'students', 'base', self::S, 'Assigning students to a class/section for an academic year (base per D8-2, Q-106)', '§10.2, §21', ['classes', 'academic_year'], ['release' => 'pilot']],
         'guardians' => ['Parents/Guardians', 'module', null, 'base', self::S, 'Guardian records and linkage to students', '§29.A.3, §10.2', ['students'], ['release' => 'pilot']],
         // Prompt 15 built academic years, structures, levels and curriculum and moved this entry to pilot (catalog version 6).
         'academic_year' => ['Academic Year & Session', 'module', null, 'base', self::S, 'Configurable Year/Semester/Period hierarchy', '§29.A.3, §9.11, §10.3', [], ['release' => 'pilot']],
-        'classes' => ['Classes', 'module', null, 'base', self::S, 'Class/grade levels and sections', '§29.A.3, §10.3', ['academic_year']],
-        'subjects' => ['Subjects', 'module', null, 'base', self::S, 'Subject catalog for the school', '§29.A.3, §10.3', []],
-        'class_subjects' => ['Class-Subject', 'module', null, 'base', self::S, 'Assigns subjects and teachers to classes', '§29.A.3, §10.3', ['classes', 'subjects']],
-        'timetable' => ['Timetable', 'module', null, 'base', self::S, 'Weekly class schedule', '§29.A.3, §10.3, §21', ['class_subjects']],
-        'class_sponsors' => ['Class Sponsors', 'module', null, 'base', self::S, 'Class Sponsor and Assistant Sponsor assignment', '§29.A.3, §10.3.1, §21', ['classes', 'academic_year', 'users_roles', 'hr.staff_records']],
+        // Prompt 17 built classes, subjects, class-subject assignments, the timetable and Class Sponsors and moved these
+        // entries to pilot (catalog version 8).
+        'classes' => ['Classes', 'module', null, 'base', self::S, 'Class/grade levels and sections', '§29.A.3, §10.3', ['academic_year'], ['release' => 'pilot']],
+        'subjects' => ['Subjects', 'module', null, 'base', self::S, 'Subject catalog for the school', '§29.A.3, §10.3', [], ['release' => 'pilot']],
+        'class_subjects' => ['Class-Subject', 'module', null, 'base', self::S, 'Assigns subjects and teachers to classes', '§29.A.3, §10.3', ['classes', 'subjects'], ['release' => 'pilot']],
+        'timetable' => ['Timetable', 'module', null, 'base', self::S, 'Weekly class schedule', '§29.A.3, §10.3, §21', ['class_subjects'], ['release' => 'pilot']],
+        'class_sponsors' => ['Class Sponsors', 'module', null, 'base', self::S, 'Class Sponsor and Assistant Sponsor assignment', '§29.A.3, §10.3.1, §21', ['classes', 'academic_year', 'users_roles', 'hr.staff_records'], ['release' => 'pilot']],
 
         // ── §29.A.3 School Management: centrally activated (C) ─────────────────────────────────────────────────
         // Q-148: §29.A.3 says Admissions depends on Website, §21 the other way round. Kept as recorded until AfroLandTech answers.
@@ -109,7 +111,8 @@ final class FeatureCatalog
         'finance.funds' => ['Fund Management, Budgets, Accounting Foundation', 'submodule', 'finance', 'central', self::S, 'Funds and control; full GL deferred (D-56)', '§29.A.3, §10.6.4–§10.6.6, §21.1', []],
         'finance.holds' => ['Document Financial Holds', 'capability', 'finance', 'central', self::S, 'Optional, school-controlled holds on releasing documents (off by default)', '§29.A.3, §10.6.3, §21, D-40', ['documents'], ['gate' => 'EV-02']],
         'hr' => ['Human Resources', 'module', null, 'central', self::S, 'Staff, contracts, leave, workload (records are base)', '§29.A.3, §10.10, §21.1', []],
-        'hr.staff_records' => ['HR staff records', 'submodule', 'hr', 'base', self::S, 'Basic staff records needed for class and subject assignments', '§29.B, §10.10', []],
+        // Prompt 17 built the base staff records and moved this entry to pilot (catalog version 8); the rest of HR is Prompt 25.
+        'hr.staff_records' => ['HR staff records', 'submodule', 'hr', 'base', self::S, 'Basic staff records needed for class and subject assignments', '§29.B, §10.10', [], ['release' => 'pilot']],
         'payroll' => ['Payroll', 'module', null, 'central', self::S, 'Payroll runs', '§29.A.3, §11.8, §21, §21.1', ['hr', 'finance']],
         'communication' => ['Communication (Notifications, Notice Board, Chat, Email)', 'module', null, 'central', self::S, 'Messaging', '§29.A.3, §10.7', []],
         'memos' => ['Internal Memos', 'submodule', 'communication', 'central', self::S, 'Official, numbered internal memos', '§10.7.1, §21', ['hr.staff_records', 'users_roles']],

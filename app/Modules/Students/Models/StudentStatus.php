@@ -47,7 +47,9 @@ enum StudentStatus: string
      */
     public function isManual(): bool
     {
-        return in_array($this, [self::Enrolled, self::Withdrawn, self::ReEnrolled, self::Alumni], true);
+        // Enrolled is not set by hand: it comes with a class placement on the Enrolment page (§10.2.3 "Enrolled (per
+        // academic year): class and subjects assigned"; P16-F1, code review C17-3).
+        return in_array($this, [self::Withdrawn, self::ReEnrolled, self::Alumni], true);
     }
 
     /** The learner has left this school: the record is read-only until re-enrolled (§10.2.3). */

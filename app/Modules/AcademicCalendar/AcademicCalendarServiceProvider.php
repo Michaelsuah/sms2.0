@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\AcademicCalendar;
 
 use App\Modules\AcademicCalendar\Actions\AcademicAuthority;
+use App\Modules\AcademicCalendar\Api\CalendarReferences;
 use App\Modules\AcademicCalendar\Api\StructureReferences;
 use App\Modules\Authorization\Menus\DomainMenu;
 use App\Modules\Authorization\Menus\MenuItem;
@@ -28,6 +29,8 @@ final class AcademicCalendarServiceProvider extends ModuleServiceProvider
     {
         // One registry per application: modules add their record types in their own providers (Prompts 19, 20).
         $this->app->singleton(StructureReferences::class);
+        // Tables of other modules that hold a year or level id (Prompt 17 school records); no foreign keys across modules.
+        $this->app->singleton(CalendarReferences::class);
     }
 
     public function boot(): void

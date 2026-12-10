@@ -11,6 +11,7 @@ use App\Modules\AcademicCalendar\Models\AcademicYearStatus;
 use App\Modules\AcademicCalendar\Models\FinalExamination;
 use App\Modules\AcademicCalendar\Models\StructureLevel;
 use App\Modules\AcademicCalendar\Models\StructureNode;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -32,6 +33,29 @@ final class AcademicCalendar
         $year = AcademicYear::query()->find($yearId);
 
         return $year === null ? null : $this->yearRef($year);
+    }
+
+    /**
+     * Locks the year's row until the caller's transaction ends, for other modules that serialise per-year writes on it
+     * (timetable slots, ADR 0022 §5). Call it inside a tenant transaction. Null when the year does not exist.
+     */
+    public function lockYear(string $yearId): ?YearRef
+    {
+        $year = AcademicYear::query()->whereKey($yearId)->lockForUpdate()->first();
+
+        return $year === null ? null : $this->yearRef($year);
+    }
+
+    /**
+     * Ids of the years that are not Closed, optionally only those whose last day is on or after $endingOnOrAfter.
+     *
+     * @return list<string>
+     */
+    public function openYearIds(?CarbonInterface $endingOnOrAfter = null): array
+    {
+        return AcademicYear::query()->where('status', '!=', AcademicYearStatus::Closed->value)
+            ->when($endingOnOrAfter !== null, fn ($q) => $q->where('ends_on', '>=', $endingOnOrAfter?->toDateString()))
+            ->pluck('id')->map(fn ($id) => (string) $id)->values()->all();
     }
 
     /** @return list<YearRef> years in use, earliest first */

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Http\Controllers;
 
+use App\Modules\Authorization\Access\LastAdministrator;
 use App\Modules\Identity\Admin\DomainSwitch;
 use App\Modules\Identity\Admin\IdentityAdministration;
 use App\Modules\Identity\Contracts\Identity;
@@ -69,12 +70,17 @@ final class AccountController
             ? CentralUser::query()->where('domain', $guard->value)->findOrFail($user)
             : SchoolUser::query()->findOrFail($user);
 
-        $delivered = match ($action) {
-            'mfa-reset' => $admin->resetSecondFactor($actor, $target, $reason),
-            'suspend' => $admin->suspend($actor, $target, $reason),
-            'reinstate' => $admin->reinstate($actor, $target, $reason),
-            default => abort(404),
-        };
+        try {
+            $delivered = match ($action) {
+                'mfa-reset' => $admin->resetSecondFactor($actor, $target, $reason),
+                'suspend' => $admin->suspend($actor, $target, $reason),
+                'reinstate' => $admin->reinstate($actor, $target, $reason),
+                default => abort(404),
+            };
+        } catch (LastAdministrator $refused) {
+            // Q-147 (a), P15-F10, S17-5: a plain refusal, never a server error.
+            return back()->with('status', $refused->getMessage());
+        }
 
         if ($delivered === false) {
             return back()->with('status', 'Two-step login was reset, but the activation link could not be sent: the account has no email address or phone that can receive it. Add one, then reset again.');

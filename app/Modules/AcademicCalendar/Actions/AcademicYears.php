@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\AcademicCalendar\Actions;
 
+use App\Modules\AcademicCalendar\Api\CalendarReferences;
 use App\Modules\AcademicCalendar\Models\AcademicStructure;
 use App\Modules\AcademicCalendar\Models\AcademicYear;
 use App\Modules\AcademicCalendar\Models\AcademicYearStatus;
@@ -137,6 +138,9 @@ final class AcademicYears
             }
             if (CurriculumVersion::query()->where('effective_academic_year_id', $locked->id)->exists()) {
                 throw new AcademicRefused('A curriculum version starts in this year. Remove it first.');
+            }
+            if (app(CalendarReferences::class)->yearUsedBy($locked->id) !== []) {
+                throw new AcademicRefused('Classes, timetable periods or other school records already use this year, so it is kept. Set its dates or close it instead.');
             }
             foreach ($locked->structures()->get() as $structure) {
                 app(AcademicStructures::class)->purgeDraft($structure);

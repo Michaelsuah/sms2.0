@@ -18,6 +18,8 @@ use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentStatus;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -90,6 +92,8 @@ final class StudentPage extends Component
         // Refuse before looking the learner up, so a refused user cannot tell an existing record from a missing one.
         abort_unless($this->authorizeComponent(), 403);
         $record = Student::query()->findOrFail($student);
+        // D17-1: outside their assigned classes a teacher cannot tell an existing learner from a missing one.
+        abort_unless(app(StudentAuthority::class)->canSee(auth('school')->user(), $record), 404);
         $this->studentId = $record->id;
         $this->fillFrom($record, $fields);
     }
@@ -191,21 +195,47 @@ final class StudentPage extends Component
             'canEdit' => $this->can(StudentAuthority::EDIT) && $this->featureIsWritable(),
             'canRegister' => $this->can(StudentAuthority::REGISTER),
             'readOnly' => $student->status->hasLeft(),
-            'age' => $student->ageOn(CarbonImmutable::now('UTC')),
+            // D17-1, D17-6: without school-wide scope the record is limited: no guardians or their contacts, previous
+            // schools, other identifiers, custom fields, history, date of birth, age or sex.
+            'limited' => $limited = ! app(StudentAuthority::class)->seesAll(auth('school')->user()),
+            'age' => $limited ? null : $student->ageOn(CarbonImmutable::now('UTC')),
+            'enrolments' => $this->enrolments($student),
         ]);
+    }
+
+    /** The learner's enrolments, newest first; year labels through the AcademicCalendar API (§9.11.6). */
+    private function enrolments(Student $student): Collection
+    {
+        $years = app(AcademicCalendar::class)->yearOptions();
+
+        return DB::connection('tenant')->table('enrollments')->join('class_sections', 'class_sections.id', '=', 'enrollments.class_section_id')
+            ->where('enrollments.student_id', $student->id)->orderByDesc('enrollments.effective_from')
+            ->get(['class_sections.name as class', 'enrollments.academic_year_id', 'enrollments.status', 'enrollments.effective_from', 'enrollments.effective_to'])
+            ->map(function (object $row) use ($years) {
+                $row->year = $years[(string) $row->academic_year_id] ?? '—';
+
+                return $row;
+            });
     }
 
     private function student(): Student
     {
-        return Student::query()->findOrFail($this->studentId);
+        $student = Student::query()->findOrFail($this->studentId);
+        // Checked on every Livewire request too: access follows the active assignment (§10.3.1).
+        abort_unless(app(StudentAuthority::class)->canSee(auth('school')->user(), $student), 404);
+
+        return $student;
     }
 
     private function fillFrom(Student $student, CustomFields $fields): void
     {
+        // D17-1 and D17-6: the limited record a teacher sees has no date of birth, sex or custom fields, so none of them
+        // ever reaches the browser (not even as a Livewire property).
+        $all = app(StudentAuthority::class)->seesAll(auth('school')->user());
         $this->details = ['first_name' => $student->first_name, 'middle_name' => (string) $student->middle_name, 'last_name' => $student->last_name,
-            'preferred_name' => (string) $student->preferred_name, 'date_of_birth' => $student->date_of_birth->toDateString(), 'sex' => (string) $student->sex];
-        $this->custom = array_map(fn ($v) => is_bool($v) ? ($v ? '1' : '0') : $v, $fields->valuesOf('student', $student->id));
-        $this->id_after = ['first_name' => $student->first_name, 'middle_name' => (string) $student->middle_name, 'last_name' => $student->last_name,
-            'date_of_birth' => $student->date_of_birth->toDateString(), 'sex' => (string) $student->sex];
+            'preferred_name' => (string) $student->preferred_name, 'date_of_birth' => $all ? $student->date_of_birth->toDateString() : '', 'sex' => $all ? (string) $student->sex : ''];
+        $this->custom = $all ? array_map(fn ($v) => is_bool($v) ? ($v ? '1' : '0') : $v, $fields->valuesOf('student', $student->id)) : [];
+        $this->id_after = $all ? ['first_name' => $student->first_name, 'middle_name' => (string) $student->middle_name, 'last_name' => $student->last_name,
+            'date_of_birth' => $student->date_of_birth->toDateString(), 'sex' => (string) $student->sex] : [];
     }
 }
