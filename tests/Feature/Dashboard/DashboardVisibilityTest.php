@@ -6,8 +6,6 @@ use App\Modules\Authorization\Catalog\PermissionCatalog;
 use App\Modules\Authorization\Geo\GeoAssignment;
 use App\Modules\Authorization\Geo\GeoLevel;
 use App\Modules\Authorization\Models\CentralPermission;
-use App\Modules\Authorization\Scope\AssignmentService;
-use App\Modules\Authorization\Scope\AssignmentType;
 use App\Modules\Dashboard\Groups\DashboardGroup;
 use App\Modules\Dashboard\Groups\GroupResolver;
 use App\Modules\Dashboard\Widgets\DashboardBuilder;
@@ -28,6 +26,7 @@ use Illuminate\Support\Str;
 use Tests\Fixtures\Authorization\FixedGeoAssignments;
 use Tests\Fixtures\FeatureManagement\Features;
 use Tests\Fixtures\Identity\Identities;
+use Tests\Fixtures\SchoolRecords\Assignments;
 
 // Prompt 09 §4 / §12 "Dashboard widget visibility tests by role and feature" (§30.2, UI-02): each group gets its own
 // dashboard; a widget shows only with permission AND feature state AND scope; placeholders are developer-only.
@@ -88,7 +87,7 @@ test('groups follow role templates, the guard and the active sponsor assignment'
             ->and($groups->groupsOf($librarian))->toBe([DashboardGroup::StaffGeneral])
             ->and($groups->groupsOf($teacher))->toBe([DashboardGroup::Teacher]);
 
-        app(AssignmentService::class)->assign($admin, $teacher, AssignmentType::ClassSponsor, 'AY-2026', 'G10A', null, CarbonImmutable::today(), 'Sponsor 2026');
+        Assignments::sponsor($admin, $teacher, 'AY-2026', 'G10A', CarbonImmutable::today(), 'Sponsor 2026');
         expect($groups->groupsOf($teacher))->toBe([DashboardGroup::Teacher, DashboardGroup::ClassSponsor]);
     });
 
@@ -106,7 +105,7 @@ test('a widget needs the permission: a teacher never gets finance widgets, a bur
     $bursar = Identities::schoolUser($this->school, [], ['bursar' => null]);
 
     Identities::in($this->school, function () use ($admin, $teacher, $bursar) {
-        app(AssignmentService::class)->assign($admin, $teacher, AssignmentType::ClassSubject, 'AY-2026', 'G10A', 'MATH', CarbonImmutable::today(), 'Timetable');
+        Assignments::classSubject($admin, $teacher, 'AY-2026', 'G10A', 'MATH', CarbonImmutable::today(), 'Timetable');
 
         $t = widgetKeys($teacher);
         $b = widgetKeys($bursar);
@@ -132,14 +131,14 @@ test('a widget needs its scope: teaching widgets need an active class assignment
     Identities::in($this->school, function () use ($admin, $teacher) {
         expect(widgetKeys($teacher))->not->toContain('teacher.attendance', 'teacher.grades', 'sponsor.class');
 
-        $assignment = app(AssignmentService::class)->assign($admin, $teacher, AssignmentType::ClassSubject, 'AY-2026', 'G10A', 'MATH', CarbonImmutable::today()->subMonth(), 'Timetable');
+        $assignment = Assignments::classSubject($admin, $teacher, 'AY-2026', 'G10A', 'MATH', CarbonImmutable::today()->subMonth(), 'Timetable');
         expect(widgetKeys($teacher))->toContain('teacher.attendance', 'teacher.grades')->not->toContain('sponsor.class');
 
         // The assignment ends: the widgets go at once (access follows the ACTIVE assignment, §10.3.1).
-        app(AssignmentService::class)->end($admin, $assignment, CarbonImmutable::yesterday(), 'Teacher moved');
+        Assignments::endClassSubject($admin, $assignment, CarbonImmutable::yesterday(), 'Teacher moved');
         expect(widgetKeys($teacher))->not->toContain('teacher.attendance');
 
-        app(AssignmentService::class)->assign($admin, $teacher, AssignmentType::ClassSponsor, 'AY-2026', 'G10A', null, CarbonImmutable::today(), 'Sponsor');
+        Assignments::sponsor($admin, $teacher, 'AY-2026', 'G10A', CarbonImmutable::today(), 'Sponsor');
         expect(widgetKeys($teacher))->toContain('sponsor.class', 'sponsor.gradesheets');
     });
 });
@@ -184,7 +183,7 @@ test('isolation of assignment queries: a sponsor of school A is no sponsor while
     $other = Identities::school('dash-b');
     $admin = Identities::schoolUser($this->school, [], ['school_administrator' => null]);
     $teacher = Identities::schoolUser($this->school, [], ['teacher' => null]);
-    Identities::in($this->school, fn () => app(AssignmentService::class)->assign($admin, $teacher, AssignmentType::ClassSponsor, 'AY-2026', 'G10A', null, CarbonImmutable::today(), 'Sponsor'));
+    Identities::in($this->school, fn () => Assignments::sponsor($admin, $teacher, 'AY-2026', 'G10A', CarbonImmutable::today(), 'Sponsor'));
 
     expect(Identities::in($this->school, fn () => app(GroupResolver::class)->groupsOf($teacher)))->toContain(DashboardGroup::ClassSponsor)
         ->and(Identities::in($other, fn () => app(GroupResolver::class)->groupsOf($teacher)))->toBe([])

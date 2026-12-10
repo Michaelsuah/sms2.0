@@ -7,17 +7,15 @@ use App\Modules\Authorization\Access\RoleManager;
 use App\Modules\Authorization\Approvals\ApprovalOperation;
 use App\Modules\Authorization\Approvals\ApprovalService;
 use App\Modules\Authorization\Models\ApprovalRequest;
-use App\Modules\Authorization\Models\Assignment;
-use App\Modules\Authorization\Scope\AssignmentService;
-use App\Modules\Authorization\Scope\AssignmentType;
 use App\Modules\Authorization\Scope\ScopeEvaluator;
-use App\Modules\Authorization\Scope\ScopeTarget;
+use App\Modules\Classes\Models\ClassSubjectAssignment;
 use App\Modules\Identity\Models\Role;
 use App\Support\Audit\AuditDomain;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Fixtures\Identity\Identities;
+use Tests\Fixtures\SchoolRecords\Assignments;
 
 // Prompt 07 §11 (TEN-06, AUZ-02, AUZ-03): school roles, permissions, assignments and approval requests are per school.
 // A role assignment in school A has no effect in school B.
@@ -60,11 +58,11 @@ test('an assignment in school A gives no scope in school B, even for the same cl
     $adminA = Identities::schoolUser($this->a, [], ['school_administrator' => null]);
     $teacherA = Identities::schoolUser($this->a, [], ['teacher' => null]);
 
-    Identities::in($this->a, fn () => app(AssignmentService::class)->assign($adminA, $teacherA, AssignmentType::ClassSubject, 'AY-2026', 'G10A', 'MATH', CarbonImmutable::today(), 'School A timetable'));
+    Identities::in($this->a, fn () => Assignments::classSubject($adminA, $teacherA, 'AY-2026', 'G10A', 'MATH', CarbonImmutable::today(), 'School A timetable'));
 
     Identities::in($this->b, function () use ($teacherA) {
-        expect(Assignment::query()->count())->toBe(0)
-            ->and(app(ScopeEvaluator::class)->covers($teacherA, ScopeTarget::classSubject('AY-2026', 'G10A', 'MATH')))->toBeFalse();
+        expect(ClassSubjectAssignment::query()->count())->toBe(0)
+            ->and(app(ScopeEvaluator::class)->covers($teacherA, Assignments::classSubjectTarget('AY-2026', 'G10A', 'MATH')))->toBeFalse();
     });
 });
 

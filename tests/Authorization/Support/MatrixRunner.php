@@ -123,6 +123,8 @@ final class MatrixRunner
             'structure' => strtolower((string) Str::ulid()),
             // Prompt 16: well-formed student and applicant ids that match no record.
             'student' => strtolower((string) Str::ulid()), 'applicant' => strtolower((string) Str::ulid()),
+            // Prompt 17: a well-formed staff record id that matches no record.
+            'staff' => strtolower((string) Str::ulid()),
         ];
         $uri = '/'.ltrim(preg_replace_callback('/\{(\w+)\??\}/', fn ($m) => $samples[$m[1]] ?? 'x', $route->uri()), '/');
 

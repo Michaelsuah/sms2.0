@@ -221,7 +221,10 @@ test('C16-6: the student page offers and accepts only the manual status changes;
             ->toThrow(StudentRefused::class, 'its own workflow');
         Livewire::actingAs($this->registrarA, 'school');
         Livewire::test(StudentPage::class, ['student' => $this->original->id])
-            ->assertViewHas('nextStatuses', fn (array $s) => array_keys($s) === ['enrolled', 'withdrawn'])
+            // Enrolled comes with a class placement on the Enrolment page since Prompt 17 (code review C17-3).
+            ->assertViewHas('nextStatuses', fn (array $s) => array_keys($s) === ['withdrawn'])
+            ->set('status_to', 'enrolled')->set('status_reason', 'Placed by hand')->call('changeStatus')
+            ->assertHasErrors()
             ->set('status_to', 'transferred_out')->set('status_reason', 'Moving away')->call('changeStatus')
             ->assertHasErrors();
         expect(Student::query()->findOrFail($this->original->id)->status)->toBe(StudentStatus::Registered);

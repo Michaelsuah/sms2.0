@@ -125,7 +125,10 @@ test('on a real worker, a job for B after a job that left A open runs only again
     LeaveSchoolOpenJob::dispatch($this->a->id)->onConnection('database');
     RecordLabelJob::dispatch($this->recordB->id, 'renamed on a worker')->forTenant($this->b)->onConnection('database');
 
-    Artisan::call('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--tries' => 1]);
+    // The worker runs inside the test process. In the serial isolation run that process holds well over 128 MB (the
+    // worker's default --memory), and a worker over its limit stops after the job in hand, leaving job B queued
+    // (found in Prompt 17, when the isolation group grew). The ceiling is raised so this test measures isolation only.
+    Artisan::call('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--tries' => 1, '--memory' => 4096]);
 
     expect(DB::connection('central')->table('jobs')->count())->toBe(0)
         ->and(DB::connection('central')->table('failed_jobs')->count())->toBe(0)

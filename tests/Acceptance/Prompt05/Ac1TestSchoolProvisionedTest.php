@@ -30,15 +30,24 @@ function newSchoolKey(): string
  * The tenant schema as declared by database/migrations/tenant: every table those migrations create, plus the
  * migrations table. Prompt 06 added the identity tables; deriving the list keeps this check exact as prompts add
  * tables (the Prompt 04 baseline tables are created by helpers, so they are listed explicitly).
+ * Prompt 17 is the first migration that drops an earlier table (Prompt 07 `assignments`): the up() methods are
+ * replayed in file order, creates adding and drops removing, so the list is still the exact end state.
  *
  * @return list<string>
  */
 function declaredTenantTables(): array
 {
     $tables = ['audit_events', 'file_objects', 'idempotency_keys', 'migrations'];
-    foreach (glob(base_path('database/migrations/tenant/*.php')) as $file) {
-        preg_match_all("/Schema::create\\(\\s*'([a-z0-9_]+)'/", (string) file_get_contents($file), $m);
-        $tables = [...$tables, ...$m[1]];
+    $files = glob(base_path('database/migrations/tenant/*.php'));
+    sort($files);
+    foreach ($files as $file) {
+        $source = (string) file_get_contents($file);
+        // Only up(): a down() that recreates an old table is not part of the migrated schema.
+        $up = preg_match('/function up\\(\\).*?(?=function down\\(\\)|$)/s', $source, $u) === 1 ? $u[0] : $source;
+        preg_match_all("/Schema::(create|dropIfExists|drop)\\(\\s*'([a-z0-9_]+)'/", $up, $m, PREG_SET_ORDER);
+        foreach ($m as [, $op, $table]) {
+            $tables = $op === 'create' ? [...$tables, $table] : array_values(array_diff($tables, [$table]));
+        }
     }
     $tables = array_values(array_unique($tables));
     sort($tables);
