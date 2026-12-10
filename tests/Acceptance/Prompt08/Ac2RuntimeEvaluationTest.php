@@ -2,9 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Modules\Authorization\Scope\AssignmentService;
-use App\Modules\Authorization\Scope\AssignmentType;
-use App\Modules\Authorization\Scope\ScopeTarget;
 use App\Modules\FeatureManagement\Activation\ActivationService;
 use App\Modules\FeatureManagement\Activation\EntitlementService;
 use App\Modules\FeatureManagement\Activation\FeatureChangeRefused;
@@ -22,6 +19,7 @@ use Tests\Fixtures\FeatureManagement\Features;
 use Tests\Fixtures\FeatureManagement\SampleLoanPolicy;
 use Tests\Fixtures\FeatureManagement\SampleModule;
 use Tests\Fixtures\Identity\Identities;
+use Tests\Fixtures\SchoolRecords\Assignments;
 
 // AC2 (FEA-03, §8.7.3, §16.2): runtime evaluation enforces all five conditions on the server — the feature is released,
 // the school is entitled, the activation state permits the action, the role holds the permission, and the assignment
@@ -134,13 +132,12 @@ test('AC2 condition 5: the assignment must cover the record although feature and
     Features::enable($this->school, 'grades');
     $teacher = Identities::schoolUser($this->school, [], ['teacher' => null]);
     $admin = Identities::schoolUser($this->school, [], ['school_administrator' => null]);
-    $math = ScopeTarget::classSubject('AY-2026', 'G10A', 'MATH');
-
-    Identities::in($this->school, function () use ($teacher, $admin, $math) {
+    Identities::in($this->school, function () use ($teacher, $admin) {
+        $math = Assignments::classSubjectTarget('AY-2026', 'G10A', 'MATH');
         expect(app(GradeSheetPolicy::class)->enterMarks($teacher, $math))->toBeFalse();
-        app(AssignmentService::class)->assign($admin, $teacher, AssignmentType::ClassSubject, 'AY-2026', 'G10A', 'MATH', CarbonImmutable::today(), 'Timetable');
+        Assignments::classSubject($admin, $teacher, 'AY-2026', 'G10A', 'MATH', CarbonImmutable::today(), 'Timetable');
         expect(app(GradeSheetPolicy::class)->enterMarks($teacher, $math))->toBeTrue()
-            ->and(app(GradeSheetPolicy::class)->enterMarks($teacher, ScopeTarget::classSubject('AY-2026', 'G10A', 'ENG')))->toBeFalse();
+            ->and(app(GradeSheetPolicy::class)->enterMarks($teacher, Assignments::classSubjectTarget('AY-2026', 'G10A', 'ENG')))->toBeFalse();
     });
 });
 

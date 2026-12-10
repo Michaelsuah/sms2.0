@@ -76,6 +76,8 @@ final class DemoAccountsCommand extends Command
             'bursar' => ['Demo Bursar', 'bursar'],
             'registrar' => ['Demo Registrar', 'registrar'],
             'teacher' => ['Demo Teacher', 'teacher'],
+            // Prompt 17 §13: a second teacher, to be the Assistant Sponsor next to the Class Sponsor.
+            'teacher2' => ['Demo Teacher Two', 'teacher'],
         ],
         'demo2' => [
             'admin' => ['Demo2 School Administrator', 'school_administrator'],

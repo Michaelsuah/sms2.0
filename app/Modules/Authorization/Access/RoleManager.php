@@ -44,6 +44,8 @@ use InvalidArgumentException;
  *   - Students and parents hold only portal permissions; school accounts are changed only in their own school.
  *   - Every change needs a reason (at least 5 characters).
  *   - A role's requires_mfa flag follows its permissions (Q-073); D-61 baseline roles stay flagged (Role::booted).
+ *   - A school never loses its last holder of roles.manage or users.manage (Q-147 (a), P15-F10;
+ *     AdministrationContinuity).
  */
 final class RoleManager
 {
@@ -113,7 +115,15 @@ final class RoleManager
         $this->requireReason($reason);
         $permission = $this->permissionRow($role, $domain, $key);
 
-        if ($role->permissions()->detach($permission->getKey()) === 0) {
+        $detached = $role instanceof Role
+            ? app(AdministrationContinuity::class)->guarded(function () use ($role, $key, $permission) {
+                app(AdministrationContinuity::class)->requireAfterPermissionRevoke((string) $role->getKey(), $key);
+
+                return $role->permissions()->detach($permission->getKey());
+            })
+            : $role->permissions()->detach($permission->getKey());
+
+        if ($detached === 0) {
             return;
         }
 
@@ -156,7 +166,15 @@ final class RoleManager
         $this->requireReason($reason);
         $this->requireSameDomain($user, $role, $domain);
 
-        if ($user->roles()->detach($role->getKey()) === 0) {
+        $detached = $role instanceof Role
+            ? app(AdministrationContinuity::class)->guarded(function () use ($user, $role) {
+                app(AdministrationContinuity::class)->requireAfterRoleRemoval($user->identityId(), (string) $role->getKey());
+
+                return $user->roles()->detach($role->getKey());
+            })
+            : $user->roles()->detach($role->getKey());
+
+        if ($detached === 0) {
             return;
         }
 

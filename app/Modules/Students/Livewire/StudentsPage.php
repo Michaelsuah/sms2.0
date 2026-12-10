@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Students\Livewire;
 
+use App\Modules\Identity\Models\SchoolUser;
 use App\Modules\Students\Actions\StudentAuthority;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentStatus;
@@ -52,6 +53,10 @@ final class StudentsPage extends Component
             $query->where(fn ($q) => $q->where('student_id', strtoupper($search))->orWhere('learner_id', strtoupper($search))
                 ->orWhere('first_name', 'like', $like)->orWhere('last_name', 'like', $like)->orWhere('preferred_name', 'like', $like));
         }
+        // D17-1: a teacher sees only the learners of their assigned classes (one query, never a check per row).
+        $user = auth('school')->user();
+        abort_unless($user instanceof SchoolUser, 403);
+        app(StudentAuthority::class)->restrict($query, $user);
         if (StudentStatus::tryFrom($this->status) !== null) {
             $query->where('status', $this->status);
         }

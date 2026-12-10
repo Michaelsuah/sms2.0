@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Dashboard\Groups;
 
-use App\Modules\Authorization\Models\Assignment;
 use App\Modules\Authorization\Scope\AssignmentType;
+use App\Modules\Authorization\Scope\ScopeEvaluator;
 use App\Modules\Identity\Contracts\Identity;
 use App\Modules\Identity\Models\CentralUser;
 use App\Modules\Identity\Models\SchoolUser;
@@ -76,9 +76,13 @@ final class GroupResolver
 
     private function sponsorsAClass(SchoolUser $user, CarbonImmutable $on): bool
     {
-        return Assignment::query()->where('user_id', $user->getKey())
-            ->whereIn('type', [AssignmentType::ClassSponsor->value, AssignmentType::AssistantSponsor->value])
-            ->activeOn($on)->exists();
+        foreach (app(ScopeEvaluator::class)->activeAssignments($user, $on) as $assignment) {
+            if (in_array($assignment->type, [AssignmentType::ClassSponsor, AssignmentType::AssistantSponsor], true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

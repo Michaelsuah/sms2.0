@@ -7,12 +7,10 @@ use App\Modules\Authorization\Access\RoleManager;
 use App\Modules\Authorization\Geo\GeoAssignment;
 use App\Modules\Authorization\Geo\GeoLevel;
 use App\Modules\Authorization\Geo\GeoScope;
-use App\Modules\Authorization\Models\Assignment;
-use App\Modules\Authorization\Scope\AssignmentService;
-use App\Modules\Authorization\Scope\AssignmentType;
 use App\Modules\Authorization\Scope\ReportType;
 use App\Modules\Authorization\Scope\ScopeEvaluator;
 use App\Modules\Authorization\Scope\ScopeTarget;
+use App\Modules\Classes\Support\RecordRefused;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\SchoolUser;
 use App\Support\Audit\AuditDomain;
@@ -28,6 +26,7 @@ use Tests\Fixtures\Authorization\Governance\SchoolStatisticsRepository;
 use Tests\Fixtures\Authorization\GradeSheetPolicy;
 use Tests\Fixtures\FeatureManagement\Features;
 use Tests\Fixtures\Identity\Identities;
+use Tests\Fixtures\SchoolRecords\Assignments;
 
 // AC3 (§16.2, §10.3.1, §16.4, §8.6.4, AUZ-02, AUZ-03, AUZ-04): permission AND assignment/scope are both required on the
 // server; new roles start empty (least privilege); governance queries are filtered by geographic scope.
@@ -54,14 +53,14 @@ test('AC3: a subject teacher needs BOTH the permission and an active class-subje
 
     inSchool($this, function () use ($teacher, $clerk) {
         $policy = app(GradeSheetPolicy::class);
-        $math10a = ScopeTarget::classSubject('AY-2026', 'G10A', 'MATH');
-        $english10a = ScopeTarget::classSubject('AY-2026', 'G10A', 'ENG');
+        $math10a = Assignments::classSubjectTarget('AY-2026', 'G10A', 'MATH');
+        $english10a = Assignments::classSubjectTarget('AY-2026', 'G10A', 'ENG');
 
         // Permission (teacher template) but no assignment: refused.
         expect($policy->enterMarks($teacher, $math10a))->toBeFalse();
 
-        app(AssignmentService::class)->assign($this->admin, $teacher, AssignmentType::ClassSubject, 'AY-2026', 'G10A', 'MATH', CarbonImmutable::today(), 'Timetable 2026');
-        app(AssignmentService::class)->assign($this->admin, $clerk, AssignmentType::ClassSubject, 'AY-2026', 'G10A', 'MATH', CarbonImmutable::today(), 'Covering a class');
+        Assignments::classSubject($this->admin, $teacher, 'AY-2026', 'G10A', 'MATH', CarbonImmutable::today(), 'Timetable 2026');
+        Assignments::classSubject($this->admin, $clerk, 'AY-2026', 'G10A', 'MATH', CarbonImmutable::today(), 'Covering a class');
 
         expect($policy->enterMarks($teacher, $math10a))->toBeTrue()
             // Another subject of the same class: refused (§16.2).
@@ -69,9 +68,9 @@ test('AC3: a subject teacher needs BOTH the permission and an active class-subje
             // Assignment but no permission: refused (§10.3.1 "an assignment alone never grants access").
             ->and($policy->enterMarks($clerk, $math10a))->toBeFalse()
             // A subject teacher has no class-wide reporting (§10.3.1).
-            ->and($policy->act($teacher, ScopeTarget::gradeSheet('AY-2026', 'G10A', ReportType::Periodic, 'view')))->toBeFalse()
-            ->and($policy->act($teacher, ScopeTarget::gradeSheet('AY-2026', 'G10A', ReportType::Master, 'view', 'MATH')))->toBeTrue()
-            ->and($policy->act($teacher, ScopeTarget::gradeSheet('AY-2026', 'G10A', ReportType::Master, 'view', 'ENG')))->toBeFalse();
+            ->and($policy->act($teacher, Assignments::gradeSheetTarget('AY-2026', 'G10A', ReportType::Periodic, 'view')))->toBeFalse()
+            ->and($policy->act($teacher, Assignments::gradeSheetTarget('AY-2026', 'G10A', ReportType::Master, 'view', 'MATH')))->toBeTrue()
+            ->and($policy->act($teacher, Assignments::gradeSheetTarget('AY-2026', 'G10A', ReportType::Master, 'view', 'ENG')))->toBeFalse();
     });
 });
 
@@ -79,13 +78,13 @@ test('AC3: access follows the ACTIVE assignment: an ended assignment grants noth
     $teacher = Identities::schoolUser($this->school, [], ['teacher' => null]);
 
     inSchool($this, function () use ($teacher) {
-        $assignment = app(AssignmentService::class)->assign($this->admin, $teacher, AssignmentType::ClassSubject, 'AY-2026', 'G9B', 'SCI', CarbonImmutable::today()->subMonth(), 'Start of year');
-        $target = ScopeTarget::classSubject('AY-2026', 'G9B', 'SCI');
+        $assignment = Assignments::classSubject($this->admin, $teacher, 'AY-2026', 'G9B', 'SCI', CarbonImmutable::today()->subMonth(), 'Start of year');
+        $target = Assignments::classSubjectTarget('AY-2026', 'G9B', 'SCI');
         expect(app(GradeSheetPolicy::class)->enterMarks($teacher, $target))->toBeTrue();
 
-        app(AssignmentService::class)->end($this->admin, $assignment, CarbonImmutable::yesterday(), 'Mid-year change of teacher');
+        Assignments::endClassSubject($this->admin, $assignment, CarbonImmutable::yesterday(), 'Mid-year change of teacher');
         expect(app(GradeSheetPolicy::class)->enterMarks($teacher, $target))->toBeFalse()
-            ->and(TenantAuditEvent::query()->whereIn('action', ['authorization.assignment_started', 'authorization.assignment_ended'])->count())->toBe(2);
+            ->and(TenantAuditEvent::query()->whereIn('action', ['classes.subject_teacher_assigned', 'classes.subject_teacher_ended'])->count())->toBe(2);
     });
 });
 
@@ -96,33 +95,32 @@ test('AC3: a Class Sponsor sees all three grade sheets of their class only; an A
     $plain = Identities::schoolUser($this->school, [], ['teacher' => null]);
 
     inSchool($this, function () use ($sponsor, $assistant, $plain) {
-        $service = app(AssignmentService::class);
         $policy = app(GradeSheetPolicy::class);
 
         // The permission alone (every teacher holds it) gives no class-wide reporting without an assignment.
         foreach (ReportType::cases() as $type) {
-            expect($policy->act($plain, ScopeTarget::gradeSheet('AY-2026', 'G10A', $type, 'view')))->toBeFalse()
-                ->and($policy->act($plain, ScopeTarget::gradeSheet('AY-2026', 'G10A', $type, 'compile', 'MATH')))->toBeFalse();
+            expect($policy->act($plain, Assignments::gradeSheetTarget('AY-2026', 'G10A', $type, 'view')))->toBeFalse()
+                ->and($policy->act($plain, Assignments::gradeSheetTarget('AY-2026', 'G10A', $type, 'compile', 'MATH')))->toBeFalse();
         }
 
-        $service->assign($this->admin, $sponsor, AssignmentType::ClassSponsor, 'AY-2026', 'G10A', null, CarbonImmutable::today(), 'Sponsor 2026');
-        $assist = $service->assign($this->admin, $assistant, AssignmentType::AssistantSponsor, 'AY-2026', 'G10A', null, CarbonImmutable::today(), 'Assistant 2026');
+        Assignments::sponsor($this->admin, $sponsor, 'AY-2026', 'G10A', CarbonImmutable::today(), 'Sponsor 2026');
+        $assist = Assignments::assistant($this->admin, $assistant, 'AY-2026', 'G10A', CarbonImmutable::today(), 'Assistant 2026');
 
         foreach (ReportType::cases() as $type) {
-            expect($policy->act($sponsor, ScopeTarget::gradeSheet('AY-2026', 'G10A', $type, 'compile')))->toBeTrue()
-                ->and($policy->act($sponsor, ScopeTarget::gradeSheet('AY-2026', 'G11A', $type, 'view')))->toBeFalse()
+            expect($policy->act($sponsor, Assignments::gradeSheetTarget('AY-2026', 'G10A', $type, 'compile')))->toBeTrue()
+                ->and($policy->act($sponsor, Assignments::gradeSheetTarget('AY-2026', 'G11A', $type, 'view')))->toBeFalse()
                 // No privilege by default for the assistant, even holding the role permission (§10.3.1).
-                ->and($policy->act($assistant, ScopeTarget::gradeSheet('AY-2026', 'G10A', $type, 'view')))->toBeFalse();
+                ->and($policy->act($assistant, Assignments::gradeSheetTarget('AY-2026', 'G10A', $type, 'view')))->toBeFalse();
         }
 
-        $service->grantAssistant($this->admin, $assist, ReportType::Periodic, 'print', 'Assistant prints report cards');
-        expect($policy->act($assistant, ScopeTarget::gradeSheet('AY-2026', 'G10A', ReportType::Periodic, 'print')))->toBeTrue()
-            ->and($policy->act($assistant, ScopeTarget::gradeSheet('AY-2026', 'G10A', ReportType::Periodic, 'download')))->toBeFalse()
-            ->and($policy->act($assistant, ScopeTarget::gradeSheet('AY-2026', 'G10A', ReportType::Final, 'print')))->toBeFalse();
+        Assignments::grant($this->admin, $assist, ReportType::Periodic, 'print', 'Assistant prints report cards');
+        expect($policy->act($assistant, Assignments::gradeSheetTarget('AY-2026', 'G10A', ReportType::Periodic, 'print')))->toBeTrue()
+            ->and($policy->act($assistant, Assignments::gradeSheetTarget('AY-2026', 'G10A', ReportType::Periodic, 'download')))->toBeFalse()
+            ->and($policy->act($assistant, Assignments::gradeSheetTarget('AY-2026', 'G10A', ReportType::Final, 'print')))->toBeFalse();
 
         // Exactly one active Class Sponsor per class and year (§10.3.1).
-        expect(fn () => $service->assign($this->admin, $assistant, AssignmentType::ClassSponsor, 'AY-2026', 'G10A', null, CarbonImmutable::today(), 'Second sponsor'))
-            ->toThrow(LogicException::class);
+        expect(fn () => Assignments::sponsor($this->admin, $assistant, 'AY-2026', 'G10A', CarbonImmutable::today(), 'Second sponsor'))
+            ->toThrow(RecordRefused::class);
     });
 });
 

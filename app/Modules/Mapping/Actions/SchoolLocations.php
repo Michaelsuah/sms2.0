@@ -26,7 +26,9 @@ use App\Support\Audit\AuditActor;
 use App\Support\Audit\AuditDomain;
 use App\Support\Audit\AuditLogger;
 use App\Support\Files\FileStore;
+use App\Support\Files\PhotoSanitizer;
 use App\Support\Files\StoredFile;
+use App\Support\Files\UnreadablePhoto;
 use App\Support\Security\SecurityAlerts;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -395,7 +397,11 @@ final class SchoolLocations
         }
 
         // Metadata (EXIF/XMP: device, GPS) is removed before storage; what is stored is what the verifier sees.
-        $contents = app(PhotoSanitizer::class)->clean($contents, $extension);
+        try {
+            $contents = app(PhotoSanitizer::class)->clean($contents, $extension);
+        } catch (UnreadablePhoto) {
+            throw new LocationRefused('This photo could not be read. Choose a JPG, PNG or WebP photo of at most 2 MB.', ['photo' => 'This photo could not be read.']);
+        }
 
         return $this->files->put($contents, new StoredFile('mapping', $extension, MapAuthority::VERIFY, 'platform_admin', 'school_location', null), by: $actor, platformFile: true)->id;
     }

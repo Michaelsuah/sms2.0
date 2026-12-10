@@ -144,7 +144,7 @@ e2e: check-init ## Browser tests: Playwright + axe, desktop and throttled mobile
 	@rm -rf $(LATEST)/playwright && mkdir -p $(LATEST)/playwright
 	@$(MAPS_FIXTURE)
 	@trap '$(TEST) --profile browser down >/dev/null 2>&1' EXIT; \
-		$(TEST) run --rm app sh -c 'php artisan migrate --force --quiet && php artisan db:seed --class=E2eIdentitySeeder --force --quiet' && \
+		$(TEST) run --rm app sh -c 'php artisan migrate --force --quiet && php artisan db:seed --class=E2eIdentitySeeder --force --quiet && php artisan db:seed --class="App\\Modules\\AcademicCalendar\\Testing\\E2eCalendarSeeder" --force --quiet' && \
 		$(TEST) --profile browser run --rm --quiet-pull playwright
 
 e2e-update-snapshots: check-init ## Re-record the Playwright visual baselines (after an intended visual change)
@@ -152,7 +152,7 @@ e2e-update-snapshots: check-init ## Re-record the Playwright visual baselines (a
 	@$(MAKE) --no-print-directory deps
 	@mkdir -p tests/e2e/__snapshots__ $(LATEST)/playwright
 	@trap '$(TEST) -f compose.snapshots.yaml --profile browser down >/dev/null 2>&1' EXIT; \
-		$(TEST) run --rm app sh -c 'php artisan migrate --force --quiet && php artisan db:seed --class=E2eIdentitySeeder --force --quiet' && \
+		$(TEST) run --rm app sh -c 'php artisan migrate --force --quiet && php artisan db:seed --class=E2eIdentitySeeder --force --quiet && php artisan db:seed --class="App\\Modules\\AcademicCalendar\\Testing\\E2eCalendarSeeder" --force --quiet' && \
 		$(TEST) -f compose.snapshots.yaml --profile browser run --rm --quiet-pull playwright npx playwright test tests/e2e/ui/gallery-snapshots.spec.ts --update-snapshots
 
 icons: ## Copy the Lucide icons listed in scripts/sync-lucide-icons.mjs into resources/icons/lucide (D-64)

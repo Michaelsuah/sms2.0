@@ -69,6 +69,9 @@ final class StudentLifecycle
                 throw new StudentRefused("A learner who is {$from->label()} cannot become {$to->label()}.");
             }
             $this->record($locked, $from, $to, (string) $date?->toDateString(), $reason === '' ? null : $reason, $academicYearId, $actor->identityId());
+            if ($to->hasLeft() && ! $from->hasLeft()) {
+                $this->endEnrolments($locked, $to, $date ?? CarbonImmutable::now('UTC'), $actor->identityId());
+            }
             $this->audit->record('students.status_changed', $locked, before: ['status' => $from->value], after: ['status' => $to->value],
                 reason: $reason === '' ? null : $reason, domain: AuditDomain::School);
             $student->setRawAttributes($locked->getAttributes(), true);
@@ -80,6 +83,36 @@ final class StudentLifecycle
         // queued retry if the central database cannot be reached (review C16-9).
         if ($from->hasLeft() !== $to->hasLeft()) {
             $this->central->afterCommit($student);
+        }
+    }
+
+    /**
+     * A learner who leaves the school leaves their class too (code review C17-2): every enrolment still running on the
+     * day ends on that day (never before it started), as Withdrawn, Transferred or Completed. Inside the caller's
+     * transaction, after the student row is locked; audited per row with ids only.
+     */
+    private function endEnrolments(Student $student, StudentStatus $to, CarbonImmutable $on, ?string $by): void
+    {
+        $status = match ($to) {
+            StudentStatus::TransferredOut => 'transferred',
+            StudentStatus::Graduated, StudentStatus::Alumni => 'completed',
+            default => 'withdrawn',
+        };
+        $db = DB::connection('tenant');
+        // Enrolments of a Closed year are history and stay as they are (Prompt 22 completes them with promotion). Open
+        // years come from the AcademicCalendar API (§9.11.6).
+        $openYears = app(AcademicCalendar::class)->openYearIds();
+        if ($openYears === []) {
+            return;
+        }
+        $rows = $db->table('enrollments')->where('student_id', $student->id)
+            ->whereIn('academic_year_id', $openYears)
+            ->where(fn ($q) => $q->whereNull('effective_to')->orWhere('effective_to', '>', $on->toDateString()))->lockForUpdate()->get(['id', 'effective_from']);
+        foreach ($rows as $row) {
+            $end = max((string) $row->effective_from, $on->toDateString());
+            $db->table('enrollments')->where('id', $row->id)->update(['effective_to' => $end, 'status' => $status, 'end_reason' => 'Learner '.mb_strtolower($to->label()),
+                'ended_by' => $by, 'updated_at' => CarbonImmutable::now('UTC')]);
+            $this->audit->record('enrollment.ended_with_student', $student, after: ['enrollment' => $row->id, 'student' => $student->id, 'status' => $status, 'to' => $end], domain: AuditDomain::School);
         }
     }
 

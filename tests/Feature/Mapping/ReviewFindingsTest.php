@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Modules\Identity\Models\CentralUser;
 use App\Modules\Mapping\Actions\LocationInput;
 use App\Modules\Mapping\Actions\LocationRefused;
-use App\Modules\Mapping\Actions\PhotoSanitizer;
 use App\Modules\Mapping\Actions\SchoolLocations;
 use App\Modules\Mapping\Geo\GeoCache;
 use App\Modules\Mapping\Geo\GeoFilters;
@@ -17,6 +16,8 @@ use App\Modules\Mapping\Releases\MapReleases;
 use App\Support\Audit\AuditEvent;
 use App\Support\Files\FileObject;
 use App\Support\Files\FileStore;
+use App\Support\Files\PhotoSanitizer;
+use App\Support\Files\UnreadablePhoto;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -239,6 +240,6 @@ test('WebP photos lose their EXIF and XMP chunks and the matching VP8X flags; br
     expect($clean)->not->toContain('EXIF')->not->toContain('GPS-')->not->toContain('xmpmeta')->toContain('VP8L')
         ->and(ord($clean[20]) & 0x0C)->toBe(0)->and(ord($clean[20]) & 0x10)->toBe(0x10)
         ->and(unpack('V', substr($clean, 4, 4))[1])->toBe(strlen($clean) - 8)
-        ->and(fn () => app(PhotoSanitizer::class)->clean('RIFF1234WEBPVP8X', 'webp'))->toThrow(LocationRefused::class)
-        ->and(fn () => app(PhotoSanitizer::class)->clean('not a jpeg', 'jpg'))->toThrow(LocationRefused::class);
+        ->and(fn () => app(PhotoSanitizer::class)->clean('RIFF1234WEBPVP8X', 'webp'))->toThrow(UnreadablePhoto::class)
+        ->and(fn () => app(PhotoSanitizer::class)->clean('not a jpeg', 'jpg'))->toThrow(UnreadablePhoto::class);
 });

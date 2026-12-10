@@ -7,10 +7,10 @@ namespace App\Modules\Dashboard\Widgets;
 use App\Modules\Authorization\Access\Permissions;
 use App\Modules\Authorization\Geo\GeoLevel;
 use App\Modules\Authorization\Geo\GeoScope;
-use App\Modules\Authorization\Models\Assignment;
 use App\Modules\Authorization\Policies\FeatureGate;
 use App\Modules\Authorization\Scope\AssignmentType;
 use App\Modules\Authorization\Scope\GuardianLinks;
+use App\Modules\Authorization\Scope\ScopeEvaluator;
 use App\Modules\Identity\Contracts\Identity;
 use App\Modules\Identity\Models\CentralUser;
 use App\Modules\Identity\Models\SchoolUser;
@@ -74,10 +74,16 @@ final class WidgetVisibility
     /** @param list<AssignmentType> $types */
     private function hasAssignment(Identity $user, array $types, CarbonImmutable $on): bool
     {
-        return $user instanceof SchoolUser && $user->authGuard() === AuthGuard::School
-            && Assignment::query()->where('user_id', $user->getKey())
-                ->whereIn('type', array_map(fn (AssignmentType $t) => $t->value, $types))
-                ->activeOn($on)->exists();
+        if (! $user instanceof SchoolUser || $user->authGuard() !== AuthGuard::School) {
+            return false;
+        }
+        foreach (app(ScopeEvaluator::class)->activeAssignments($user, $on) as $assignment) {
+            if (in_array($assignment->type, $types, true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function hasGeo(Identity $user, GeoLevel $level, CarbonImmutable $on): bool

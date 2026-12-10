@@ -180,6 +180,18 @@ return [
     'school.students.register' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 200, 'school:registrar' => 200],
     'school.students.register_applicant' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 404, 'school:registrar' => 404],
     'school.students.fields' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 200],
+    // Prompt 17 (§10.2, §10.3, §10.3.1, §10.10): school records. D17-1: a Teacher sees only the learners of classes they
+    // teach or sponsor; the matrix Teacher holds no assignment, so the student pages stay 403 for them (code review C17-5;
+    // an assigned teacher's 200 is proven in tests/Feature/SchoolRecords/StudentVisibilityTest.php). The base features are
+    // always active (D-49), so a holder of the page permission gets 200, and 404 for a staff record that does not exist.
+    'school.staff.index' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 200, 'school:principal' => 200, 'school:hr_officer' => 200],
+    'school.staff.show' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 404, 'school:principal' => 404, 'school:hr_officer' => 404],
+    'school.classes.index' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 200],
+    'school.subjects.index' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 200],
+    'school.class_subjects.index' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 200],
+    'school.sponsors.index' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 200],
+    'school.enrollment.index' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 200, 'school:registrar' => 200],
+    'school.timetable.index' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 200, 'school:principal' => 200, 'school:vice_principal_academics' => 200, 'school:teacher' => 200],
     'school.admissions.index' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 404, 'school:registrar' => 404],
     'platform.learner_identity.index' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403, 'platform:learner_identity_reviewer' => 200],
 ];

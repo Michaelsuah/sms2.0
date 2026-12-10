@@ -9,8 +9,7 @@ use App\Modules\Authorization\Approvals\ApprovalService;
 use App\Modules\Authorization\Http\Middleware\EnsureDomain;
 use App\Modules\Authorization\Http\Middleware\RequirePermission;
 use App\Modules\Authorization\Models\CentralPermission;
-use App\Modules\Authorization\Scope\AssignmentService;
-use App\Modules\Authorization\Scope\AssignmentType;
+use App\Modules\Classes\Support\RecordRefused;
 use App\Modules\Identity\Admin\DeviceControl;
 use App\Modules\Identity\Models\CentralRole;
 use App\Modules\Identity\Models\CentralUser;
@@ -23,6 +22,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\Fixtures\Identity\Identities;
+use Tests\Fixtures\SchoolRecords\Assignments;
 
 // Prompt 07 review fixes: code review S1–S8, security review S7-1–S7-10, architecture review R-1
 // (docs/evidence/PROMPT_07/REVIEW_RESOLUTION.md). Each test names the finding it closes.
@@ -50,12 +50,11 @@ test('S1 / S7-4: a sponsor assignment that overlaps a future-dated one is refuse
     $b = Identities::schoolUser($this->school, [], ['teacher' => null]);
 
     Identities::in($this->school, function () use ($a, $b) {
-        $service = app(AssignmentService::class);
-        $future = $service->assign($this->admin, $a, AssignmentType::ClassSponsor, 'AY-2026', 'G7A', null, CarbonImmutable::today()->addDays(10), 'Starts after the holiday');
+        $future = Assignments::sponsor($this->admin, $a, 'AY-2026', 'G7A', CarbonImmutable::today()->addDays(10), 'Starts after the holiday');
 
-        expect(fn () => $service->assign($this->admin, $b, AssignmentType::ClassSponsor, 'AY-2026', 'G7A', null, CarbonImmutable::today(), 'Overlapping sponsor'))
-            ->toThrow(LogicException::class)
-            ->and(fn () => $service->end($this->admin, $future, CarbonImmutable::today(), 'Ends before it starts'))->toThrow(InvalidArgumentException::class);
+        expect(fn () => Assignments::sponsor($this->admin, $b, 'AY-2026', 'G7A', CarbonImmutable::today(), 'Overlapping sponsor'))
+            ->toThrow(RecordRefused::class)
+            ->and(fn () => Assignments::endSponsor($this->admin, $future, CarbonImmutable::today(), 'Ends before it starts'))->toThrow(RecordRefused::class);
     });
 });
 

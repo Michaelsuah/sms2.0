@@ -24,7 +24,7 @@ use InvalidArgumentException;
  */
 final class PermissionCatalog
 {
-    public const VERSION = 5;
+    public const VERSION = 6;
 
     /** Platform domain (§16.1 Platform Operator, §16.1.1, §8.4, §8.4.1, §8.6.5). @var array<string, array{0: string, 1: string, 2?: string}> */
     private const PLATFORM = [
@@ -132,6 +132,12 @@ final class PermissionCatalog
         'academic.approve_rules' => ['grades', 'Approve the school\'s academic rule set before activation (§10.4.8)'],
         'attendance.record' => ['attendance', 'Record attendance for assigned classes (§10.5)'],
         'attendance.view' => ['attendance', 'View attendance (§10.5)'],
+        // Prompt 17 (catalog version 6, ADR 0022 §5): classes, subjects, class-subject assignments and enrolment each
+        // under their own base feature. academic.structure_manage stays the academic-year permission.
+        'classes.manage' => ['classes', 'Manage class levels and class sections, including graduating classes and capacity (§10.3)'],
+        'subjects.manage' => ['subjects', 'Manage the school subject catalog and where each subject is taught (§10.3)'],
+        'class_subjects.assign' => ['class_subjects', 'Assign subjects and their teachers to classes (§10.3, §10.3.1)'],
+        'enrollment.manage' => ['students.enrollment', 'Enrol students in a class section for an academic year (§10.2, §10.2.3)'],
         'timetable.manage' => ['timetable', 'Manage the timetable (§10.3)'],
         'timetable.view' => ['timetable', 'View the timetable (§16.1)'],
         // Grades and grade sheets (§10.3.1, §10.4).
@@ -199,6 +205,10 @@ final class PermissionCatalog
         'payroll.reports' => ['payroll', 'Payroll reports (§11.8)', 'MS'],
         'payroll.approve' => ['payroll', 'Approve a payroll run (§11.8)', 'MS'],
         'payroll.own_payslip' => ['payroll', 'View own payslips (§11.8, §10.8)'],
+        // Base staff records (§10.10 rows 1, 2 and 4; HR-01; Prompt 17): always available for an active school (D-49,
+        // §29.B), restricted to HR and administrators (§10 Prompt 17 security). HR users are a D-61 category.
+        'staff.view' => ['hr.staff_records', 'View base staff records: profile, contacts, emergency contact, employment (§10.10)', 'M'],
+        'staff.manage' => ['hr.staff_records', 'Create and change base staff records and link them to sign-in accounts (§10.10)', 'M'],
         // HR (§10.10). HR users are a D-61 category.
         'hr.view' => ['hr', 'View HR records (§10.10)', 'M'],
         'hr.manage' => ['hr', 'Manage HR records (§10.10)', 'M'],

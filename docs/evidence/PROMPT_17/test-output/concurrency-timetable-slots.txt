@@ -1,0 +1,2 @@
+20 parallel processes added 20 mutually overlapping Monday slots at 2026-12-10 17:22:57 UTC.
+Added: 1. Refused: 19. Monday slots afterwards: 1.

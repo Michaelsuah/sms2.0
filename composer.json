@@ -71,6 +71,12 @@
         },
         "platform": {
             "php": "8.4.28"
+        },
+        "audit": {
+            "ignore": {
+                "PKSA-4hy6-m98j-dz9f": "CVE-2026-114508 / GHSA-5wcm-3v2w-8362: fixed upstream in laravel/framework 13.27.0, but the published range \">=12.45.0|<13.27.0\" matches every version. Ignored by AfroLandTech decision N17-15 (2026-12-10); re-check by 2027-01-10.",
+                "PKSA-8qx3-n5y5-vvnd": "CVE-2025-27515 / GHSA-78fx-h6xr-vch4: fixed upstream in laravel/framework 12.1.1 / 11.44.1, but the published range \"<11.44.1|>=12|<12.1.1\" matches every version. Ignored by AfroLandTech decision N17-15 (2026-12-10); re-check by 2027-01-10."
+            }
         }
     },
     "minimum-stability": "stable",

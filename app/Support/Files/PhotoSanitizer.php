@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Mapping\Actions;
+namespace App\Support\Files;
 
 /**
- * Removes the metadata of a correction photo before it is stored (security review L4, data minimisation §18): EXIF and
+ * Shared since Prompt 17 (P15-F9): location correction photos, the school logo, student and staff photos.
+ *
+ * Removes the metadata of a photo before it is stored (security review L4, data minimisation §18): EXIF and
  * XMP can carry the device, its owner and the GPS position of where the photo was taken. JPEG and PNG are decoded and
  * re-encoded with GD, which writes pixels only. WebP (no GD WebP support in the image) keeps its pixels unchanged and
  * loses its EXIF and XMP chunks. Anything that does not decode is refused.
@@ -77,8 +79,8 @@ final class PhotoSanitizer
         return 'RIFF'.pack('V', 4 + strlen($chunks)).'WEBP'.$chunks;
     }
 
-    private function refused(): LocationRefused
+    private function refused(): UnreadablePhoto
     {
-        return new LocationRefused('This photo could not be read. Choose a JPG, PNG or WebP photo of at most 2 MB.', ['photo' => 'This photo could not be read.']);
+        return new UnreadablePhoto('This photo could not be read.');
     }
 }

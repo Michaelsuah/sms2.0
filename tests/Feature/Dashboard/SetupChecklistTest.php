@@ -71,12 +71,16 @@ test('a school without stored rows still sees every step (reading never writes)'
 test('no step offers a link while its screen does not exist; it says the step opens later', function () {
     Identities::in($this->school, function () {
         $steps = collect(app(SetupChecklist::class)->stepsFor($this->admin))->keyBy('key');
-        // Prompt 12 (P09-F1) built the School profile screen and Prompt 15 the academic set-up; every other step's
-        // screen is still to come.
-        expect($steps->filter(fn ($s) => $s['url'] !== null)->keys()->all())->toBe(['school_profile', 'academic_structure'])
+        // Prompt 12 (P09-F1) built the School profile screen, Prompt 15 the academic set-up and Prompt 17 the classes,
+        // staff and user account screens; the grading and fees steps' screens are still to come (Prompts 20 and 23).
+        $built = ['school_profile', 'academic_structure', 'classes_subjects', 'staff', 'users'];
+        expect($steps->filter(fn ($s) => $s['url'] !== null)->keys()->all())->toBe($built)
             ->and($steps['school_profile']['url'])->toEndWith('/school/profile')
             ->and($steps['academic_structure']['url'])->toEndWith('/school/academic/years')
-            ->and($steps->except(['school_profile', 'academic_structure'])->every(fn ($s) => $s['availableLater'] && $s['url'] === null))->toBeTrue();
+            ->and($steps['classes_subjects']['url'])->toEndWith('/school/classes')
+            ->and($steps['staff']['url'])->toEndWith('/school/staff')
+            ->and($steps->except($built)->keys()->all())->toBe(['grading_promotion', 'fees'])
+            ->and($steps->except($built)->every(fn ($s) => $s['availableLater'] && $s['url'] === null))->toBeTrue();
     });
 });
 
@@ -90,9 +94,16 @@ test('the widget shows progress and "do this next" to a school administrator', f
             // Prompt 15: the next step has its screen now, so the widget links to it.
             ->assertSee('/school/academic/years');
 
-        // A next step whose screens do not exist yet says so.
+        // Prompt 17: the classes step has its screen now.
         app(SetupChecklist::class)->complete('academic_structure', $this->admin);
         Livewire::withoutLazyLoading()->test(SetupChecklistWidget::class)->assertOk()
-            ->assertSee('2 of 7 steps done')->assertSee('This step will open here when its screens are added to your school.');
+            ->assertSee('2 of 7 steps done')->assertSee('Classes and subjects')->assertSee('/school/classes');
+
+        // A next step whose screens do not exist yet says so (grading and promotion rules, Prompt 20).
+        app(SetupChecklist::class)->complete('classes_subjects', $this->admin);
+        app(SetupChecklist::class)->complete('staff', $this->admin);
+        Livewire::withoutLazyLoading()->test(SetupChecklistWidget::class)->assertOk()
+            ->assertSee('4 of 7 steps done')->assertSee('Grading and promotion rules')
+            ->assertSee('This step will open here when its screens are added to your school.');
     });
 });

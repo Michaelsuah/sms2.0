@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\AcademicCalendar\Actions;
 
+use App\Modules\AcademicCalendar\Api\CalendarReferences;
 use App\Modules\AcademicCalendar\Catalog\AcademicLevelCatalog;
 use App\Modules\AcademicCalendar\Models\AcademicLevel;
 use App\Modules\AcademicCalendar\Models\AcademicYearStatus;
@@ -56,7 +57,8 @@ final class AcademicLevels
     {
         $this->authority->require($actor, AcademicAuthority::MANAGE);
         $used = DB::connection('tenant')->table('academic_structure_levels')->where('academic_level_id', $level->id)->exists()
-            || $level->curricula()->exists();
+            || $level->curricula()->exists()
+            || app(CalendarReferences::class)->levelUsedBy($level->id) !== [];
         if (! $used) {
             $this->audit->record('academic.level_removed', $level, before: ['name' => $level->name], domain: AuditDomain::School);
             $level->delete();

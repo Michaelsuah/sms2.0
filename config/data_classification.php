@@ -49,8 +49,6 @@ return [
     // Prompt 07 authorization.
     'table:permissions' => ['category' => 1, 'retention_verified' => true, 'module' => 'authorization', 'description' => 'School copy of the permission catalog'],
     'table:role_permissions' => ['category' => 1, 'retention_verified' => false, 'module' => 'authorization', 'description' => 'Role grants'],
-    'table:assignments' => ['category' => 1, 'retention_verified' => false, 'module' => 'authorization', 'description' => 'Class-subject and sponsor assignments'],
-    'table:assistant_sponsor_grants' => ['category' => 1, 'retention_verified' => false, 'module' => 'authorization', 'description' => 'Assistant sponsor grants'],
     'table:approval_requests' => ['category' => 2, 'module' => 'authorization', 'description' => 'Maker-checker requests (D-60): audit and financial control records'],
     'table:approval_decisions' => ['category' => 2, 'module' => 'authorization', 'description' => 'Maker-checker decisions (D-60)'],
 
@@ -85,6 +83,29 @@ return [
     'table:curriculum_versions' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'academic_calendar', 'description' => 'Curriculum versions per level (§10.3.2)'],
     'table:curriculum_subjects' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'academic_calendar', 'description' => 'Subjects of a curriculum version, core or optional'],
     'table:structure_correction_requests' => ['category' => 2, 'module' => 'academic_calendar', 'description' => 'Corrections of locked structures with before/after configuration (§9.11.5, D-60)'],
+    // Prompt 07 table, dropped by the Prompt 17 migration (2026_12_09_100001); still classified because rolling that
+    // migration back recreates it.
+    'table:assignments' => ['category' => 1, 'retention_verified' => false, 'module' => 'authorization', 'description' => 'Prompt 07 class-subject and sponsor assignments (dropped in Prompt 17)'],
+
+    // Prompt 17 school records (HR-01, CLS-01–CLS-03, STU-05, ADR 0022). Prompt 07's opaque `assignments` table is
+    // dropped and `assistant_sponsor_grants` rebuilt on real sponsor assignments. Who taught and sponsored which class,
+    // enrolments and the timetable give meaning to every grade and attendance record: academic records. Staff records
+    // are personal data of the school's staff (§10.10); employee numbers are never reused, like Student IDs.
+    'table:departments' => ['category' => 1, 'retention_verified' => false, 'module' => 'staff', 'description' => 'Departments of the school (§10.10)'],
+    'table:staff' => ['category' => 1, 'retention_verified' => false, 'module' => 'staff', 'description' => 'Base staff records with employee number, employment type and dates (§10.10)'],
+    'table:staff_positions' => ['category' => 1, 'retention_verified' => false, 'module' => 'staff', 'description' => 'Dated position history of each staff member (§10.10)'],
+    'table:employee_number_counters' => ['category' => 2, 'module' => 'staff', 'description' => 'Employee number counters: numbers are never reused (§10.10)'],
+    'table:class_levels' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'classes', 'description' => 'Class levels, including graduating classes (§10.3)'],
+    'table:class_sections' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'classes', 'description' => 'Classes (sections) of each academic year (§10.3)'],
+    'table:subjects' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'subjects', 'description' => 'Subjects of the school (§10.3)'],
+    'table:subject_academic_levels' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'subjects', 'description' => 'Levels at which each subject is taught'],
+    'table:class_subject_assignments' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'classes', 'description' => 'Dated teacher assignments by class and subject (§10.3, §16.2)'],
+    'table:class_sponsor_assignments' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'class_sponsors', 'description' => 'Dated Class Sponsor and Assistant Sponsor assignments (§10.3.1)'],
+    'table:assistant_sponsor_grants' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'class_sponsors', 'description' => 'Report permissions granted to Assistant Sponsors (§10.3.1)'],
+    'table:enrollments' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'enrollment', 'description' => 'Learners in a class for an academic year, with dates (§10.2)'],
+    'table:rooms' => ['category' => 1, 'retention_verified' => false, 'module' => 'timetable', 'description' => 'Rooms used on the timetable'],
+    'table:timetable_slots' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'timetable', 'description' => 'Periods of each school day of a year (§10.3)'],
+    'table:timetable_entries' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'timetable', 'description' => 'Lessons: class, subject, teacher and room in a slot (§10.3)'],
 
     // School file storage (private/<tenant key>/, ADR 0006). "path" is the folder below the school's storage root
     // that the class covers ('' = the whole root). Later prompts split out their own classes with their own path

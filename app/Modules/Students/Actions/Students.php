@@ -9,7 +9,6 @@ use App\Modules\LearnerIdentity\Changes\IdentityChanges;
 use App\Modules\LearnerIdentity\Ids\LearnerIdentityRefused;
 use App\Modules\LearnerIdentity\Matching\NameKey;
 use App\Modules\LearnerIdentity\Service\LearnerIdentityService;
-use App\Modules\Mapping\Actions\PhotoSanitizer;
 use App\Modules\Students\CustomFields\CustomFields;
 use App\Modules\Students\Models\PreviousSchoolReference;
 use App\Modules\Students\Models\Student;
@@ -17,9 +16,11 @@ use App\Modules\Students\Models\StudentIdentifier;
 use App\Support\Audit\AuditDomain;
 use App\Support\Audit\AuditLogger;
 use App\Support\Files\FileStore;
+use App\Support\Files\PhotoSanitizer;
 use App\Support\Files\StoredFile;
 use App\Support\Files\TenantFileObject;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
@@ -131,6 +132,9 @@ final class Students
     public function photoUrl(?Identity $actor, Student $student): ?string
     {
         $this->authority->requireView($actor);
+        if (! $this->authority->canSee($actor, $student)) {
+            throw new AuthorizationException('You are not permitted to do this.');
+        }
         if ($student->photo_file_id === null) {
             return null;
         }

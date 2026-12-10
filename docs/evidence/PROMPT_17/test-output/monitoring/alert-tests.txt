@@ -1,0 +1,20 @@
+32 alerts, 64 cases
+Checking /etc/prometheus/prometheus.yml
+  SUCCESS: 1 rule files found
+ SUCCESS: /etc/prometheus/prometheus.yml is valid prometheus config file syntax
+
+Checking /etc/prometheus/rules/alerts.yml
+  SUCCESS: 37 rules found
+
+Processing test file: alerts.test.yml
+  SUCCESS
+
+Checking '/c/alertmanager.yml'  SUCCESS
+Found:
+ - global config
+ - route
+ - 1 inhibit rules
+ - 2 receivers
+ - 0 templates
+
+monitoring tests passed

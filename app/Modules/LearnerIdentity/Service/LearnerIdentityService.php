@@ -31,6 +31,7 @@ use App\Support\Audit\AuditActor;
 use App\Support\Audit\AuditDomain;
 use App\Support\Audit\AuditLogger;
 use App\Support\Audit\AuditSubject;
+use App\Support\Security\AtomicLimit;
 use App\Support\Security\SecurityAlerts;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -391,8 +392,8 @@ final class LearnerIdentityService
         }
         $key = 'lid-probe:'.$tenant->id.':'.$actor->identityId();
         $limit = (int) config('alt.learner_identity.uncorroborated_identifiers_per_user_per_day', 10);
-        RateLimiter::increment($key, 86400, $uncorroborated);
-        if (RateLimiter::attempts($key) >= $limit && RateLimiter::attempts($key) - $uncorroborated < $limit) {
+        $count = RateLimiter::increment($key, 86400, $uncorroborated);
+        if ($count >= $limit && $count - $uncorroborated < $limit) {
             $this->alerts->raise('security.learner_identity_probe', ['tenant' => $tenant->id, 'user' => $actor->identityId()]);
         }
     }
@@ -403,14 +404,14 @@ final class LearnerIdentityService
         $perHour = (int) config('alt.learner_identity.match_per_school_per_hour', 600);
         $userKey = 'lid-match:user:'.$tenantId.':'.$userId;
         $schoolKey = 'lid-match:school:'.$tenantId;
-        if (RateLimiter::tooManyAttempts($userKey, $perMinute) || RateLimiter::tooManyAttempts($schoolKey, $perHour)) {
+        // Counted and checked in one step (P16-F16). The school's count is touched only once the user's own limit
+        // passes, so one user refused again and again does not use up the whole school's allowance.
+        if (AtomicLimit::exceeded($userKey, $perMinute, 60) || AtomicLimit::exceeded($schoolKey, $perHour, 3600)) {
             $this->audit->record('learner_identity.match_rate_limited', AuditSubject::of('tenant', $tenantId), domain: AuditDomain::Platform,
                 actor: $actor === null ? null : AuditActor::fromUser($actor));
 
             throw new LearnerIdentityRefused('Too many identity checks in a short time. Wait a minute and try again.');
         }
-        RateLimiter::hit($userKey, 60);
-        RateLimiter::hit($schoolKey, 3600);
     }
 
     private function tenant(): Tenant

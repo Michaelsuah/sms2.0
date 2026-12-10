@@ -4,17 +4,20 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Admin;
 
+use App\Modules\Authorization\Access\AdministrationContinuity;
 use App\Modules\Authorization\Access\Permissions;
 use App\Modules\Identity\Activation\AccountActivations;
 use App\Modules\Identity\Contracts\Identity;
 use App\Modules\Identity\Mfa\MfaRequirement;
 use App\Modules\Identity\Mfa\SafeSend;
+use App\Modules\Identity\Models\SchoolUser;
 use App\Modules\Identity\Sessions\SessionTracker;
 use App\Support\Audit\AuditActor;
 use App\Support\Audit\AuditLogger;
 use App\Support\Notifications\SecurityMessage;
 use App\Support\Notifications\SecurityMessenger;
 use App\Support\Notifications\SmsGateway;
+use App\Support\Security\SecurityAlerts;
 use Illuminate\Auth\Access\AuthorizationException;
 use InvalidArgumentException;
 
@@ -74,17 +77,40 @@ final class IdentityAdministration
     {
         $this->authorise($actor, $target, $reason);
 
-        $removed = $target->mfaFactors()->pluck('type')->all();
-        $target->mfaFactors()->delete();
-        $target->recoveryCodes()->delete();
-        $this->sessions->endAll($target, 'mfa_reset');
+        $reset = function () use ($actor, $target, $reason): ?bool {
+            $removed = $target->mfaFactors()->pluck('type')->all();
+            $target->mfaFactors()->delete();
+            $target->recoveryCodes()->delete();
+            $this->sessions->endAll($target, 'mfa_reset');
 
-        $this->audit->record('identity.mfa.reset', $target->auditSubject(), before: ['factors' => $removed], after: ['factors' => []],
-            reason: $reason, domain: $target->authGuard()->auditDomain(), actor: AuditActor::fromUser($actor));
-        // D6-5 (Prompt 12): an MFA-required account sets up again only from a single-use activation link sent to its
-        // own email or phone, so whoever knows the password alone cannot register their own authenticator.
-        if (app(MfaRequirement::class)->requiredFor($target)) {
-            return app(AccountActivations::class)->issue($target, AccountActivations::FACTOR_RESET, AuditActor::fromUser($actor), deferred: true);
+            $this->audit->record('identity.mfa.reset', $target->auditSubject(), before: ['factors' => $removed], after: ['factors' => []],
+                reason: $reason, domain: $target->authGuard()->auditDomain(), actor: AuditActor::fromUser($actor));
+            // D6-5 (Prompt 12): an MFA-required account sets up again only from a single-use activation link sent to its
+            // own email or phone, so whoever knows the password alone cannot register their own authenticator.
+            if (app(MfaRequirement::class)->requiredFor($target)) {
+                return app(AccountActivations::class)->issue($target, AccountActivations::FACTOR_RESET, AuditActor::fromUser($actor), deferred: true);
+            }
+
+            return null;
+        };
+
+        if ($target instanceof SchoolUser) {
+            // S17-5: under the same lock as role removals and suspensions. A reset administrator counts again only after
+            // opening the activation link; when no link can reach them, the reset must leave another activated
+            // administrator, or the school would be locked out of its own roles and accounts.
+            $continuity = app(AdministrationContinuity::class);
+            $issued = $continuity->guarded(function () use ($continuity, $target, $reset) {
+                if ($continuity->isAdministrator($target->identityId()) && ! app(AccountActivations::class)->canReach($target)) {
+                    $continuity->requireAfterSecondFactorReset($target->identityId());
+                }
+
+                return $reset();
+            });
+        } else {
+            $issued = $reset();
+        }
+        if ($issued !== null) {
+            return $issued;
         }
 
         $this->notify($target, 'mfa_reset_notice', 'An administrator reset the two-step login on your AfroLandTech SMS account. You will be asked to set it up again the next time you sign in. If you did not ask for this, contact your administrator at once.');
@@ -96,7 +122,22 @@ final class IdentityAdministration
     {
         $this->authorise($actor, $target, $reason);
 
-        $target->saveIdentityAttributes(['status' => 'suspended']);
+        if ($target instanceof SchoolUser) {
+            // Q-147 (a), P15-F10: never the school's last administrator; suspending any administrator raises an alert.
+            $continuity = app(AdministrationContinuity::class);
+            $wasAdministrator = $continuity->isAdministrator($target->identityId());
+            $continuity->guarded(function () use ($continuity, $target) {
+                $continuity->requireAfterSuspension($target->identityId());
+                $target->saveIdentityAttributes(['status' => 'suspended']);
+            });
+
+            if ($wasAdministrator) {
+                app(SecurityAlerts::class)->raise('identity.administrator_suspended', ['domain' => 'school', 'school' => (string) $target->schoolTenantId()]);
+            }
+        } else {
+            $target->saveIdentityAttributes(['status' => 'suspended']);
+        }
+
         $this->sessions->endAll($target, 'suspended');
         $this->audit->record('identity.account.suspended', $target->auditSubject(), before: ['status' => 'active'], after: ['status' => 'suspended'],
             reason: $reason, domain: $target->authGuard()->auditDomain(), actor: AuditActor::fromUser($actor));

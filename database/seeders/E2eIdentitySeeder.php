@@ -137,8 +137,21 @@ final class E2eIdentitySeeder extends Seeder
                     SchoolUser::query()->firstOrCreate(['username' => "registrar-{$project}-r{$retry}"], [
                         'user_type' => 'staff', 'name' => 'E2E Registrar', 'password' => self::PASSWORD, 'status' => 'active',
                     ])->roles()->syncWithoutDetaching([$registrar->id]);
+                    // Prompt 17: the Phase 1 exit journey: an administrator who builds the school records and a teacher
+                    // account the administrator links to a new staff record.
+                    SchoolUser::query()->firstOrCreate(['username' => "records-{$project}-r{$retry}"], [
+                        'user_type' => 'staff', 'name' => 'E2E Records Admin', 'password' => self::PASSWORD, 'status' => 'active',
+                    ])->roles()->syncWithoutDetaching([$role->id]);
+                    SchoolUser::query()->firstOrCreate(['username' => "teacher-{$project}-r{$retry}"], [
+                        'user_type' => 'staff', 'name' => "E2E Teacher {$project} r{$retry}", 'email' => "teacher.{$project}.r{$retry}@e2e.test",
+                        'password' => self::PASSWORD, 'status' => 'active',
+                    ])->roles()->syncWithoutDetaching([Role::query()->where('key', 'teacher')->firstOrFail()->id]);
                 }
             }
+
+            // Prompt 17: the academic year and level of the Phase 1 exit journey are seeded next by the AcademicCalendar
+            // module itself (its Testing/E2eCalendarSeeder, run next by make e2e), because only that
+            // module writes its tables (§9.11.6).
         });
     }
 

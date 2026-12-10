@@ -21,7 +21,8 @@ ARG MYSQLBINLOG_RPM=mysql-community-client-8.4.8-1.el9.x86_64.rpm
 ARG MYSQLBINLOG_RPM_SHA256=cabb6e02882315f12713a8d92752819f12d44e996372b31fa82bc876395a9dad
 ARG MYSQL_SIGNER_DIGEST=d11149d51dfc5ad854be7b0b510ed1489cdfd24dc630543b9ffec717435e2025
 # Date of the last OS security refresh (same convention as docker/php/Dockerfile).
-ARG OS_SECURITY_REFRESH=2026-12-02
+# 2026-12-10: zstd/libzstd 1.5.5-1.el9_9.1, CVE-2026-124851.
+ARG OS_SECURITY_REFRESH=2026-12-10
 RUN set -eux; \
     echo "OS security refresh ${OS_SECURITY_REFRESH}"; \
     microdnf -y update; \

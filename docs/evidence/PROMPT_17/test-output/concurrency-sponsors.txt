@@ -1,0 +1,2 @@
+20 parallel processes asked to make 20 different teachers the primary Class Sponsor of one class at 2026-12-10 17:21:50 UTC.
+Assigned: 1 (assigned 01m9gfkft9ea0avtzh5bcm8d0h). Refused: 19. Open primary sponsors of the class afterwards: 1.

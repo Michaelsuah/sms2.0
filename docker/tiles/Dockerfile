@@ -13,7 +13,11 @@ FROM maptiler/tileserver-gl-light:v5.7.0@sha256:c5be4f6c297a2b231299881c7dac8593
 
 USER root
 WORKDIR /opt/patch
+# Date of the last OS security refresh (same convention as docker/php/Dockerfile): changing it reruns apt-get upgrade
+# instead of reusing a cached layer. 2026-12-10: libc-bin 2.39-0ubuntu8.13, CVE-2026-136270.
+ARG OS_SECURITY_REFRESH=2026-12-10
 RUN set -eux; \
+    echo "OS security refresh ${OS_SECURITY_REFRESH}"; \
     apt-get update; \
     apt-get upgrade -y --no-install-recommends; \
     rm -rf /var/lib/apt/lists; \

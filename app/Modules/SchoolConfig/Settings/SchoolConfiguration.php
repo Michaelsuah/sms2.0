@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\SchoolConfig\Settings;
 
 use App\Modules\Identity\Contracts\Identity;
-use App\Modules\Mapping\Actions\LocationRefused;
-use App\Modules\Mapping\Actions\PhotoSanitizer;
 use App\Modules\SchoolConfig\SchoolConfigAuthority;
 use App\Support\Audit\AuditDomain;
 use App\Support\Audit\AuditLogger;
 use App\Support\Audit\AuditSubject;
 use App\Support\Files\FileStore;
+use App\Support\Files\PhotoSanitizer;
 use App\Support\Files\StoredFile;
+use App\Support\Files\UnreadablePhoto;
 
 /**
  * The school's base configuration (§8.3 "school-level configuration (terminology, branding, academic structure)",
@@ -113,7 +113,7 @@ final class SchoolConfiguration
         // before storage (security review S15-4): JPEG and PNG are re-encoded, WebP loses its metadata chunks.
         try {
             $contents = $this->sanitizer->clean($contents, $extension);
-        } catch (LocationRefused) {
+        } catch (UnreadablePhoto) {
             return ['logo' => 'Use a PNG, JPEG or WebP picture of at most 512 KB and 2000 × 2000 pixels.'];
         }
         $file = $this->files->put($contents, new StoredFile('school-config', $extension, SchoolConfigAuthority::CONFIG[0], 'school_branding', 'school_branding', 'logo'), by: $actor);
