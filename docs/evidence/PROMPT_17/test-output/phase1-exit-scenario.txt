@@ -1,0 +1,5 @@
+Phase 1 exit scenario (tests/Acceptance/Prompt17/Ac4PhaseOneExitTest.php) at 2026-12-10 17:21:00 UTC
+School code 01001001: onboarded (approved, provisioned), location verified, configured (time zone, currency, year, level, structure, staff, class, subject, teacher, Class Sponsor, timetable)
+Learner 1: ALT-2026-00000001 / 01-01-0001-26-0001
+Learner 2: ALT-2026-00000002 / 01-01-0001-26-0002
+Both enrolled in Grade 10A.
