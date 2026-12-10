@@ -39,7 +39,13 @@ All tables are school (tenant) tables. Nothing new is central. The data classifi
   - The API gained `lockYear()` (the per-year lock of §5), `openYearIds()`, and `YearRef::isClosed()` / `covers()`.
   - `academic_year_id` and `academic_level_id` are indexed columns with **no foreign key** into the AcademicCalendar tables.
   - Integrity is kept instead by `App\Modules\AcademicCalendar\Api\CalendarReferences`. Each module registers the tables that hold a year or level id. `AcademicYears::delete` refuses a Draft year that any of them uses. `AcademicLevels::retire` retires a used level instead of deleting it. `ClassRecords::addSection` takes the same year lock as the delete, so a year cannot disappear under a new class.
-  - Residual: adding a class level and deleting an unused academic level at the same moment are not serialised, because the Prompt 15 level removal takes no lock. Only school administrators do either, and it leaves a class level naming a missing level, shown as "—". Owned by P17-F5, with the module-boundary work.
+  - Residual (architecture addendum AX-1): the Prompt 15 level removal takes no lock, so two pairs of actions are not serialised:
+    - adding a class level (`class_levels`) while an unused academic level is deleted;
+    - saving a subject's levels (`subject_academic_levels`, `Subjects` / `syncLevels`) while an unused academic level is deleted.
+
+    Only school administrators do either. The result is a row naming a missing level, shown as "—", with no data loss. The fix is a `lockLevel()` API taken by both sides. It is owned by P17-F5, together with two more items:
+    - AX-2: register the Prompt 16 year and level columns (`student_status_history`, `applicants`) with `CalendarReferences`;
+    - AX-3: an architecture test that every such column is registered.
   - The e2e year and level are seeded by the module's own `Testing\E2eCalendarSeeder`, which `make e2e` runs after `E2eIdentitySeeder`.
 
 ## 3. Who can teach [IMPL-REC]
