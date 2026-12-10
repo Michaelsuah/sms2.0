@@ -64,8 +64,15 @@ test('findings cannot be silenced outside .trivyignore (no inline or side-channe
         ->and("{$root}/.gitleaksignore")->not->toBeFile()
         ->and("{$root}/.trivyignore.yaml")->not->toBeFile()
         ->and("{$root}/trivy.yaml")->not->toBeFile()
-        ->and(json_decode(repoFile('composer.json'), true)['config'])->not->toHaveKey('audit')
         ->and(repoFile('.npmrc'))->toBe("ignore-scripts=true\naudit=true\n");
+
+    // Composer audit: the only suppression allowed is the frozen list AfroLandTech decided in N17-15 (two advisories
+    // published with ranges that match every laravel/framework version). Any other ID, any other audit setting, or a
+    // reason that does not cite the decision fails here.
+    $audit = json_decode(repoFile('composer.json'), true)['config']['audit'] ?? [];
+    expect(array_keys($audit))->toBe(['ignore'])
+        ->and(array_keys($audit['ignore']))->toBe(['PKSA-4hy6-m98j-dz9f', 'PKSA-8qx3-n5y5-vvnd'])
+        ->and($audit['ignore'])->each->toBeString()->toContain('N17-15');
 });
 
 test('the Gitleaks configuration uses every default rule and only the one frozen, exact allowlist', function () {
