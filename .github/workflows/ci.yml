@@ -92,7 +92,9 @@ jobs:
     name: Tests (Pest)
     needs: image
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Since Prompt 18 the main Pest step takes ~23 min on CI and the isolation group ~17 min locally; 30 cut the
+    # isolation step off (PR #26). 60 leaves headroom without hiding a hung run for long.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }

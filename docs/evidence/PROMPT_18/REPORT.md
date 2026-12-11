@@ -113,6 +113,12 @@ The first full gate (same day) had 3 failures out of 1,626. All three were fault
 
 The second gate's browser run then failed the onboarding journey (desktop and mobile). The onboarding notices now really reach the applicant, at the same address as the first administrator, so the newest email there was no longer the invitation. The spec now finds the invitation by its subject; what it checks (the activation link in the invitation) is unchanged. The browser suite was then run again in full (67 passed). The Pest results above come from that second gate; only the browser spec changed after it.
 
+**CI after the merge (N18-6).** PR #26 was merged while two CI checks were failing:
+- Gitleaks found a sample web-push key in a new test. The local `make scan` had run before that commit existed.
+- The Pest job hit CI's 30-minute limit, so CI never ran the isolation group. It passed locally (150 tests).
+
+Both are fixed on `fix/p18-ci-gitleaks-timeout`: an exact allowlist chosen by AfroLandTech, and a 60-minute limit. Until that branch's CI is green, the isolation result above is local only.
+
 New tests for Prompt 18:
 - `tests/Acceptance/Prompt18`: 21 tests (AC1 3, AC2 5, AC3 5 + concurrency 1, AC4 4, AC5 3).
 - `tests/Feature/Notifications`: 33 tests (review regressions 12, one of them a 13-case dataset; sending 7, consoles and callers 6, segments 5, scheduled and emergency 3).
