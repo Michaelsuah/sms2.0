@@ -1,0 +1,246 @@
+== Backup test suite 2026-12-08 09:35:32 UTC
+ Container sms20-test-app-run-59ab225da2cf Creating 
+ Container sms20-test-app-run-59ab225da2cf Created 
+alt_backup: record grants on alt_central_testing
+2026-12-08T09:36:31Z alt-backup repository ready (offsite-local)
+2026-12-08T09:36:35Z alt-backup backed up central alt_central_testing (165935 bytes, snapshot d8a20194)
+2026-12-08T09:36:36Z alt-backup queued 3 scheduled school export(s)
+2026-12-08T09:36:37Z alt-backup backed up tenant alt_tenant_drill_a (84325 bytes, snapshot f1141651)
+2026-12-08T09:36:38Z alt-backup backed up tenant alt_tenant_drill_b (84325 bytes, snapshot a9e8d270)
+2026-12-08T09:36:39Z alt-backup backed up tenant alt_tenant_drill_c (84325 bytes, snapshot e664e84a)
+2026-12-08T09:36:40Z alt-backup backed up file storage (incremental, snapshot 23b930aa)
+2026-12-08T09:36:44Z alt-backup retention applied (daily 14, weekly 8, monthly 12, binlogs 14d)
+PASS  nightly backup run exits 0
+PASS  backup_runs record for alt_central_testing (snapshot d8a20194, 165935 bytes)
+PASS  snapshot of alt_central_testing holds exactly one artefact
+PASS  off-server copy of alt_central_testing reads back with the recorded SHA-256
+PASS  backup_runs record for alt_tenant_drill_a (snapshot f1141651, 84325 bytes)
+PASS  snapshot of alt_tenant_drill_a holds exactly one artefact
+PASS  off-server copy of alt_tenant_drill_a reads back with the recorded SHA-256
+PASS  backup_runs record for alt_tenant_drill_b (snapshot a9e8d270, 84325 bytes)
+PASS  snapshot of alt_tenant_drill_b holds exactly one artefact
+PASS  off-server copy of alt_tenant_drill_b reads back with the recorded SHA-256
+PASS  backup_runs record for alt_tenant_drill_c (snapshot e664e84a, 84325 bytes)
+PASS  snapshot of alt_tenant_drill_c holds exactly one artefact
+PASS  off-server copy of alt_tenant_drill_c reads back with the recorded SHA-256
+PASS  drill-a dump contains drill-a data (positive control)
+PASS  drill-a dump contains no other school's data
+PASS  drill-a dump has no CREATE DATABASE or USE (one school, any restore target)
+PASS  central dump ends with the Q-023 issuance hold (a restore pauses code issuance)
+PASS  off-server repository holds no readable school data (encrypted before leaving the host)
+PASS  off-server repository holds no readable SQL (encrypted before leaving the host)
+Fatal: wrong password or no key found
+PASS  wrong repository key cannot open the backups
+PASS  file storage backup recorded
+PASS  every school has a succeeded scheduled export job (§19.1 history)
+PASS  metrics textfile reports the backups
+2026-12-08T09:37:02Z alt-backup backed up tenant alt_tenant_drill_b (84325 bytes, snapshot 1373e8f5)
+PASS  queued export is executed by the agent
+PASS  pre-deletion export succeeded with a storage reference
+PASS  export file snapshot holds only that school's files
+2026-12-08T09:37:06Z alt-backup FAILED: manual export without a D-45 two-person approval
+2026-12-08T09:37:06Z alt-backup FAILED: 1 export(s) failed
+PASS  the agent reports the refused manual export as a failure
+PASS  a manual export without a D-45 approval is refused and recorded
+ Container sms20-test-app-run-d7b1cb35cc31 Creating 
+ Container sms20-test-app-run-d7b1cb35cc31 Created 
+ Container sms20-test-app-run-b4ca2497d74c Creating 
+ Container sms20-test-app-run-b4ca2497d74c Created 
+ Container sms20-test-app-run-589c97ce38de Creating 
+ Container sms20-test-app-run-589c97ce38de Created 
+ Container sms20-test-app-run-4160cbb8a18f Creating 
+ Container sms20-test-app-run-4160cbb8a18f Created 
+2026-12-08T09:37:13Z alt-backup FAILED: only the requester of an approved manual export can download it (D-45)
+2026-12-08T09:37:14Z alt-backup FAILED: 1 download(s) could not be staged
+PASS  the agent refuses to stage a download of a pre-deletion backup
+PASS  the non-manual refusal is recorded on the download
+PASS  no bundle was staged for the pre-deletion backup
+2026-12-08T09:37:16Z alt-backup backed up tenant alt_tenant_drill_b (84325 bytes, snapshot 2167d3bd)
+PASS  the approved manual export with files runs
+ Container sms20-test-app-run-bd132a2b102e Creating 
+ Container sms20-test-app-run-bd132a2b102e Created 
+2026-12-08T09:37:20Z alt-backup staged encrypted download 01m9ag7fcgc819vryr8n0rdxjg (102400 bytes, key 2c46d88db30f)
+PASS  the agent stages the requested download
+PASS  download ready with its bundle name and recipient key fingerprint
+PASS  the staged bundle matches its recorded SHA-256
+PASS  the staged bundle holds no readable school data (encrypted to the public key)
+PASS  the private key opens the bundle: one school's dump and files, checksums verified
+ Container sms20-test-app-run-78e3df1db95c Creating 
+ Container sms20-test-app-run-78e3df1db95c Created 
+2026-12-08T09:37:23Z alt-backup FAILED: the AfroLandTech export public key is not installed (/etc/alt-backup/keys/export-public-key.pem; docs/runbooks/offboard-a-school.md)
+2026-12-08T09:37:23Z alt-backup FAILED: 1 download(s) could not be staged
+PASS  without the export public key the agent refuses to stage (fail closed)
+PASS  the refusal is recorded on the download
+PASS  no bundle was staged without the key
+2026-12-08T09:37:25Z alt-backup backed up tenant alt_tenant_drill_b (84325 bytes, snapshot a4b83fed)
+PASS  an approved manual export runs
+2026-12-08T09:37:26Z alt-backup expired 0 manual export(s)
+PASS  a manual export before its expiry is kept
+2026-12-08T09:37:28Z alt-backup expired 1 manual export(s)
+PASS  expire-exports runs
+PASS  the expired manual export is recorded as expired
+PASS  its snapshot is gone from the repository
+PASS  the pre-deletion export is not touched by manual expiry
+ Container sms20-test-app-run-068533554855 Creating 
+ Container sms20-test-app-run-068533554855 Created 
+ Container sms20-test-app-run-13f01389df6b Creating 
+ Container sms20-test-app-run-13f01389df6b Created 
+2026-12-08T09:37:40Z alt-backup shipped binary logs up to mysql-bin.000003 (newest event 2026-12-08 09:37:39)
+PASS  binlogs shipped off-server
+ Container sms20-test-app-run-53086ca0c689 Creating 
+ Container sms20-test-app-run-53086ca0c689 Created 
+-- nightly dump 2026-12-08 09:36:33..2026-12-08 09:36:44; point in time 2026-12-08 09:37:35; last shipped event 2026-12-08 09:37:39; simulated failure 2026-12-08 09:37:43
+ Container sms20-test-app-run-447ff2e118d9 Creating 
+ Container sms20-test-app-run-447ff2e118d9 Created 
+Restore 01m9ag89g01xj291jqhwsnz35t requested: drill-a into alt_restore_01m9ag89g01xj291jqhwsnz35t, point in time 2026-12-08 09:37:35.
++---------------------------+----------------------------+
+| Check                     | Result                     |
++---------------------------+----------------------------+
+| drill                     | 01m9ag89g01xj291jqhwsnz35t |
+| school                    | drill-a                    |
+| status                    | verified                   |
+| point_in_time             | 2026-12-08 09:37:35        |
+| source_backup_run         | 01m9ag66ecxc54f6zy5v8ysxj4 |
+| source_backup_finished_at | 2026-12-08 09:36:37        |
+| binlog_files_applied      | 1                          |
+| last_event_at             | 2026-12-08 09:37:35        |
+| restore_seconds           | 6                          |
+| total_seconds             | 15                         |
+| rto_target_seconds        | 14400                      |
+| within_rto                | yes                        |
+| rpo_window_seconds        | —                          |
+| rpo_target_seconds        | 3600                       |
+| within_rpo                | —                          |
+| checksums_match           | yes                        |
+| others_unchanged          | yes                        |
+| smoke_login_ok            | yes                        |
+| error                     | —                          |
++---------------------------+----------------------------+
+-- restore pit: exit 0, wall clock 16 s
+-- restore pit: exit 0, wall clock 16 s
+PASS  point-in-time restore into an isolated database passes verification
+PASS  restored copy reproduces the expected per-table checksums
+PASS  other schools and the central database unchanged by the restore
+PASS  smoke login against the restored copy
+PASS  single-school restore within the 4-hour RTO
+-- accounts in point-in-time copy: drill.after-backup,drill.staff,drill.tricky,drill.tricky2
+PASS  write made after the nightly dump recovered from binlogs
+PASS  write made after the point in time is excluded
+PASS  school text that looks like a DEFINER clause is restored byte for byte (S11-1)
+PASS  restore target is an alt_restore_ database (alt_restore_01m9ag89g01xj291jqhwsnz35t)
+ Container sms20-test-app-run-5d75befb1d9d Creating 
+ Container sms20-test-app-run-5d75befb1d9d Created 
+Restore 01m9ag8t092gp0awgzay5db0bb requested: drill-a into alt_restore_01m9ag8t092gp0awgzay5db0bb, point in time latest.
++---------------------------+----------------------------+
+| Check                     | Result                     |
++---------------------------+----------------------------+
+| drill                     | 01m9ag8t092gp0awgzay5db0bb |
+| school                    | drill-a                    |
+| status                    | verified                   |
+| point_in_time             | latest                     |
+| source_backup_run         | 01m9ag66ecxc54f6zy5v8ysxj4 |
+| source_backup_finished_at | 2026-12-08 09:36:37        |
+| binlog_files_applied      | 1                          |
+| last_event_at             | 2026-12-08 09:37:39        |
+| restore_seconds           | 6                          |
+| total_seconds             | 27                         |
+| rto_target_seconds        | 14400                      |
+| within_rto                | yes                        |
+| rpo_window_seconds        | 22                         |
+| rpo_target_seconds        | 3600                       |
+| within_rpo                | yes                        |
+| checksums_match           | —                          |
+| others_unchanged          | yes                        |
+| smoke_login_ok            | yes                        |
+| error                     | —                          |
++---------------------------+----------------------------+
+-- restore latest: exit 0, wall clock 28 s
+-- restore latest: exit 0, wall clock 28 s
+PASS  latest restore passes verification
+-- accounts in latest copy: drill.after-backup,drill.after-target,drill.staff,drill.tricky,drill.tricky2
+PASS  latest restore includes every shipped write
+PASS  write after the last shipment is the (expected) data-loss window
+-- measured data-loss window: 4 s (failure 2026-12-08 09:37:43 minus newest shipped event 2026-12-08 09:37:39); recorded rpo_window_seconds 22
+-- worst case with 15-minute shipping: 900 s + shipping time; D-36 RPO target 3600 s
+ Container sms20-test-app-run-1b0f110e244f Creating 
+ Container sms20-test-app-run-1b0f110e244f Created 
+Restore 01m9ag9nz86b4xfa13befhm4bd requested: drill-a into alt_restore_01m9ag9nz86b4xfa13befhm4bd, point in time 2026-12-08 09:38:29.
++---------------------------+--------------------------------------------------------------------------------------+
+| Check                     | Result                                                                               |
++---------------------------+--------------------------------------------------------------------------------------+
+| drill                     | 01m9ag9nz86b4xfa13befhm4bd                                                           |
+| school                    | drill-a                                                                              |
+| status                    | failed                                                                               |
+| point_in_time             | 2026-12-08 09:38:29                                                                  |
+| source_backup_run         | 01m9ag66ecxc54f6zy5v8ysxj4                                                           |
+| source_backup_finished_at | 2026-12-08 09:36:37                                                                  |
+| binlog_files_applied      | —                                                                                    |
+| last_event_at             | —                                                                                    |
+| restore_seconds           | —                                                                                    |
+| total_seconds             | —                                                                                    |
+| rto_target_seconds        | 14400                                                                                |
+| within_rto                | —                                                                                    |
+| rpo_window_seconds        | —                                                                                    |
+| rpo_target_seconds        | 3600                                                                                 |
+| within_rpo                | —                                                                                    |
+| checksums_match           | —                                                                                    |
+| others_unchanged          | —                                                                                    |
+| smoke_login_ok            | —                                                                                    |
+| error                     | the point in time is after the newest shipped binary log event (2026-12-08 09:37:39) |
++---------------------------+--------------------------------------------------------------------------------------+
+
+PASS  a point in time after the newest shipped binlog event is refused
+PASS  the failed restore left no isolated copy behind (alt_restore_01m9ag9nz86b4xfa13befhm4bd)
+PASS  latest restore within the 1-hour RPO
+PASS  live drill-a database untouched by both restores
+ERROR 1142 (42000) at line 1: SELECT command denied to user 'alt_restore'@'172.21.0.4' for table 'users'
+PASS  restore account cannot read a live school
+ERROR 1142 (42000) at line 1: CREATE command denied to user 'alt_restore'@'172.21.0.4' for table 'x'
+PASS  restore account cannot write a live school
+ERROR 1142 (42000) at line 1: DELETE command denied to user 'alt_restore'@'172.21.0.4' for table 'backup_runs'
+PASS  restore account cannot write the central database
+ERROR 1142 (42000) at line 1: UPDATE command denied to user 'alt_backup'@'172.21.0.4' for table 'users'
+PASS  backup account cannot change school data
+ERROR 1142 (42000) at line 1: UPDATE command denied to user 'alt_backup'@'172.21.0.4' for table 'tenants'
+PASS  backup account cannot change the tenant registry
+ERROR 1142 (42000) at line 1: DELETE command denied to user 'alt_backup'@'172.21.0.4' for table 'backup_runs'
+PASS  backup account cannot delete backup history
+row events aimed at alt_tenant_drill_b: 4; replay exit 1 (ERROR 1105 (HY000) at line 45: Unknown error ); rows written to alt_tenant_drill_b: 0
+control: 4 row events replayed into an owned copy, exit 0; end state reached there: 1
+REPLAY ISOLATION OK
+PASS  a binlog row event aimed at a live school is refused for the restore account (control applied)
+PASS  the live school is unchanged by the refused replay
+{"message_type":"exit_error","code":10,"message":"Fatal: repository does not exist: unable to open config file: stat /nonexistent/offsite-repo/config: no such file or directory\nIs there a repository at the following location?\n/nonexistent/offsite-repo"}
+PASS  unavailable off-server repository makes the backup fail
+PASS  failed backup recorded with a sanitized error
+PASS  failure metric exported (alt_backup_last_run_success 0)
+PASS  the error text holds no credential
+ Container sms20-test-app-run-63d33f2d43de Creating 
+ Container sms20-test-app-run-63d33f2d43de Created 
+No successful pre_deployment central backup in the last 60 minutes. Run: alt-backup central pre_deployment
+
+PASS  pre-deployment gate refuses without a recent pre-deployment backup
+2026-12-08T09:39:02Z alt-backup backed up central alt_central_testing (182868 bytes, snapshot 64c42772)
+PASS  pre-deployment central backup
+ Container sms20-test-app-run-a46d246bf45d Creating 
+ Container sms20-test-app-run-a46d246bf45d Created 
+Central backup 01m9agam5qp84m67kgv761b99z finished at 2026-12-08 09:39:02 UTC (snapshot 64c42772).
+PASS  pre-deployment gate passes after it
+policy: daily 14, weekly 8, monthly 12; 152 snapshots over 400 simulated days
+kept 29 scheduled snapshots; expected 29; pre-deletion kept: 1
+oldest kept: 2026-01-28; newest kept: 2026-12-02
+RETENTION OK
+PASS  retention keeps exactly the 14 daily / 8 weekly / 12 monthly set (simulated calendar)
+Fatal: repository does not exist: unable to open config file: stat /nonexistent/offsite-repo/config: no such file or directory
+Is there a repository at the following location?
+/nonexistent/offsite-repo
+PASS  retention refuses to mark anything expired when the repository cannot be listed
+2026-12-08T09:41:03Z alt-backup FAILED: the repository lists no snapshot while 12 backups are recorded: nothing marked expired
+PASS  retention refuses to expire every backup when the repository lists no snapshot
+PASS  nothing was marked expired by the failed listing
+2026-12-08T09:41:07Z alt-backup retention applied (daily 14, weekly 8, monthly 12, binlogs 14d)
+PASS  retention run succeeds
+PASS  a snapshot missing from the repository is marked expired
+PASS  every real snapshot is still succeeded
+PASS  key rotation drill: new key opens every snapshot, the old key no longer does (SEC-02)
+== 86 passed, 0 failed

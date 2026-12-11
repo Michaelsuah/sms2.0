@@ -1,0 +1,19 @@
+Dev tile container, real development release dev-20261201-liberia (Geofabrik OSM extract, vector tiles); this workstation; NOT a capacity figure.
+2026-12-03T15:55:26Z
+idle:
+sms20-tiles-1 cpu=0.00% mem=57.76MiB / 512MiB pids=25
+burst: 2210 vector tile requests (Monrovia area, zoom 6-14, 221 tiles x 10 rounds, parallel per round) in 27185 ms; 5554545 bytes; non-200/204: 0
+after the burst:
+sms20-tiles-1 cpu=0.00% mem=84.51MiB / 512MiB pids=25
+release size on disk:
+34M	storage/maps/dev-20261201-liberia
+
+samples DURING a second identical burst (docker stats, about every 2 s):
+sms20-tiles-1 cpu=52.34% mem=120.7MiB / 512MiB pids=36
+sms20-tiles-1 cpu=50.70% mem=155.2MiB / 512MiB pids=43
+sms20-tiles-1 cpu=51.31% mem=160.4MiB / 512MiB pids=36
+sms20-tiles-1 cpu=52.90% mem=162.8MiB / 512MiB pids=36
+sms20-tiles-1 cpu=51.16% mem=161.8MiB / 512MiB pids=36
+sms20-tiles-1 cpu=48.79% mem=164.3MiB / 512MiB pids=36
+sms20-tiles-1 cpu=49.09% mem=165.2MiB / 512MiB pids=36
+sms20-tiles-1 cpu=48.35% mem=163MiB / 512MiB pids=36

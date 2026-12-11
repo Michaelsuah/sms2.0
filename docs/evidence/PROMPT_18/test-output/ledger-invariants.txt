@@ -1,0 +1,8 @@
+Ledger invariant report after the parallel bulk sends (2026-12-11 10:04:09 UTC).
+Checked for every account: cached balance = SUM(entries); consumption entries = credits consumed by reservations; every settled reservation is fully consumed or released; no open reservation; a negative balance only with emergency_use (D-31); no expiry entry type (D-29).
+
+platform platform                   balance=0 cached=0 entries=0 consumed=0 reservations=0 open=0 unbalanced=0 emergency_use=0
+school   01m9j8xvwkgjtqd29cqhqjnwp8 balance=2 cached=2 entries=49 consumed=48 reservations=12 open=0 unbalanced=0 emergency_use=0
+Entry types present: consumption, topup_allocation (no expiry type exists, D-29).
+
+All invariants hold.
