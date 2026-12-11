@@ -122,7 +122,7 @@ pest: check-init ## Pest without the isolation group, with coverage, JUnit and t
 isolation: check-init ## Tenant isolation group only (--group=isolation)
 	@$(IMAGE)
 	@mkdir -p $(LATEST)/pest
-	@$(IN_STACK) app $(PEST_ISO)
+	@$(IN_STACK) app sh -c '$(PEST_ISO)'
 
 docs-integrity: check-init ## Architecture document checksum test (governance rule 1)
 	@$(IMAGE)

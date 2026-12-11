@@ -117,7 +117,7 @@ The second gate's browser run then failed the onboarding journey (desktop and mo
 - Gitleaks found a sample web-push key in a new test. The local `make scan` had run before that commit existed.
 - The Pest job hit CI's 30-minute limit, so CI never ran the isolation group. It passed locally (150 tests).
 
-Both are fixed on `fix/p18-ci-gitleaks-timeout`: an exact allowlist chosen by AfroLandTech, and a 60-minute limit. Until that branch's CI is green, the isolation result above is local only.
+Both are fixed on `fix/p18-ci-gitleaks-timeout` (PR #27): an exact allowlist chosen by AfroLandTech, and a 60-minute limit. On PR #27, CI ran all 150 isolation tests (passed), then failed: `make isolation` ran the schema gate added in this prompt (P17-F6) on the CI runner instead of in the container. That is fixed on `fix/p18-isolation-schema-gate`. Until that branch's CI is green, CI has not passed the whole gate for Prompt 18.
 
 New tests for Prompt 18:
 - `tests/Acceptance/Prompt18`: 21 tests (AC1 3, AC2 5, AC3 5 + concurrency 1, AC4 4, AC5 3).
