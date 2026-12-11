@@ -281,8 +281,8 @@ final class RegistryService
 
         $left = CodeLimits::max($scope) - $issued;
         $warning = $message.($left === 0 ? '. The limit is reached: no more can be created.' : ". Only {$left} more can be created.");
-        // Alert AfroLandTech as a parent approaches its limit (§8.5, §10.2.2 B "alerts AfroLandTech"). Notification
-        // delivery arrives with the Notification Engine (Prompt 18); monitoring reads this log line.
+        // Alert AfroLandTech as a parent approaches its limit (§8.5, §10.2.2 B "alerts AfroLandTech"): monitoring reads
+        // this log line. Delivery to people through the Notification Engine is follow-up P18-F2.
         // After commit only: never logged for a rolled-back attempt, a deadlock retry or an import dry run (C10-5).
         DB::connection('central')->afterCommit(fn () => Log::warning('registry.limit_approaching', ['scope' => $scope, 'issued' => $issued, 'max' => CodeLimits::max($scope)]));
         $this->audit->record('registry.limit_approaching', null, after: ['scope' => $scope, 'issued' => $issued, 'max' => CodeLimits::max($scope)], domain: AuditDomain::Platform, actor: $actor->audit());

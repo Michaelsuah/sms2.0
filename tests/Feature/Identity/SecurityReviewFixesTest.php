@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Integrations\Sms\FakeSmsProvider;
 use App\Modules\Identity\Livewire\ConfirmIdentity;
 use App\Modules\Identity\Livewire\MfaEnrol;
 use App\Modules\Identity\Login\LoginThrottle;
@@ -10,7 +11,6 @@ use App\Modules\Identity\Mfa\SecondFactorThrottle;
 use App\Modules\Identity\Mfa\Totp;
 use App\Modules\Identity\Passwords\PasswordResets;
 use App\Modules\Identity\Support\AuthGuard;
-use App\Support\Notifications\SmsGateway;
 use App\Support\Security\SecurityAlerts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -140,7 +140,7 @@ test('a user whose only factor is SMS can re-authenticate with an SMS code', fun
     $this->travel(61)->seconds();
 
     $component = Livewire::test(ConfirmIdentity::class, ['guard' => 'governance'])->call('sendSms')->assertSet('smsSent', true);
-    preg_match('/code is (\d{6})/', (string) app(SmsGateway::class)->last()['text'], $m);
+    preg_match('/code is (\d{6})/', (string) app(FakeSmsProvider::class)->last()['text'], $m);
     $component->set('password', Identities::PASSWORD)->set('code', $m[1])->call('confirm')->assertHasNoErrors()->assertRedirect(route('governance.home'));
 });
 

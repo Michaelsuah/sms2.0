@@ -5,9 +5,12 @@ namespace Tests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use RuntimeException;
+use Tests\Support\DropsProvisionedSchools;
 
 abstract class TestCase extends BaseTestCase
 {
+    use DropsProvisionedSchools;
+
     /**
      * Refuse to run against anything but a testing database. Cached configuration ignores the values forced in
      * phpunit.xml, so it is refused too. This runs before any database trait can touch data.

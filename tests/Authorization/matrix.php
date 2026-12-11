@@ -194,4 +194,21 @@ return [
     'school.timetable.index' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 200, 'school:principal' => 200, 'school:vice_principal_academics' => 200, 'school:teacher' => 200],
     'school.admissions.index' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 404, 'school:registrar' => 404],
     'platform.learner_identity.index' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403, 'platform:learner_identity_reviewer' => 200],
+    // Prompt 18 (§12, §12.5): Notification Engine and SMS credits. Only the School Administrator template holds the
+    // school SMS permissions; SMS (sms) is centrally activated and not activated in the matrix, so its pages answer 404
+    // ("not available") to that role. Notification settings belong to School Configuration (always active): 200. The
+    // inbox is every signed-in staff account's own notices. Push subscription POST without a body is refused by
+    // validation (302 back); DELETE without an endpoint changes nothing (204). No platform template holds sms.view
+    // (granted individually, §16.1). The delivery-report webhook takes a provider key of 2–20 letters; the matrix sample
+    // "x" matches no route (404); its signature check is covered in tests/Feature/Notifications.
+    'school.sms.send' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 404],
+    'school.sms.history' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 404],
+    'school.sms.credits' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 404],
+    'school.notifications.settings' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 302, 'parent' => 302, 'school:school_administrator' => 200],
+    'school.notifications' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 200, 'student' => 302, 'parent' => 302],
+    'school.push.subscribe' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 302, 'student' => 302, 'parent' => 302],
+    'school.push.unsubscribe' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 204, 'student' => 302, 'parent' => 302],
+    'platform.sms' => ['guest' => 302, 'platform' => 403, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'platform.notifications' => ['guest' => 302, 'platform' => 200, 'governance' => 403, 'school' => 403, 'student' => 403, 'parent' => 403],
+    'integrations.sms.reports' => ['*' => 404],
 ];

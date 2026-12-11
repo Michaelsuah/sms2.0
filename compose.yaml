@@ -32,7 +32,7 @@ services:
       retries: 6
   queue:
     <<: *app
-    command: ["php", "artisan", "queue:work", "redis", "--queue=notifications,sync,billing,aggregation,reports,default", "--tries=3", "--max-time=3600"]
+    command: ["php", "artisan", "queue:work", "redis", "--queue=notifications-priority,notifications,sync,billing,aggregation,reports,default", "--tries=3", "--max-time=3600"]
     # Exec form: a shell wrapper would match its own command line and always report healthy.
     healthcheck: { test: ["CMD", "pgrep", "-f", "artisan queue:work"], interval: 15s, timeout: 5s, retries: 3 }
   scheduler:

@@ -13,10 +13,6 @@ use App\Modules\Identity\Http\Middleware\EnsureDeviceAllowed;
 use App\Modules\Identity\Http\Middleware\EnsureMfa;
 use App\Modules\Identity\Http\Middleware\RequiresRecentAuth;
 use App\Support\Modules\ModuleServiceProvider;
-use App\Support\Notifications\DefaultSecurityMessenger;
-use App\Support\Notifications\FakeSmsGateway;
-use App\Support\Notifications\SecurityMessenger;
-use App\Support\Notifications\SmsGateway;
 use App\Support\Security\LoggingSecurityAlerts;
 use App\Support\Security\SecurityAlerts;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -46,9 +42,8 @@ final class IdentityServiceProvider extends ModuleServiceProvider
 
     public function register(): void
     {
-        // Until the Notification Engine (Prompt 18) and security monitoring (Prompt 38) rebind them.
-        $this->app->singleton(SmsGateway::class, FakeSmsGateway::class);
-        $this->app->bindIf(SecurityMessenger::class, DefaultSecurityMessenger::class);
+        // SmsGateway and SecurityMessenger are bound by the Notification Engine (Prompt 18, NotificationsServiceProvider).
+        // Security monitoring (Prompt 38) rebinds this one.
         $this->app->bindIf(SecurityAlerts::class, LoggingSecurityAlerts::class);
     }
 

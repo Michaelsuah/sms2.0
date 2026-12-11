@@ -13,8 +13,6 @@ use App\Modules\FeatureManagement\Console\ApplySchedulesCommand;
 use App\Modules\FeatureManagement\Console\CatalogDocumentCommand;
 use App\Modules\FeatureManagement\Console\SyncFeaturesCommand;
 use App\Modules\FeatureManagement\Http\Middleware\RequireFeature;
-use App\Modules\FeatureManagement\Notices\FeatureNoticeChannel;
-use App\Modules\FeatureManagement\Notices\LogFeatureNoticeChannel;
 use App\Modules\FeatureManagement\Runtime\FeatureStateCache;
 use App\Modules\FeatureManagement\Runtime\RuntimeFeatureGate;
 use App\Modules\Identity\Support\AuthGuard;
@@ -43,8 +41,7 @@ final class FeatureManagementServiceProvider extends ModuleServiceProvider
         $this->app->scoped(ActivationService::class);
         // Replaces Prompt 07's fail-closed stub: feature state is now part of every authorization decision (§8.7.3).
         $this->app->bind(FeatureGate::class, fn ($app) => $app->make(RuntimeFeatureGate::class));
-        // Interim channel until the Notification Engine (Prompt 18) binds its own.
-        $this->app->bindIf(FeatureNoticeChannel::class, LogFeatureNoticeChannel::class);
+        // FeatureNoticeChannel is bound by the Notification Engine (Prompt 18, NotificationsServiceProvider).
     }
 
     public function boot(Router $router): void

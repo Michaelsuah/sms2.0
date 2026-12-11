@@ -24,7 +24,7 @@ use InvalidArgumentException;
  */
 final class PermissionCatalog
 {
-    public const VERSION = 6;
+    public const VERSION = 7;
 
     /** Platform domain (§16.1 Platform Operator, §16.1.1, §8.4, §8.4.1, §8.6.5). @var array<string, array{0: string, 1: string, 2?: string}> */
     private const PLATFORM = [
@@ -45,8 +45,10 @@ final class PermissionCatalog
         'registry.manage' => ['platform.geography', 'Geographic administration: counties, districts, school codes (§8.5, §16.1)'],
         'features.activate' => ['platform.features', 'Activate and deactivate modules for schools (§8.7.2)'],
         'plans.manage' => ['platform.features', 'Subscription plans: their feature entitlements (Prompt 08) and pricing (§8.4.1, §13.5, §29.A.1 "Feature Management: catalog, plans, activation")'],
-        'sms.allocate' => ['platform.sms', 'Allocate and adjust school SMS credits (§12.5, §16.1)'],
+        'sms.allocate' => ['platform.sms', 'Allocate and adjust school SMS credits, record capacity bought and change SMS settings on the SMS credits console (with sms.view) (§12.5, §16.1)'],
         'sms.providers' => ['platform.sms', 'Configure SMS providers and sender IDs (§8.4)'],
+        // Prompt 18 (catalog version 7, ADR 0023 §8): the read-only platform SMS view, granted individually (§16.1).
+        'sms.view' => ['platform.sms', 'View SMS credit balances, consumption, alerts and allocation history of every school (§12.5 platform view)'],
         'devices.control' => ['platform.devices', 'Block, unblock and revoke a registered device of any school (§14.6.3, §16.2)', 'S'],
         'devices.lookup_name' => ['platform.devices', 'Audited lookup of a device owner from the opaque reference (§14.6.1)'],
         'support.access' => ['foundation.tenancy', 'Audited, time-limited support access to one school\'s data (§8.4, §16.1, AUZ-05)'],
@@ -216,7 +218,13 @@ final class PermissionCatalog
         // Communication (§10.7.1, §12).
         'sms.send' => ['sms', 'Send individual and class SMS (§12.3)'],
         'sms.send_bulk' => ['sms', 'Send bulk and school-wide SMS (§12.5)'],
-        'sms.emergency' => ['sms.emergency', 'Send Emergency SMS from the emergency allowance (§12.5, D-31)'],
+        // Prompt 18 (catalog version 7): Emergency SMS is segregated (Prompt 18 §10 "the emergency permission is
+        // segregated"): never in an administrator template, granted explicitly. History, credits and configuration are
+        // separate rights (§12.5 school view, §22).
+        'sms.emergency' => ['sms.emergency', 'Send Emergency SMS from the emergency allowance (§12.5, D-31)', 'S'],
+        'sms.history_view' => ['sms', 'View all of the school\'s SMS history and delivery tracking; senders always see their own (§12.3)'],
+        'sms.credits_view' => ['sms', 'View the school\'s SMS balance, usage and allocation history, set the low-balance alert and receive SMS credit alerts (§12.5 school view)'],
+        'notifications.configure' => ['school_configuration', 'Edit notification templates, channel preferences and saved SMS templates (§22)'],
         'memos.issue' => ['memos', 'Issue memos (§10.7.1)'],
         'memos.address_all_staff' => ['memos', 'Address memos to all staff (§10.7.1)'],
         'memos.issue_on_behalf' => ['memos', 'Issue memos on behalf of the Principal (§10.7.1)'],

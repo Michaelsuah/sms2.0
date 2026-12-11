@@ -54,11 +54,11 @@ services:
     # Prompt 16 concurrency acceptance test: 100 registration processes at once, each holding a central AND a school
     # connection, need more than MySQL's default 151 connections. Test stack only; the base flags are repeated because
     # a command override replaces the list. This is not a production capacity figure (D-05 sizing stays Prompt 43's).
-    # Prompt 17: the suite provisions several hundred school databases on this tmpfs (half the host's memory) and does
-    # not drop them (follow-up P17-F6). With one file per table each school database took about 8 MB and the full gate
-    # filled the tmpfs; in the shared system tablespace an empty table costs a few pages. Test stack only: production
-    # keeps MySQL's default (one file per table), and no code depends on the tablespace layout.
-    command: ["--log-bin=mysql-bin", "--binlog-expire-logs-seconds=604800", "--log-bin-trust-function-creators=ON", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--max-connections=400", "--innodb-file-per-table=OFF"]
+    # Prompt 17 set --innodb-file-per-table=OFF here because the suite never dropped the school databases it provisioned
+    # and filled this tmpfs. Prompt 18 (P17-F6) drops each test's schools after the test (tests/Support/
+    # DropsProvisionedSchools.php) and the gate counts leftovers (scripts/school-schema-gate.php), so the test stack is
+    # back on MySQL's default, one file per table, as in production.
+    command: ["--log-bin=mysql-bin", "--binlog-expire-logs-seconds=604800", "--log-bin-trust-function-creators=ON", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--max-connections=400"]
   redis:
     command: ["redis-server", "--save", "", "--appendonly", "no"]
     volumes: !reset []

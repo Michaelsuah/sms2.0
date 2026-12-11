@@ -6,6 +6,7 @@ namespace App\Modules\AcademicCalendar\Api;
 
 use App\Modules\AcademicCalendar\Actions\Curricula;
 use App\Modules\AcademicCalendar\Models\AcademicLevel;
+use App\Modules\AcademicCalendar\Models\AcademicStructure;
 use App\Modules\AcademicCalendar\Models\AcademicYear;
 use App\Modules\AcademicCalendar\Models\AcademicYearStatus;
 use App\Modules\AcademicCalendar\Models\FinalExamination;
@@ -133,6 +134,30 @@ final class AcademicCalendar
         $structureId = $this->structureIdFor($yearId, $levelId);
 
         return $structureId === null ? [] : $this->nodesAt($structureId, $depth);
+    }
+
+    /**
+     * The dated top-level parts (depth 1, e.g. "Semester 1") of the school's Active years that contain $date, earliest
+     * start first. Used by the SMS emergency allowance to find the current academic term (D-31, D18-1, Prompt 18). A
+     * school with several structures in a year may return several; the caller picks the first.
+     *
+     * @return list<NodeRef>
+     */
+    public function topLevelPartsOn(CarbonInterface $date): array
+    {
+        $day = $date->toDateString();
+        $structureIds = AcademicStructure::query()->whereIn('academic_year_id',
+            AcademicYear::query()->where('status', AcademicYearStatus::Active)->select('id'))->pluck('id')->all();
+        if ($structureIds === []) {
+            return [];
+        }
+
+        $nodes = StructureNode::query()->with('depthLevel')->whereIn('academic_structure_id', $structureIds)
+            ->whereHas('depthLevel', fn ($q) => $q->where('depth', 1))
+            ->whereNotNull('starts_on')->whereNotNull('ends_on')->where('starts_on', '<=', $day)->where('ends_on', '>=', $day)
+            ->orderBy('starts_on')->orderBy('id')->get();
+
+        return $nodes->map(fn (StructureNode $n) => $this->nodeRef($n, $this->maxDepth($n->academic_structure_id)))->all();
     }
 
     /** @return list<string> the school's labels per depth, e.g. ["Semester", "Period"] */

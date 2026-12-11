@@ -16,10 +16,12 @@ use App\Modules\Identity\IdentityServiceProvider;
 use App\Modules\LearnerIdentity\LearnerIdentityServiceProvider;
 use App\Modules\Mapping\MappingServiceProvider;
 use App\Modules\Monitoring\MonitoringServiceProvider;
+use App\Modules\Notifications\NotificationsServiceProvider;
 use App\Modules\Onboarding\OnboardingServiceProvider;
 use App\Modules\PlatformAdmin\PlatformAdminServiceProvider;
 use App\Modules\Registry\RegistryServiceProvider;
 use App\Modules\SchoolConfig\SchoolConfigServiceProvider;
+use App\Modules\SmsCredits\SmsCreditsServiceProvider;
 use App\Modules\Staff\StaffServiceProvider;
 use App\Modules\Students\StudentsServiceProvider;
 use App\Modules\Subjects\SubjectsServiceProvider;
@@ -67,6 +69,9 @@ return [
         ClassSponsorsServiceProvider::class,
         EnrollmentServiceProvider::class,
         TimetableServiceProvider::class,
+        // Prompt 18: the central SMS credit ledger and the Notification Engine (ADR 0023).
+        SmsCreditsServiceProvider::class,
+        NotificationsServiceProvider::class,
     ],
 
     // Prompt 12 (ADR 0017): provisioning hooks filled by later prompts. Null = the step is recorded as "pending_hook"
@@ -426,10 +431,48 @@ return [
         'threshold' => 5,
     ],
 
+    // Prompt 18 (ADR 0023; §12, §12.5, D-29–D-32). No price is held here or anywhere in code (D-32, EV-11).
     'sms' => [
-        // §12.4: characters per segment (GSM-7 / Unicode). Used by the Notification Engine (Prompt 18).
+        // D18-3 (Q-061): one segment holds 160 GSM-7 / 70 Unicode characters (§12.5); a longer message is split into
+        // segments of 153 / 67 (carrier multipart headers), so credits are never under-reserved. Reviewed against the
+        // Orange agreement (EV-10).
         'segment_size_gsm7' => 160,
         'segment_size_unicode' => 70,
+        'multipart_size_gsm7' => 153,
+        'multipart_size_unicode' => 67,
+        // The longest message a sender may compose (segments), so one send cannot drain a balance by accident (D18-8).
+        'max_segments' => 6,
+        // Values platform administrators change on the SMS console (sms_settings); these are the defaults.
+        'defaults' => [
+            'emergency_allowance_credits' => 500, // D-31: per school per academic term
+            'unusual_multiplier' => 3,            // D18-6, confirmed D18-8: a day above 3 × the 30-day daily average …
+            'unusual_minimum' => 100,             // … and above 100 credits
+        ],
+        // SMS provider (§12.4). "fake" records messages and never reaches a phone; it is the only provider until the
+        // Orange agreement and credentials exist (EV-10). "orange" is refused until then (OrangeSmsProvider).
+        'provider' => env('ALT_SMS_PROVIDER', 'fake'),
+        // D-30 / EV-10: refund credits automatically for messages the provider accepted but did not deliver, only once
+        // the Orange agreement confirms AfroLandTech is not charged for them. Until then: listed for goodwill.
+        'refund_undelivered_after_acceptance' => false,
+        // Delivery-report webhook (signature verification): the shared secret comes from the environment only.
+        'webhook_secret' => env('ALT_SMS_WEBHOOK_SECRET'),
+        // §18.1 rate limiting per school on interactive sends: send requests per minute (D18-8).
+        'sends_per_minute' => 20,
+        // Queue retries (§12.3 "retry policy"): seconds between attempts [REC].
+        'retry_backoff' => [30, 120, 600, 1800],
+        // A reservation still open after this many hours with no message is released by sms:reconcile [REC].
+        'stale_reservation_hours' => 24,
+    ],
+
+    // Prompt 18 (§12, ADR 0023). Web push (§12.1 priority 2): VAPID keys come from secrets/environment only; without
+    // them the push channel reports "not configured" and nothing is sent. Delivery to devices is completed in Prompt 30.
+    'push' => [
+        'vapid_public_key' => env('ALT_VAPID_PUBLIC_KEY'),
+        'vapid_private_key' => env('ALT_VAPID_PRIVATE_KEY'),
+        'vapid_subject' => env('ALT_VAPID_SUBJECT', 'mailto:support@afrolandtech.invalid'),
+        // The only hosts the server sends push messages to (security review H1: no request to internal hosts). The
+        // browser push services of Chrome/Edge (FCM), Firefox (Mozilla autopush), Windows (WNS) and Safari (Apple). [REC]
+        'allowed_hosts' => ['fcm.googleapis.com', '*.push.services.mozilla.com', '*.notify.windows.com', 'web.push.apple.com', '*.push.apple.com'],
     ],
 
     // Prompt 09 (§30, ADR 0012). Dashboard placeholder widgets ("Coming in Prompt NN") are a developer aid: shown only

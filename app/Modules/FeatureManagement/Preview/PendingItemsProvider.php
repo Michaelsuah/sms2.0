@@ -13,7 +13,8 @@ namespace App\Modules\FeatureManagement\Preview;
  * Both methods run INSIDE the school's own context (a tenant-aware job, ResolutionPurpose::Job); they read and change
  * only that school's database. Each pending item is then completed in the module, cancelled with a reason (cancel()),
  * or carried into Read-only (the item stays as it is, readable, and the module's jobs stop).
- * Modules implement providers from Prompt 18 (scheduled SMS) onward; until then the registry is empty.
+ * The first provider is the Notification Engine's scheduled SMS (Prompt 18, ScheduledSmsPendingItems); later modules
+ * add their own.
  */
 interface PendingItemsProvider
 {

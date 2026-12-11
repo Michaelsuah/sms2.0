@@ -30,7 +30,7 @@ use InvalidArgumentException;
  */
 final class FeatureCatalog
 {
-    public const VERSION = 8;
+    public const VERSION = 9;
 
     private const P = 'platform';
 
@@ -54,7 +54,8 @@ final class FeatureCatalog
         'platform.features' => ['Feature Management', 'module', null, 'platform', self::P, 'Catalog, plans, activation, history (depends on the tenant registry, part of the tenancy foundation)', '§29.A.1, §8.7', [], ['fixed' => true, 'release' => 'pilot', 'jobs' => ['features:apply-schedules (scheduled activation and deactivation)', 'Impact preview and deactivation per school', 'Feature change notices to school administrators']]],
         'platform.billing' => ['Subscription Billing & Mobile Money', 'module', null, 'platform', self::P, 'Per-student charges, payments, allocation, reconciliation (uses the Student Management snapshot)', '§29.A.1, §13', ['platform.learner_identity'], ['jobs' => ['Subscription charge generation', 'Subscription synchronization']]],
         'platform.billing.automated_mobile_money' => ['Automated mobile money confirmation', 'capability', 'platform.billing', 'platform', self::P, 'Provider API confirmation of subscription payments; manual verification always stays available', '§13.4, §33.5, D-33', [], ['gate' => 'EV-09']],
-        'platform.sms' => ['SMS Credit Allocation', 'module', null, 'platform', self::P, 'Credit ledger', '§29.A.1, §12.5, D-29, D-31', []],
+        // Prompt 18 built the central SMS credit ledger and moved this entry to pilot (catalog version 9).
+        'platform.sms' => ['SMS Credit Allocation', 'module', null, 'platform', self::P, 'Credit ledger', '§29.A.1, §12.5, D-29, D-31', [], ['release' => 'pilot', 'jobs' => ['sms:reconcile (nightly balance check, stale reservations, unusual-consumption alerts)']]],
         // Prompt 14 built location verification and the internal/governance map and moved this entry to pilot (catalog version 5).
         'platform.mapping' => ['School Network Mapping', 'module', null, 'platform', self::P, 'Coordinates, verification, tiles', '§29.A.1, §8.8', ['platform.tenancy'], ['release' => 'pilot']],
         // Prompt 16 built the Learner Identity Service and moved this entry to pilot (catalog version 7).
@@ -116,8 +117,10 @@ final class FeatureCatalog
         'payroll' => ['Payroll', 'module', null, 'central', self::S, 'Payroll runs', '§29.A.3, §11.8, §21, §21.1', ['hr', 'finance']],
         'communication' => ['Communication (Notifications, Notice Board, Chat, Email)', 'module', null, 'central', self::S, 'Messaging', '§29.A.3, §10.7', []],
         'memos' => ['Internal Memos', 'submodule', 'communication', 'central', self::S, 'Official, numbered internal memos', '§10.7.1, §21', ['hr.staff_records', 'users_roles']],
-        'sms' => ['SMS', 'module', null, 'central', self::S, 'SMS through the Notification Engine (activated separately, §29.A.3)', '§29.A.3, §10.7, §12', ['platform.sms'], ['jobs' => ['Scheduled SMS sending']]],
-        'sms.emergency' => ['Emergency SMS', 'capability', 'sms', 'central', self::S, 'Highest-priority SMS within the per-term emergency allowance', '§12.5, §21.1, D-31', []],
+        // Prompt 18 built SMS sending through the Notification Engine and Emergency SMS and moved both to pilot (catalog
+        // version 9). Parent grade-change SMS stays in development until its sender exists (Prompt 21).
+        'sms' => ['SMS', 'module', null, 'central', self::S, 'SMS through the Notification Engine (activated separately, §29.A.3)', '§29.A.3, §10.7, §12', ['platform.sms'], ['release' => 'pilot', 'jobs' => ['Scheduled SMS sending']]],
+        'sms.emergency' => ['Emergency SMS', 'capability', 'sms', 'central', self::S, 'Highest-priority SMS within the per-term emergency allowance', '§12.5, §21.1, D-31', [], ['release' => 'pilot']],
         'portals' => ['Portals and Homework', 'module', null, 'central', self::S, 'Self-service', '§29.A.3, §10.8', []],
         'portals.student' => ['Student Portal', 'submodule', 'portals', 'central', self::S, 'Own records only', '§10.8, §16.2', ['students']],
         'portals.parent' => ['Parent Portal', 'submodule', 'portals', 'central', self::S, 'Formally linked students only', '§10.8, §16.2', ['guardians']],

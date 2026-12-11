@@ -13,9 +13,9 @@ LATEST := docs/evidence/latest
 PINT       := vendor/bin/pint --test
 PHPSTAN    := vendor/bin/phpstan analyse --memory-limit=1G --no-progress
 PEST_MAIN  := php artisan test --parallel --exclude-group=isolation --coverage-clover $(LATEST)/coverage/clover.xml --log-junit $(LATEST)/pest/junit.xml \
-	&& php scripts/coverage-gate.php $(LATEST)/coverage/clover.xml
+	&& php scripts/coverage-gate.php $(LATEST)/coverage/clover.xml && php scripts/school-schema-gate.php
 # The isolation group runs on its own so its result is visible separately (TEN-06; populated from Prompt 05).
-PEST_ISO   := php artisan test --group=isolation --log-junit $(LATEST)/pest/isolation-junit.xml
+PEST_ISO   := php artisan test --group=isolation --log-junit $(LATEST)/pest/isolation-junit.xml && php scripts/school-schema-gate.php
 # Prompt 14: the small generated tile release for the browser tests (synthetic tiles, no network, no real map data).
 MAPS_FIXTURE := rm -rf storage/maps/e2e-fixture && docker run --rm --user $$(id -u):$$(id -g) -v "$(CURDIR)/infra/maps:/s:ro" \
 	-v "$(CURDIR)/storage/maps:/out" python:3.12-slim python3 -I /s/make-fixture-release.py /out/e2e-fixture >/dev/null

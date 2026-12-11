@@ -8,8 +8,8 @@ use App\Modules\Onboarding\Models\OnboardingRecord;
 
 /**
  * Onboarding status notices to the applicant contact (§12.6 "onboarding application received and status changes to
- * the applicant contact", §15.7). The Notification Engine (Prompt 18) rebinds this contract; until then the bound
- * LogOnboardingNotifier delivers nothing and only records the event (decision D12-3). Notices never block or roll
+ * the applicant contact", §15.7). Bound to the Notification Engine (Prompt 18, EngineOnboardingNotifier): email and
+ * SMS to the contact on the application, charged to the AfroLandTech platform account. Notices never block or roll
  * back the onboarding action (NOT-01).
  */
 interface OnboardingNotifier

@@ -52,7 +52,7 @@
         </x-alt.card>
     </div>
 
-    <x-alt.alert type="info" class="mt-4" data-notices-later>Status messages to the applicant are not sent yet: they start with the notification service (Prompt 18). Tell the applicant yourself for now. The administrator's invitation email is sent.</x-alt.alert>
+    <x-alt.alert type="info" class="mt-4" data-notices>The applicant is told of each status change by email and SMS, to the contact on the application. The administrator's invitation email is sent when the school is ready.</x-alt.alert>
 
     <x-alt.card title="What happens next" class="mt-4">
         @if ($mayEdit)
@@ -65,7 +65,7 @@
                 <div class="flex flex-col gap-4">
                     <x-alt.field.textarea name="note" label="Note with the approval (optional)" wire:model="note" rows="2" />
                     <div><x-alt.confirm action="approve" title="Approve this school?" text="The school can then be set up with its own database." confirm-text="Yes, approve">Approve</x-alt.confirm></div>
-                    <x-alt.field.textarea name="rejectReason" label="Reason for rejecting" wire:model="rejectReason" rows="2" help="Required to reject. Notices to the applicant start with the notification service (Prompt 18); until then tell them yourself." />
+                    <x-alt.field.textarea name="rejectReason" label="Reason for rejecting" wire:model="rejectReason" rows="2" help="Required to reject. The applicant is told that the application was not approved." />
                     <div><x-alt.confirm action="reject" title="Reject this record?" text="The record is closed and cannot be set up." confirm-text="Yes, reject" danger>Reject</x-alt.confirm></div>
                 </div>
             @elseif ($preparedByMe)

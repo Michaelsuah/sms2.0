@@ -110,6 +110,25 @@ const CENTRAL_TABLES = [
     'identity_match_requests' => '§10.2.2 C match calls (hash of the fields only), rate limit and audit trail',
     'identity_review_queue' => '§10.2.2 C possible duplicates for the identity reviewer (§16.1.1)',
     'identity_corrections' => '§10.2.2 G corrections and merges requested by schools (D-60 row 3)',
+    // Prompt 18 (ADR 0023): §9.2 "central SMS credit records"; §9.2.1 "SMS credit balances and consumption records
+    // without message content". Quantities only; school message content stays in the school's database.
+    'sms_credit_accounts' => '§9.2.1, §12.5 one SMS credit account per school, plus the platform account (D18-2)',
+    'sms_credit_ledger' => '§12.5, D-29–D-32 append-only, non-expiring credit ledger (SMS-01)',
+    'sms_reservations' => '§12.5 atomic send-time reservations (SMS-02), D-31 emergency part, D18-5 scheduled',
+    'sms_platform_terms' => 'D18-1 platform term table when a school has no dated term (D-31)',
+    'sms_emergency_allowances' => 'D-31 per-term emergency allowance use, recovery and carry-forward (SMS-03)',
+    'sms_capacity_purchases' => '§12.5 AfroLandTech capacity purchases from the provider for reconciliation (append-only)',
+    'sms_provider_messages' => '§12.3 provider message id → school and delivery for delivery reports; no content, no number',
+    'sms_alerts' => '§12.5 low-balance and unusual-consumption alerts; D-31 emergency use; D18-2 platform account below zero',
+    'sms_settings' => 'D18-6 editable SMS defaults (emergency allowance, unusual-consumption thresholds)',
+    'fake_sms_outbox' => 'Development/test only: what the Fake SMS provider "sent" (encrypted); never used in production',
+    // §12.6 platform-originated notices (onboarding applicants, AfroLandTech staff alerts): the engine's platform store.
+    'platform_notification_requests' => '§12.2, §12.6 platform notification requests',
+    'platform_notification_deliveries' => '§12.3 delivery tracking of platform notices',
+    'platform_notification_attempts' => '§12.3 delivery attempts of platform notices',
+    'platform_notifications' => '§12.1 in-app notices for central users',
+    'platform_sms_messages' => '§12.3 SMS history of platform messages (D18-2 platform account)',
+    'platform_sms_recipients' => '§12.3 per-recipient SMS status of platform messages',
     'identity_merge_events' => '§10.2.2 G append-only merge history for unmerge',
 ];
 

@@ -66,7 +66,7 @@ final class ExportsPage extends ConsoleScreen
 
     public function approve(string $id, ManualExports $exports): void
     {
-        $this->attempt(fn () => $exports->approve($this->actor(), $this->job($id), (string) ($this->decision[$id] ?? '')), 'Export approved and queued. Unless this is a legal hold or investigation, a notice is shown on the school\'s offboarding page (SMS and email delivery starts with Prompt 18).', 'decision-'.$id);
+        $this->attempt(fn () => $exports->approve($this->actor(), $this->job($id), (string) ($this->decision[$id] ?? '')), 'Export approved and queued. Unless this is a legal hold or investigation, a notice is shown on the school\'s offboarding page and sent to its administrators.', 'decision-'.$id);
     }
 
     public function reject(string $id, ManualExports $exports): void

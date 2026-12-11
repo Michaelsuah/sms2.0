@@ -45,3 +45,10 @@ Schedule::command('exports:expire')->everyFifteenMinutes()->withoutOverlapping()
 // Prompt 14 (§8.8.2, D-60): location verification requests past their window are closed; the previous verified
 // location stays in force.
 Schedule::command('mapping:expire')->dailyAt('02:30')->withoutOverlapping()->onOneServer();
+
+// Prompt 18 (§12.3, D18-5): scheduled notifications and SMS are queued when their time comes, school by school.
+Schedule::command('notifications:dispatch-scheduled')->everyMinute()->withoutOverlapping()->onOneServer();
+
+// Prompt 18 (§12.5, D18-6): balances reconciled against the ledger, stuck SMS deliveries failed (credits released),
+// unusual-consumption alerts.
+Schedule::command('sms:reconcile')->dailyAt('01:30')->withoutOverlapping()->onOneServer();

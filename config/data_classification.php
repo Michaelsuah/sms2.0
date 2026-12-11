@@ -106,6 +106,19 @@ return [
     'table:rooms' => ['category' => 1, 'retention_verified' => false, 'module' => 'timetable', 'description' => 'Rooms used on the timetable'],
     'table:timetable_slots' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'timetable', 'description' => 'Periods of each school day of a year (§10.3)'],
     'table:timetable_entries' => ['category' => 1, 'retention_verified' => false, 'academic_record' => true, 'module' => 'timetable', 'description' => 'Lessons: class, subject, teacher and room in a slot (§10.3)'],
+    // Prompt 18 Notification Engine (§12; ADR 0023). Message content, rendered text and addresses (encrypted) are
+    // school operational data; retention is unconfirmed (EV-01), so none is verified.
+    'table:notification_requests' => ['category' => 1, 'retention_verified' => false, 'module' => 'notifications', 'description' => 'Notification requests raised by modules or senders (§12.2)'],
+    'table:notification_deliveries' => ['category' => 1, 'retention_verified' => false, 'module' => 'notifications', 'description' => 'One delivery per recipient and channel, with status and failure (§12.3)'],
+    'table:notification_attempts' => ['category' => 1, 'retention_verified' => false, 'module' => 'notifications', 'description' => 'Each delivery attempt and provider report (§12.3)'],
+    'table:notifications' => ['category' => 1, 'retention_verified' => false, 'module' => 'notifications', 'description' => 'In-app notices of school users (§12.1)'],
+    'table:sms_messages' => ['category' => 1, 'retention_verified' => false, 'module' => 'notifications', 'description' => 'SMS history: message, audience, cost, sender (§12.3)'],
+    'table:sms_recipients' => ['category' => 1, 'retention_verified' => false, 'module' => 'notifications', 'description' => 'Per-recipient SMS segments and provider id (§12.3)'],
+    'table:notification_templates' => ['category' => 1, 'retention_verified' => false, 'module' => 'notifications', 'description' => 'The school\'s notification wording per type and channel (§22)'],
+    'table:sms_templates' => ['category' => 1, 'retention_verified' => false, 'module' => 'notifications', 'description' => 'Saved SMS texts of the school (§12.3)'],
+    'table:notification_preferences' => ['category' => 1, 'retention_verified' => false, 'module' => 'notifications', 'description' => 'Channels the school chose per notification type (§22)'],
+    'table:push_subscriptions' => ['category' => 1, 'retention_verified' => false, 'module' => 'notifications', 'description' => 'Browser push subscriptions of school users (encrypted)'],
+    'table:scheduled_notifications' => ['category' => 1, 'retention_verified' => false, 'module' => 'notifications', 'description' => 'Scheduled sends and cancellations (§12.3, D18-5)'],
 
     // School file storage (private/<tenant key>/, ADR 0006). "path" is the folder below the school's storage root
     // that the class covers ('' = the whole root). Later prompts split out their own classes with their own path
