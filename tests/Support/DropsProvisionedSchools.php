@@ -27,9 +27,18 @@ trait DropsProvisionedSchools
     /** @var array<string, array{database: string, username: string}> */
     private array $provisionedSchools = [];
 
+    /**
+     * The provisioning connection as the test started. A test may break it on purpose (Prompt 05 AC1 S-1 sets a wrong
+     * password to inject a failure); the teardown restores it, so cleanup never depends on what the test did.
+     *
+     * @var array<string, mixed>
+     */
+    private array $provisionerConfig = [];
+
     protected function setUpDropsProvisionedSchools(): void
     {
         $this->provisionedSchools = [];
+        $this->provisionerConfig = (array) config('database.connections.provisioner');
 
         Event::listen(TenantProvisioningStep::class, function (TenantProvisioningStep $event): void {
             if ($event->step !== 'database' || isset($this->provisionedSchools[$event->tenantKey])) {
@@ -54,6 +63,8 @@ trait DropsProvisionedSchools
         }
 
         DB::purge('tenant');
+        config(['database.connections.provisioner' => $this->provisionerConfig]);
+        DB::purge('provisioner');
         $connection = DB::connection('provisioner');
         $host = (string) config('alt.tenancy.user_host');
         $prefix = (string) config('alt.tenancy.database_prefix');

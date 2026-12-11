@@ -91,11 +91,12 @@ test('onboard a school end to end, then the new School Administrator activates, 
     const code = (await maker.locator('[data-school-code]').innerText()).replace(/\D/g, '');
     expect(code).toMatch(/^01001\d{3}$/);
 
-    // 4. The invitation is in Mailpit.
+    // 4. The invitation is in Mailpit. Since Prompt 18 the applicant also gets the application status emails at the same
+    // address (the onboarding notices go through the Notification Engine), so the invitation is found by its subject.
     const mailpit = process.env.MAILPIT_URL ?? 'http://mailpit:8025';
     let link = '';
     await expect.poll(async () => {
-        const found = await (await request.get(`${mailpit}/api/v1/search`, { params: { query: `to:"${adminEmail}"` } })).json();
+        const found = await (await request.get(`${mailpit}/api/v1/search`, { params: { query: `to:"${adminEmail}" subject:"Your AfroLandTech SMS invitation"` } })).json();
         if (!found.messages?.length) return '';
         const message = await (await request.get(`${mailpit}/api/v1/message/${found.messages[0].ID}`)).json();
         link = (String(message.Text).match(/\/school\/activate\/\d{8}\/[A-Za-z0-9]{48}/) ?? [''])[0];
