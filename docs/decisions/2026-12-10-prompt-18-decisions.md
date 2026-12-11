@@ -22,15 +22,24 @@ D18-1 to D18-7 were asked in the Claude Code session on 10 December 2026, before
 |---|---|
 | N18-1 | **ADR number.** The prompt names "ADR 0015", which Prompt 11 already used (monitoring). The Prompt 18 ADR is **0023**. |
 | N18-2 | **P17-F6 closed first.** Every school a test provisions is dropped after the test (`tests/Support/DropsProvisionedSchools.php`); `scripts/school-schema-gate.php` fails the gate on leftovers; the test stack is back on one file per table. |
+| N18-3 | **One SMS per phone number.** Two recipients of one message who share a phone (two guardians, two staff records) get one SMS, and only that one is costed and reserved. Found by the AC2 acceptance test: the delivery's unique key is per address, so before the fix the second recipient's credit stayed reserved with no delivery to settle it. |
+| N18-4 | **Lifecycle notices.** `LifecycleNotice.external_delivery` keeps `pending_engine`, now meaning "handed to the Notification Engine". The Prompt 13 AC4 acceptance test pins the value, and the engine tracks each delivery itself (ADR 0023 §9). |
+| N18-5 | **The pending-deletion notice is not sent outside the platform.** Found in the full gate's logs: when a school enters Pending Deletion, the engine cannot read its administrators, because the tenancy resolver opens a Pending Deletion school only for the approved deletion (Prompt 13). The notice is recorded and shown as before; the tenancy rule is unchanged. Raised as Q-157. |
 
 ## Open questions raised
 
 | # | Question | Interim behaviour |
 |---|---|---|
-| Q-156 | Unusual-consumption and low-balance thresholds (D18-6): AfroLandTech confirms or replaces 3 × the 30-day daily average and 100 credits | The D18-6 defaults, editable by platform administrators |
+| Q-156 | Unusual-consumption and low-balance thresholds (D18-6): AfroLandTech confirms or replaces 3 × the 30-day daily average and 100 credits; also the send limits `sends_per_minute` = 20 per school and `max_segments` = 6 parts (architecture review finding 4) | The D18-6 defaults, editable by platform administrators; the two send limits in platform configuration |
+| Q-157 | Should the "Permanent deletion is awaiting approval" notice reach the school by SMS and email, which needs the offboarding purpose to read a Pending Deletion school's recipients (N18-5)? | Not sent outside the platform; the final warning, sent while Archived, is the last external notice. Tenancy rule unchanged |
 
 ## Follow-ups
 
 | ID | Follow-up | Owner |
 |---|---|---|
 | P18-F1 | Teacher "message the guardians of my class" action without showing numbers (D18-7, P17-F1) | Prompt 29 |
+| P18-F2 | Registry alerts (unfilled governance assignments, code limits approaching) still reach AfroLandTech as log, audit and screen only; send them through the engine to platform registry maintainers | Prompt 19 or the next registry change |
+| P18-F3 | The pending-registrations notice to identity reviewers (P16-F11): the notification type `identity.pending_registrations` exists; its daily caller does not yet | Next Learner Identity change |
+| P18-F4 | Show real SMS usage on the platform schools list (P12-F5) from `SmsAccounts::summary` | Prompt 19 |
+| P18-F5 | Read recipients through module read APIs (Guardians, Enrollment, Classes, Staff) instead of direct read-only queries, and the Eloquent models of other modules used directly (`Identity\Models\SchoolUser`, `Classes\Models\ClassLevel`), which `NotificationsForeignTablesTest` does not see (ADR 0023 §2a, architecture review finding 1 and its confirmation) | When those modules next change; before Prompt 29 |
+| P18-F6 | Security review lows kept for later: webhook replay window for the real provider (L1, with EV-10); a dedicated pepper for the push endpoint hash instead of the app key (L3); a per-user limit on recipient previews (L4) | Prompt 40 (L1), Prompt 30 (L3, L4) |
