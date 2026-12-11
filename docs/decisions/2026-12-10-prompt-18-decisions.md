@@ -4,7 +4,7 @@ Written by Claude Code during Prompt 18: the Notification Engine and the central
 
 ## Decisions answered by AfroLandTech in the session
 
-D18-1 to D18-7 were asked in the Claude Code session on 10 December 2026, before the engine was built. The AfroLandTech user running the session chose the recommended option each time.
+D18-1 to D18-7 were asked in the Claude Code session on 10 December 2026, before the engine was built. D18-8 (Q-156) and D18-9 (Q-157) were answered on 11 December 2026, after the full gate. The AfroLandTech user running the session chose the recommended option each time.
 
 | ID | Question | Answer | What it means |
 |---|---|---|---|
@@ -15,6 +15,8 @@ D18-1 to D18-7 were asked in the Claude Code session on 10 December 2026, before
 | D18-5 | **Q-059**: are credits for a scheduled SMS reserved when it is scheduled or when it is sent? | **When it is scheduled** (recommended) | A scheduled send can never fail later for lack of balance. Cancelling releases the whole reservation. Scheduled sends are pending items in the feature-deactivation impact preview (P08-F2). |
 | D18-6 | Unusual-consumption and low-balance alert thresholds (§12.5 names the alerts, not the values) | **Configuration defaults, editable** (recommended) | Unusual: a school's consumption in a day is more than 3 × its average daily consumption over the previous 30 days and more than 100 credits. Low balance: each school sets its own threshold (none until set); the platform sees every school at or below zero. Both are implementation-recommendation defaults in platform configuration (Q-156), changed by platform administrators. |
 | D18-7 | P17-F1: may teachers message the guardians of their own class without seeing the numbers? | **Not now** (recommended) | Teachers send class SMS only when a school role gives them `sms.send`; recipients are resolved on the server and phone numbers are never shown to the sender. A teacher-specific "message the guardian" action is a follow-up for the Teacher Portal (Prompt 29, P18-F1). |
+| D18-8 | **Q-156**: unusual-consumption and low-balance alert thresholds (D18-6) and the two send limits (architecture review finding 4) | **Confirm the defaults** (recommended) | Unusual consumption: a school's consumption in a day above 3 × its average daily consumption over the previous 30 days and above 100 credits. Low balance: each school sets its own threshold (none until set); the platform sees every school at or below zero. Send limits: 20 sends per school per minute, at most 6 parts per message. Platform administrators can still change the thresholds; the limits stay in platform configuration. |
+| D18-9 | **Q-157** (N18-5): should the "Permanent deletion is awaiting approval" notice reach the school by SMS and email? | **(b) Keep the final warning as the last external notice** (recommended) | The pending-deletion notice is recorded and shown on the platform but not sent by SMS or email. The final warning, sent while the school is Archived and before the deletion date, is the last notice sent outside the platform. The tenancy resolver keeps opening a Pending Deletion school only for the approved deletion (Prompt 13). Not chosen: (a) letting the offboarding purpose read a Pending Deletion school. |
 
 ## Implementation notes (recorded during the work; details in ADR 0023)
 
@@ -30,8 +32,8 @@ D18-1 to D18-7 were asked in the Claude Code session on 10 December 2026, before
 
 | # | Question | Interim behaviour |
 |---|---|---|
-| Q-156 | Unusual-consumption and low-balance thresholds (D18-6): AfroLandTech confirms or replaces 3 × the 30-day daily average and 100 credits; also the send limits `sends_per_minute` = 20 per school and `max_segments` = 6 parts (architecture review finding 4) | The D18-6 defaults, editable by platform administrators; the two send limits in platform configuration |
-| Q-157 | Should the "Permanent deletion is awaiting approval" notice reach the school by SMS and email, which needs the offboarding purpose to read a Pending Deletion school's recipients (N18-5)? | Not sent outside the platform; the final warning, sent while Archived, is the last external notice. Tenancy rule unchanged |
+| Q-156 | Unusual-consumption and low-balance thresholds (D18-6): AfroLandTech confirms or replaces 3 × the 30-day daily average and 100 credits; also the send limits `sends_per_minute` = 20 per school and `max_segments` = 6 parts (architecture review finding 4) | **Answered 2026-12-11 as D18-8: defaults confirmed.** |
+| Q-157 | Should the "Permanent deletion is awaiting approval" notice reach the school by SMS and email, which needs the offboarding purpose to read a Pending Deletion school's recipients (N18-5)? | **Answered 2026-12-11 as D18-9: (b).** |
 
 ## Follow-ups
 

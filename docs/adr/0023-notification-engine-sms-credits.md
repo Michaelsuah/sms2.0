@@ -86,7 +86,7 @@ Moving these reads to read APIs of the owning modules (Guardians, Enrollment, Cl
   - The payload is a generic title and a link, never the notice text (M2).
   - Only an expired subscription is revoked (M3).
   - Delivery to devices is completed in Prompt 30.
-- **Rate limit [IMPL-REC]:** `sms-send:{tenant}`, at most `alt.sms.sends_per_minute` = **20** interactive send requests per school per minute. **Longest message [IMPL-REC]:** `alt.sms.max_segments` = **6** parts, so one send cannot drain a balance by accident. Both are send limits, not product decisions; Q-156 asks AfroLandTech to confirm them with the alert thresholds.
+- **Rate limit (D18-8):** `sms-send:{tenant}`, at most `alt.sms.sends_per_minute` = **20** interactive send requests per school per minute. **Longest message (D18-8):** `alt.sms.max_segments` = **6** parts, so one send cannot drain a balance by accident. Both were implementation recommendations; AfroLandTech confirmed them with the alert thresholds on 11 December 2026 (Q-156 → D18-8).
 - **Addresses:** one SMS per phone number and one email per address in a request (N18-3). A recipient without the address keeps its own "skipped" row.
 - **Scope of single-guardian messages:** a sender without school-wide scope may message a guardian only of a learner enrolled in one of their assigned classes, as for class messages (security review H2).
 - **At rest:** message and notice text (`sms_messages.body`, `notifications.body` and their platform copies) and every delivery's address and text are encrypted (security review M1).
@@ -107,7 +107,7 @@ Moving these reads to read APIs of the owning modules (Guardians, Enrollment, Cl
 
 Prompt 06 security messages and MFA SMS (`EngineSecurityMessenger`, `EngineSmsGateway`), Prompt 08 feature notices, Prompt 12 onboarding notices, Prompt 13 lifecycle and manual-export notices, and Prompt 16 identity review requests all go through the engine adapters. The interim `Log*`, `FakeSmsGateway` and `DefaultSecurityMessenger` classes are removed. `tests/Arch/NotificationsThroughEngineTest.php` fails any direct Mail, Notification, SMS-provider, push or `mail()` use outside the engine.
 
-A school in Pending Deletion cannot be opened for notices (the resolver allows only the approved deletion), so its `pending_deletion` notice is recorded but not sent outside the platform; the final warning, sent while Archived, is the last external notice (N18-5, Q-157). A deleted school gets nothing, because its database is gone.
+A school in Pending Deletion cannot be opened for notices (the resolver allows only the approved deletion), so its `pending_deletion` notice is recorded but not sent outside the platform; the final warning, sent while Archived, is the last external notice (N18-5; AfroLandTech confirmed this as D18-9, Q-157 option (b), on 11 December 2026). A deleted school gets nothing, because its database is gone.
 
 `LifecycleNotice.external_delivery` keeps the value `pending_engine`, which now means "handed to the engine". The Prompt 13 AC4 acceptance test pins that value, and the engine tracks the delivery itself.
 
@@ -122,5 +122,5 @@ A school in Pending Deletion cannot be opened for notices (the resolver allows o
 
 - Orange delivery waits for EV-10. Until then no SMS reaches a phone in any environment.
 - Plan allocations are manual until Prompt 26 (D18-4, EV-11).
-- P18-F1 teacher "message my class's guardians" (Prompt 29). P18-F2 registry vacancy and code-limit alerts are still delivered as log and audit only. P18-F3 the pending-registrations notice type (P16-F11) exists but has no caller yet. P18-F4 real SMS usage on the platform schools list. P18-F5 module read APIs instead of direct reads (§2a). Q-156 asks AfroLandTech to confirm the alert thresholds and the two send limits.
+- P18-F1 teacher "message my class's guardians" (Prompt 29). P18-F2 registry vacancy and code-limit alerts are still delivered as log and audit only. P18-F3 the pending-registrations notice type (P16-F11) exists but has no caller yet. P18-F4 real SMS usage on the platform schools list. P18-F5 module read APIs instead of direct reads (§2a). AfroLandTech confirmed the alert thresholds and the two send limits as D18-8 (Q-156).
 - The independent reviews and their resolution are in `docs/evidence/PROMPT_18/REVIEW_RESOLUTION.md`.

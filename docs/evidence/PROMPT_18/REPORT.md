@@ -1,6 +1,6 @@
 # Prompt 18 — Notification Engine (SMS-first) and the central SMS credit ledger — Final Report
 
-**Status:** Passed with recorded deferrals (11 December 2026). Still open: the §13 manual check by a person (`MANUAL_CHECK.md`), Q-156 and Q-157 (interim behaviour in place), follow-ups P18-F1 to P18-F6.
+**Status:** Passed with recorded deferrals (11 December 2026). Still open: the §13 manual check by a person (`MANUAL_CHECK.md`), follow-ups P18-F1 to P18-F6.
 
 **Branch:** `prompt/18-notification-engine-sms`, cut from main after PR #25. Commits: 1bb6e76 (register), 83c08d8 (P17-F6), d8731f6 (decisions D18-1 to D18-7), d02d4c9 (ledger), then the engine commit and the PR listed in the register row. AfroLandTech answered D18-1 to D18-7 in session (recommended option each).
 
@@ -166,7 +166,7 @@ None of these was skipped or weakened.
   - the post-acceptance refund is off;
   - the segment sizes are configuration, to be checked against the agreement.
 - **EV-11 (prices):** no price or credit quantity is in code or configuration. Top-ups record the amount AfroLandTech agreed, entered by hand. Initial and plan allocations are entered by a platform administrator (D18-4).
-- **Thresholds and send limits:** configuration defaults, editable, with Q-156 open. Nothing is presented as a confirmed rule.
+- **Thresholds and send limits:** confirmed by AfroLandTech as D18-8 (11 December 2026), still editable.
 - **Capacity:** none claimed. The 20-process count is a test setting.
 
 ## ADRs written
@@ -175,10 +175,11 @@ ADR 0023 (`docs/adr/0023-notification-engine-sms-credits.md`; the prompt says 00
 
 ## Deviations, open issues and questions for AfroLandTech
 
-- **Decisions answered in the session:** D18-1 to D18-7 (10 December 2026), recommended option each. Notes N18-1 to N18-5.
-- **Open questions:**
-  - Q-156 (alert thresholds and the two send limits), with the editable defaults as interim behaviour.
-  - Q-157 (N18-5): the "Permanent deletion is awaiting approval" notice cannot be sent by SMS or email, because the tenancy resolver opens a Pending Deletion school only for the approved deletion. Interim: recorded and shown, not sent outside the platform, as before Prompt 18. The tenancy rule is unchanged.
+- **Decisions answered in the session:** D18-1 to D18-7 (10 December 2026) and D18-8, D18-9 (11 December 2026), recommended option each. Notes N18-1 to N18-5.
+- **Questions answered after the gate (11 December 2026, recommended option each):**
+  - Q-156 → D18-8: the alert thresholds and the two send limits (20 sends per school per minute, 6 parts) are confirmed.
+  - Q-157 → D18-9, option (b): the "Permanent deletion is awaiting approval" notice is recorded and shown on the platform, not sent by SMS or email; the final warning stays the last external notice. The tenancy rule is unchanged (N18-5).
+- **Open questions:** none left from Prompt 18.
 - **Follow-ups:** P18-F1 to P18-F6 (`docs/decisions/2026-12-10-prompt-18-decisions.md`).
 - **Found by the tests and fixed:**
   - N18-3: recipients sharing a phone left a reserved credit unsettled.
@@ -192,5 +193,3 @@ ADR 0023 (`docs/adr/0023-notification-engine-sms-credits.md`; the prompt says 00
 1. Open the PR; CI must pass.
 2. AfroLandTech must approve the PR.
 3. A person must do the §13 manual check (`MANUAL_CHECK.md`).
-
-Q-156 and Q-157 do not block: their interim behaviour is in place and recorded.

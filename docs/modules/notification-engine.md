@@ -62,7 +62,7 @@ The worker listens to `notifications-priority` first (`compose.yaml`).
 
 ## Configuration (`config/alt.php` → `sms`, `push`)
 
-Segment sizes (D18-3), `max_segments`, settings defaults (emergency allowance 500, unusual multiplier 3 and minimum 100, D18-6, Q-156), `provider` (`fake`), `refund_undelivered_after_acceptance` (false until EV-10), `webhook_secret`, `sends_per_minute`, `retry_backoff`, `stale_reservation_hours`. VAPID keys come from the environment. Platform administrators change the settings on the console. Each change is audited with a reason.
+Segment sizes (D18-3), `max_segments`, settings defaults (emergency allowance 500, unusual multiplier 3 and minimum 100, D18-6, confirmed D18-8), `provider` (`fake`), `refund_undelivered_after_acceptance` (false until EV-10), `webhook_secret`, `sends_per_minute`, `retry_backoff`, `stale_reservation_hours`. VAPID keys come from the environment. Platform administrators change the settings on the console. Each change is audited with a reason.
 
 ## Permissions
 

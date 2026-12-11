@@ -440,12 +440,12 @@ return [
         'segment_size_unicode' => 70,
         'multipart_size_gsm7' => 153,
         'multipart_size_unicode' => 67,
-        // The longest message a sender may compose (segments), so one send cannot drain a balance by accident. [REC]
+        // The longest message a sender may compose (segments), so one send cannot drain a balance by accident (D18-8).
         'max_segments' => 6,
         // Values platform administrators change on the SMS console (sms_settings); these are the defaults.
         'defaults' => [
             'emergency_allowance_credits' => 500, // D-31: per school per academic term
-            'unusual_multiplier' => 3,            // D18-6 [REC], Q-156: a day above 3 × the 30-day daily average …
+            'unusual_multiplier' => 3,            // D18-6, confirmed D18-8: a day above 3 × the 30-day daily average …
             'unusual_minimum' => 100,             // … and above 100 credits
         ],
         // SMS provider (§12.4). "fake" records messages and never reaches a phone; it is the only provider until the
@@ -456,7 +456,7 @@ return [
         'refund_undelivered_after_acceptance' => false,
         // Delivery-report webhook (signature verification): the shared secret comes from the environment only.
         'webhook_secret' => env('ALT_SMS_WEBHOOK_SECRET'),
-        // §18.1 rate limiting per school on interactive sends [REC]: send requests per minute.
+        // §18.1 rate limiting per school on interactive sends: send requests per minute (D18-8).
         'sends_per_minute' => 20,
         // Queue retries (§12.3 "retry policy"): seconds between attempts [REC].
         'retry_backoff' => [30, 120, 600, 1800],
