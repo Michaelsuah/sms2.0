@@ -1,5 +1,5 @@
 # Gitleaks configuration (Prompt 03 task 4; SEC-02, §18.5 key management). Used by scripts/scan.sh, the
-# pre-commit hook (scripts/git-hooks/pre-commit) and CI. The full default rule set, with ONE frozen, exact allowlist (below): example and
+# pre-commit hook (scripts/git-hooks/pre-commit) and CI. The full default rule set, with TWO frozen, exact allowlists (below): example and
 # template files are scanned too, because that is where real keys are most often pasted by mistake.
 # If a false positive ever needs an allowlist, it must match the exact placeholder value (never a whole file),
 # carry a description, and be added to the frozen expectation in tests/Unit/Engineering/QualityGateConfigurationTest.php.
@@ -8,7 +8,7 @@ title = "AfroLandTech SMS 2.0"
 [extend]
 useDefault = true
 
-# The ONLY allowlist (frozen in tests/Unit/Engineering/QualityGateConfigurationTest.php). A false positive already in
+# The ONLY allowlists (frozen in tests/Unit/Engineering/QualityGateConfigurationTest.php). A false positive already in
 # main's history (commit 5d416b3, merged with PR #12): a Prompt 11 test wrote base64('{"iv":"not-ours"}') as a fake,
 # undecryptable field value. It is not a secret. The exact value AND the exact file must both match; the test now
 # builds the value at runtime, so it never appears again.
@@ -18,3 +18,14 @@ condition = "AND"
 regexTarget = "secret"
 regexes = ['''^eyJpdiI6Im5vdC1vdXJzIn0=$''']
 paths = ['''^tests/Acceptance/Prompt11/Ac2RestoreVerificationTest\.php$''']
+
+# Second false positive in main's history (commit d131200, merged with PR #26, 11 December 2026): a Prompt 18 test
+# used a sample web-push subscription "auth" value (a public example, no browser and no account behind it). It is not
+# a secret. AfroLandTech chose this exact allowlist on 11 December 2026 (N18-6). The exact value AND the exact file
+# must both match; the test now generates its keys at runtime, so the value never appears again.
+[[allowlists]]
+description = "Prompt 18 sample web-push auth value, test file only"
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^tBHItJI5svbpez7KI4CCXg$''']
+paths = ['''^tests/Feature/Notifications/ReviewFindingsTest\.php$''']

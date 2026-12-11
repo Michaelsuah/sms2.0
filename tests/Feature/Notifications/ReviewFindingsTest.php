@@ -197,7 +197,10 @@ test('H1: push subscriptions accept browser push services only: never internal h
 
 test('H1: the subscription endpoint refuses an internal URL and stores a push-service one', function () {
     Identities::fullySignedIn($this->admin, $this->school);
-    $keys = ['p256dh' => 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM', 'auth' => 'tBHItJI5svbpez7KI4CCXg'];
+    // Keys shaped like a browser's (base64url: a 65-byte P-256 point and a 16-byte secret), generated here so no
+    // key-like literal is committed (Gitleaks; .gitleaks.toml second allowlist for the value an earlier commit held).
+    $b64url = fn (string $bytes) => rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
+    $keys = ['p256dh' => $b64url("\x04".random_bytes(64)), 'auth' => $b64url(random_bytes(16))];
 
     $this->postJson(route('school.push.subscribe'), ['endpoint' => 'https://169.254.169.254/latest', 'keys' => $keys])->assertStatus(422);
     $this->postJson(route('school.push.subscribe'), ['endpoint' => 'https://fcm.googleapis.com/fcm/send/abc', 'keys' => $keys])->assertNoContent();
