@@ -34,7 +34,7 @@ use function Illuminate\Support\defer;
  *   sent after the response, so timing does not tell them apart either.
  * - Tokens are random, single use, valid for 30 minutes (IMPL-REC, Q-072) and stored only as keyed hashes. A new
  *   request replaces earlier tokens.
- * - The link goes by email, or by SMS (SecurityMessenger; fake SMS gateway until Prompt 18) when the account has
+ * - The link goes by email, or by SMS (SecurityMessenger, through the Notification Engine) when the account has
  *   no email address.
  * - A successful reset ends every session of the account and is audited.
  */

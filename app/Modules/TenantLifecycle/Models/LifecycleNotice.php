@@ -10,7 +10,8 @@ use Carbon\CarbonImmutable;
 /**
  * One notice to a school's administrators and Principal (D-24 stage notices, D-46 manual export notices; §9.10.7
  * "deletion warning log ... sent, and to whom"). Shown in-app on the school's offboarding page as soon as it is
- * recorded; SMS/email delivery waits for the Notification Engine (Prompt 18): external_delivery = pending_engine.
+ * recorded. SMS and email go through the Notification Engine (Prompt 18, EngineLifecycleNotifier), which tracks each
+ * delivery itself (§12.3): external_delivery = pending_engine means "handed to the engine"; suppressed means never sent.
  *
  * @property string $id
  * @property string $tenant_id

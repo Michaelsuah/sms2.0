@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Support\Notifications;
 
 /**
- * Sends security messages (Prompt 06). The central Notification Engine of Prompt 18 rebinds this contract; until
- * then email goes through Laravel mail and SMS through the SmsGateway, which is the FakeSmsGateway (no real SMS is
- * sent until the Orange adapter exists, EV-10).
+ * Sends security messages (Prompt 06). Bound to the Notification Engine (Prompt 18, EngineSecurityMessenger): queued
+ * at the highest priority, SMS charged to the platform security allocation and never refused (Q-057, D18-2). The SMS
+ * provider is the Fake until the Orange agreement and credentials exist (EV-10).
  */
 interface SecurityMessenger
 {

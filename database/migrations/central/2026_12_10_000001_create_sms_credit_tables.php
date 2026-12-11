@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Modules\SmsCredits\Support\AppendOnlyTables;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -151,6 +150,7 @@ return new class extends Migration
 
             $table->unique(['provider', 'provider_message_id']);
             $table->index(['status', 'goodwill_reviewed_at']);
+            $table->index(['delivery_id', 'tenant_id']);
         });
 
         Schema::connection('central')->create('sms_alerts', function (Blueprint $table) {
@@ -176,7 +176,14 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        AppendOnlyTables::protect('central', ['sms_credit_ledger', 'sms_capacity_purchases']);
+        // Append-only in the database as well as in the models (§12.5 "append-only ledger"): no UPDATE or DELETE.
+        foreach (['sms_credit_ledger', 'sms_capacity_purchases'] as $table) {
+            foreach (['UPDATE', 'DELETE'] as $operation) {
+                $name = $table.'_no_'.strtolower($operation);
+                DB::connection('central')->unprepared("DROP TRIGGER IF EXISTS {$name}");
+                DB::connection('central')->unprepared("CREATE TRIGGER {$name} BEFORE {$operation} ON {$table} FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '{$table} is append-only'");
+            }
+        }
 
         // The single AfroLandTech platform account (D18-2). Created here, never at run time: MySQL's unique index allows
         // several NULL tenant_id rows, so two processes must never race to create it.

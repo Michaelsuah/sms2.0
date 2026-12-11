@@ -66,7 +66,7 @@ final class OnboardingRecordPage extends ConsoleScreen
 
     public function reject(OnboardingService $service): void
     {
-        $this->attempt(fn () => $service->reject($this->actor(), $this->record($this->reference), $this->rejectReason), 'Rejected. Tell the applicant: automatic notices start with Prompt 18.', 'rejectReason');
+        $this->attempt(fn () => $service->reject($this->actor(), $this->record($this->reference), $this->rejectReason), 'Rejected. The applicant is told by email and SMS.', 'rejectReason');
         $this->rejectReason = '';
     }
 

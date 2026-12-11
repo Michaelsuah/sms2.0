@@ -7,9 +7,9 @@ namespace App\Modules\FeatureManagement\Notices;
 use App\Modules\Tenancy\Models\Tenant;
 
 /**
- * Delivery of feature notices to a school's administrators (§12.6). Prompt 18 binds the Notification Engine
- * (in-app first, SMS by configuration). Until then LogFeatureNoticeChannel is bound: the notice text is kept in the
- * history and a log line records the dispatch. It does not reach anyone yet (recorded deferral, see the register).
+ * Delivery of feature notices to a school's administrators (§12.6). Bound to the Notification Engine (Prompt 18,
+ * EngineFeatureNoticeChannel): in-app and email by default, SMS and push if the school chooses (§22). The notice text
+ * is also kept in the feature history.
  */
 interface FeatureNoticeChannel
 {

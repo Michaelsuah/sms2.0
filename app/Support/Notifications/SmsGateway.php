@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Notifications;
 
-/** Delivers one SMS. Prompt 18 provides the real provider adapter (EV-10); FakeSmsGateway is bound until then. */
+/** Delivers one security SMS. Bound to the Notification Engine (Prompt 18, EngineSmsGateway); the provider is the Fake until EV-10. */
 interface SmsGateway
 {
     /** Whether a message sent here really reaches a phone. SMS options are offered to users only when true. */

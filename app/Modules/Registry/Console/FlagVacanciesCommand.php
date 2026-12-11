@@ -11,9 +11,9 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Flags unfilled governance assignments to AfroLandTech (§8.6.4, GOV-01). Scheduled daily. Until the Notification
- * Engine (Prompt 18) delivers it to people, the flag is a warning in the application log (read by monitoring), an
- * audit event, and the list on the governance assignment screen.
+ * Flags unfilled governance assignments to AfroLandTech (§8.6.4, GOV-01). Scheduled daily. The flag is a warning in
+ * the application log (read by monitoring), an audit event, and the list on the governance assignment screen. Sending
+ * it to people through the Notification Engine (built in Prompt 18) is not wired yet: recorded as follow-up P18-F2.
  */
 final class FlagVacanciesCommand extends Command
 {

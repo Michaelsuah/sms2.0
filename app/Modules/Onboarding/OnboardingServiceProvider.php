@@ -9,8 +9,6 @@ use App\Modules\Authorization\Menus\MenuItem;
 use App\Modules\Identity\Support\AuthGuard;
 use App\Modules\Onboarding\Console\ReinviteAdministratorCommand;
 use App\Modules\Onboarding\Livewire\OnboardingRecordsTable;
-use App\Modules\Onboarding\Notifications\LogOnboardingNotifier;
-use App\Modules\Onboarding\Notifications\OnboardingNotifier;
 use App\Support\Modules\ModuleServiceProvider;
 use Livewire\Livewire;
 
@@ -27,8 +25,7 @@ final class OnboardingServiceProvider extends ModuleServiceProvider
 
     public function register(): void
     {
-        // D12-3: no notice reaches a person until the Notification Engine (Prompt 18) rebinds this.
-        $this->app->singleton(OnboardingNotifier::class, LogOnboardingNotifier::class);
+        // OnboardingNotifier is bound by the Notification Engine (Prompt 18, NotificationsServiceProvider).
     }
 
     public function boot(): void

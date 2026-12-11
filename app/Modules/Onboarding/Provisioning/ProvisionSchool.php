@@ -35,6 +35,7 @@ use App\Modules\Registry\Actions\RegistryActor;
 use App\Modules\Registry\Actions\RegistryService;
 use App\Modules\Registry\Codes\StudentIdPrefix;
 use App\Modules\Registry\Models\School;
+use App\Modules\SmsCredits\Api\SmsAccounts;
 use App\Modules\Tenancy\Actions\RegisterTenant;
 use App\Modules\Tenancy\Actions\TenantProvisioner;
 use App\Modules\Tenancy\Models\Tenant;
@@ -401,9 +402,16 @@ final class ProvisionSchool
     /** @return array{0: string, 1: array<string, mixed>} */
     private function stepSmsAllocation(OnboardingRecord $record): array
     {
+        // Prompt 18 (D18-4): the school's SMS account is opened and listed on the platform SMS credits console as
+        // "Initial allocation pending". The quantity is entered there by an authorized administrator: plan credit
+        // quantities are not defined (no number is invented), so this step stays pending until that allocation.
+        if ($record->tenant_id !== null) {
+            app(SmsAccounts::class)->openForNewSchool($record->tenant_id);
+        }
+
         return [ProvisioningStep::PENDING_HOOK, [
-            'instruction' => 'Allocate the school\'s initial SMS credits according to its plan once the SMS credit ledger exists (Prompt 18). No quantity is set here: plan credit quantities are not defined yet.',
-            'plan' => $record->plan_key, 'owner_prompt' => 18,
+            'instruction' => 'Enter the school\'s initial SMS credits on the SMS credits console (Initial allocation pending). No quantity is set here: plan credit quantities are not defined yet.',
+            'plan' => $record->plan_key, 'owner_prompt' => 18, 'account' => $record->tenant_id !== null ? 'opened' : 'not_opened',
         ]];
     }
 

@@ -16,17 +16,18 @@ use App\Modules\Identity\IdentityServiceProvider;
 use App\Modules\LearnerIdentity\LearnerIdentityServiceProvider;
 use App\Modules\Mapping\MappingServiceProvider;
 use App\Modules\Monitoring\MonitoringServiceProvider;
+use App\Modules\Notifications\NotificationsServiceProvider;
 use App\Modules\Onboarding\OnboardingServiceProvider;
 use App\Modules\PlatformAdmin\PlatformAdminServiceProvider;
 use App\Modules\Registry\RegistryServiceProvider;
 use App\Modules\SchoolConfig\SchoolConfigServiceProvider;
+use App\Modules\SmsCredits\SmsCreditsServiceProvider;
 use App\Modules\Staff\StaffServiceProvider;
 use App\Modules\Students\StudentsServiceProvider;
 use App\Modules\Subjects\SubjectsServiceProvider;
 use App\Modules\Tenancy\TenancyServiceProvider;
 use App\Modules\TenantExport\TenantExportServiceProvider;
 use App\Modules\TenantLifecycle\TenantLifecycleServiceProvider;
-use App\Modules\SmsCredits\SmsCreditsServiceProvider;
 use App\Modules\Timetable\TimetableServiceProvider;
 
 /*
@@ -70,6 +71,7 @@ return [
         TimetableServiceProvider::class,
         // Prompt 18: the central SMS credit ledger and the Notification Engine (ADR 0023).
         SmsCreditsServiceProvider::class,
+        NotificationsServiceProvider::class,
     ],
 
     // Prompt 12 (ADR 0017): provisioning hooks filled by later prompts. Null = the step is recorded as "pending_hook"
@@ -468,6 +470,9 @@ return [
         'vapid_public_key' => env('ALT_VAPID_PUBLIC_KEY'),
         'vapid_private_key' => env('ALT_VAPID_PRIVATE_KEY'),
         'vapid_subject' => env('ALT_VAPID_SUBJECT', 'mailto:support@afrolandtech.invalid'),
+        // The only hosts the server sends push messages to (security review H1: no request to internal hosts). The
+        // browser push services of Chrome/Edge (FCM), Firefox (Mozilla autopush), Windows (WNS) and Safari (Apple). [REC]
+        'allowed_hosts' => ['fcm.googleapis.com', '*.push.services.mozilla.com', '*.notify.windows.com', 'web.push.apple.com', '*.push.apple.com'],
     ],
 
     // Prompt 09 (§30, ADR 0012). Dashboard placeholder widgets ("Coming in Prompt NN") are a developer aid: shown only

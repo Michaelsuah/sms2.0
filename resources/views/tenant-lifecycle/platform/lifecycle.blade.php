@@ -129,7 +129,7 @@
         <x-alt.card title="Notices to the school (D-24)">
             <ul class="flex flex-col gap-2 text-sm" data-notices>
                 @forelse ($notices as $n)
-                    <li>{{ $date($n->recorded_at) }} · {{ $n->title() }} · {{ $n->external_delivery === 'suppressed' ? 'not sent ('.$label((string) $n->suppressed_reason).')' : 'in-app now; SMS/email when the Notification Engine is live' }}</li>
+                    <li>{{ $date($n->recorded_at) }} · {{ $n->title() }} · {{ $n->external_delivery === 'suppressed' ? 'not sent ('.$label((string) $n->suppressed_reason).')' : 'sent to the school\'s administrators through the Notification Engine' }}</li>
                 @empty
                     <li class="text-ink-muted">No notices yet.</li>
                 @endforelse

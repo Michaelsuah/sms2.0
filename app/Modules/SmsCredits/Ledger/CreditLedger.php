@@ -149,11 +149,28 @@ final class CreditLedger
         if ($accepted < 0 || $released < 0) {
             throw new LogicException('Settlement quantities are never negative.');
         }
+
+        return $this->settleLocked($reservationId, $accepted, $released, $at);
+    }
+
+    /** Releases everything a reservation still holds (a cancelled scheduled send, D18-5; a stale reservation), under the lock. */
+    public function releaseAll(string $reservationId): Reservation
+    {
+        return $this->settleLocked($reservationId, 0, null, null);
+    }
+
+    /** @param int|null $released null: whatever the reservation still holds, read under the lock */
+    private function settleLocked(string $reservationId, int $accepted, ?int $released, ?CarbonImmutable $at): Reservation
+    {
         $reservation = Reservation::query()->findOrFail($reservationId);
         $account = SmsCreditAccount::query()->findOrFail($reservation->account_id);
 
         return $this->locked($account, function (SmsCreditAccount $account) use ($reservationId, $accepted, $released, $at) {
             $reservation = Reservation::query()->whereKey($reservationId)->lockForUpdate()->firstOrFail();
+            $released ??= max(0, $reservation->outstanding() - $accepted);
+            if ($accepted === 0 && $released === 0) {
+                return $reservation;
+            }
             if ($accepted + $released > $reservation->outstanding()) {
                 throw new LogicException('Settling more credits than the reservation still holds.');
             }
@@ -195,14 +212,6 @@ final class CreditLedger
         });
     }
 
-    /** Releases everything a reservation still holds (a cancelled scheduled send, D18-5; a stale reservation). */
-    public function releaseAll(string $reservationId): Reservation
-    {
-        $reservation = Reservation::query()->findOrFail($reservationId);
-
-        return $reservation->outstanding() === 0 ? $reservation : $this->settle($reservationId, 0, $reservation->outstanding());
-    }
-
     /**
      * A plan or top-up allocation (§12.5; manual until Prompt 26, D18-4). When the balance is negative after Emergency
      * SMS, an emergency_recovery entry records how much of this allocation covered it; any remainder carries forward
@@ -236,7 +245,7 @@ final class CreditLedger
                     'reason' => $recovered < $debt ? 'Partly recovered; '.($debt - $recovered).' credits carry forward to the next allocation (D-31).' : 'Fully recovered (D-31).',
                 ]);
             }
-            if ($account->initial_allocation_pending && $type === EntryType::PlanAllocation) {
+            if ($account->initial_allocation_pending) {
                 $account->forceFill(['initial_allocation_pending' => false])->save();
             }
 

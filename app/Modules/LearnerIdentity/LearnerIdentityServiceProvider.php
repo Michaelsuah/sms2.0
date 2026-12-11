@@ -7,8 +7,6 @@ namespace App\Modules\LearnerIdentity;
 use App\Modules\Authorization\Menus\DomainMenu;
 use App\Modules\Authorization\Menus\MenuItem;
 use App\Modules\Identity\Support\AuthGuard;
-use App\Modules\LearnerIdentity\Notifications\IdentityReviewNotifier;
-use App\Modules\LearnerIdentity\Notifications\LogIdentityReviewNotifier;
 use App\Modules\LearnerIdentity\Service\IdentityAuthority;
 use App\Support\Modules\ModuleServiceProvider;
 use Illuminate\Support\Facades\Route;
@@ -27,8 +25,7 @@ final class LearnerIdentityServiceProvider extends ModuleServiceProvider
 
     public function register(): void
     {
-        // Prompt 18 rebinds this to the Notification Engine (§12.6).
-        $this->app->singleton(IdentityReviewNotifier::class, LogIdentityReviewNotifier::class);
+        // IdentityReviewNotifier is bound by the Notification Engine (Prompt 18, NotificationsServiceProvider).
     }
 
     public function boot(): void

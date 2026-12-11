@@ -12,8 +12,6 @@ use App\Modules\TenantLifecycle\Console\LifecycleTickCommand;
 use App\Modules\TenantLifecycle\Console\SyncClassificationsCommand;
 use App\Modules\TenantLifecycle\Livewire\DeletionRequestsPage;
 use App\Modules\TenantLifecycle\Livewire\School\OffboardingPage;
-use App\Modules\TenantLifecycle\Notifications\LifecycleNotifier;
-use App\Modules\TenantLifecycle\Notifications\LogLifecycleNotifier;
 use App\Support\Modules\ModuleServiceProvider;
 use Illuminate\Support\Facades\Route;
 
@@ -30,8 +28,7 @@ final class TenantLifecycleServiceProvider extends ModuleServiceProvider
 
     public function register(): void
     {
-        // P13-F1: notices are recorded in-app; external delivery waits for the Notification Engine (Prompt 18).
-        $this->app->singleton(LifecycleNotifier::class, LogLifecycleNotifier::class);
+        // LifecycleNotifier is bound by the Notification Engine (Prompt 18, NotificationsServiceProvider).
     }
 
     public function boot(): void

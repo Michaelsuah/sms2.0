@@ -79,7 +79,7 @@ final class LifecyclePage extends ConsoleScreen
     {
         $this->validate(['category' => 'required|string', 'reason' => 'required|string|min:5|max:1000', 'effectiveOn' => 'nullable|date_format:Y-m-d']);
         $effective = $this->effectiveOn === '' ? null : CarbonImmutable::createFromFormat('Y-m-d', $this->effectiveOn, 'UTC')?->startOfDay();
-        if ($this->attempt(fn () => $lifecycle->requestCancellation($this->actor(), $this->tenant($this->code), $this->category, $this->reason, $effective), 'Cancellation recorded. A notice with the data export offer is shown on the school\'s offboarding page; SMS and email delivery starts with the Notification Engine (Prompt 18).')) {
+        if ($this->attempt(fn () => $lifecycle->requestCancellation($this->actor(), $this->tenant($this->code), $this->category, $this->reason, $effective), 'Cancellation recorded. A notice with the data export offer is shown on the school\'s offboarding page and sent to its administrators through the Notification Engine.')) {
             $this->reset('reason', 'effectiveOn', 'category');
         }
     }

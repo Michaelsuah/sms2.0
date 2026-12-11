@@ -97,7 +97,7 @@ final class RoleTemplates
                 ...self::GRADESHEETS_ALL, 'promotion.override', 'documents.issue', 'documents.templates_manage',
                 'documents.portal_credentials', 'transfers.initiate', 'transfers.record_consent', 'transfers.manage_codes',
                 'transfers.verify_accept', 'finance.view', 'finance.category_view', 'hr.view', 'hr.manage', 'memos.issue',
-                'sms.send', 'sms.send_bulk', 'website.manage', 'website.publish', 'recordings.manage',
+                'sms.send', 'sms.send_bulk', 'sms.history_view', 'sms.credits_view', 'notifications.configure', 'website.manage', 'website.publish', 'recordings.manage',
             ], 100),
             'principal' => $role('Principal', [
                 'audit.view', 'profile.request_change', 'location.propose_correction', 'subscription.view', 'subscription.initiate', 'features.request',
